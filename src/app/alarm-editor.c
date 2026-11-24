@@ -12,7 +12,7 @@ static void form_free(gpointer data) { Form *form = data; g_weak_ref_clear(&form
 static void append(CwcAlarmEditor *, ICalComponent *);
 static GtkWidget *attach(GtkGrid *grid, gint row, const gchar *text, GtkWidget *widget, const gchar *name) {
   GtkWidget *label = gtk_label_new(text); gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_mnemonic_widget(GTK_LABEL(label), widget);
-  gtk_widget_set_name(widget, name); gtk_widget_set_hexpand(widget, TRUE); gtk_grid_attach(grid, label, 0, row, 1, 1); gtk_grid_attach(grid, widget, 1, row, 1, 1); return widget;
+  atk_object_set_name(gtk_widget_get_accessible(widget), text); gtk_widget_set_name(widget, name); gtk_widget_set_hexpand(widget, TRUE); gtk_grid_attach(grid, label, 0, row, 1, 1); gtk_grid_attach(grid, widget, 1, row, 1, 1); return widget;
 }
 static void form_changed(GtkWidget *widget G_GNUC_UNUSED, Form *form) {
   gboolean relative = gtk_combo_box_get_active(GTK_COMBO_BOX(form->anchor)) != CWC_ALARM_ABSOLUTE;
@@ -67,9 +67,9 @@ static void open_form(CwcAlarmEditor *owner, GtkWidget *row) {
   form->absolute = attach(GTK_GRID(grid), 4, _("UTC time"), gtk_entry_new(), "alarm-absolute"); gtk_entry_set_placeholder_text(GTK_ENTRY(form->absolute), "YYYY-MM-DD HH:MM:SS"); gtk_entry_set_text(GTK_ENTRY(form->absolute), spec && spec->absolute ? spec->absolute : "");
   form->repeat = attach(GTK_GRID(grid), 5, _("Additional occurrences"), gtk_spin_button_new_with_range(0, G_MAXINT, 1), "alarm-repeat"); gtk_spin_button_set_value(GTK_SPIN_BUTTON(form->repeat), spec ? spec->repeat : 0);
   form->interval = attach(GTK_GRID(grid), 6, _("Repeat interval (seconds)"), gtk_spin_button_new_with_range(1, G_MAXINT, 1), "alarm-interval"); gtk_spin_button_set_value(GTK_SPIN_BUTTON(form->interval), spec && spec->interval > 0 ? spec->interval : 300);
-  form->description = gtk_text_view_new(); gtk_widget_set_name(form->description, "alarm-description"); gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(form->description), GTK_WRAP_WORD_CHAR);
+  form->description = gtk_text_view_new(); atk_object_set_name(gtk_widget_get_accessible(form->description), _("Description")); gtk_widget_set_name(form->description, "alarm-description"); gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(form->description), GTK_WRAP_WORD_CHAR);
   gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(form->description)), spec ? spec->description : _("Calendar reminder"), -1);
-  GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL); gtk_widget_set_size_request(scroll, -1, 75); gtk_container_add(GTK_CONTAINER(scroll), form->description); attach(GTK_GRID(grid), 7, _("Description"), scroll, "alarm-description-scroll");
+  GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL); atk_object_set_name(gtk_widget_get_accessible(scroll), _("Description")); gtk_widget_set_size_request(scroll, -1, 75); gtk_container_add(GTK_CONTAINER(scroll), form->description); attach(GTK_GRID(grid), 7, _("Description"), scroll, "alarm-description-scroll");
   form->error = gtk_label_new(NULL); gtk_widget_set_name(form->error, "alarm-error"); gtk_label_set_line_wrap(GTK_LABEL(form->error), TRUE); gtk_grid_attach(GTK_GRID(grid), form->error, 0, 8, 2, 1);
   gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(form->dialog))), grid, TRUE, TRUE, 0);
   g_signal_connect(form->anchor, "changed", G_CALLBACK(form_changed), form); g_signal_connect(form->repeat, "value-changed", G_CALLBACK(form_changed), form); form_changed(NULL, form);

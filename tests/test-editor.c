@@ -934,7 +934,7 @@ static void selected_creation(void) {
 }
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
-  if(g_getenv("CWC_TEST_FONT_NAME")) g_object_set(gtk_settings_get_default(),"gtk-font-name",g_getenv("CWC_TEST_FONT_NAME"),NULL);
+  cwc_test_prepare_ui_environment();
   if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");}
   test_application = gtk_application_new("org.xfce.ClockWithCalDAV.EditorTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(test_application), NULL, &error)); g_assert_no_error(error);

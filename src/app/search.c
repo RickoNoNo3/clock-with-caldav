@@ -134,7 +134,7 @@ static void show_picker(GtkEntry *entry, GtkEntryIconPosition position G_GNUC_UN
 }
 static GtkWidget *date_entry(CwcSearchWindow *self, GtkGrid *grid, guint row, const gchar *caption, const gchar *name) {
   GtkWidget *label = gtk_label_new(caption), *entry = gtk_entry_new(); gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_mnemonic_widget(GTK_LABEL(label), entry);
-  gtk_widget_set_name(entry, name); gtk_entry_set_width_chars(GTK_ENTRY(entry), 14); gtk_entry_set_placeholder_text(GTK_ENTRY(entry), "YYYY-MM-DD");
+  atk_object_set_name(gtk_widget_get_accessible(entry),caption); gtk_widget_set_name(entry, name); gtk_entry_set_width_chars(GTK_ENTRY(entry), 14); gtk_entry_set_placeholder_text(GTK_ENTRY(entry), "YYYY-MM-DD");
   gtk_entry_set_icon_from_icon_name(GTK_ENTRY(entry), GTK_ENTRY_ICON_SECONDARY, "x-office-calendar-symbolic"); gtk_entry_set_icon_tooltip_text(GTK_ENTRY(entry), GTK_ENTRY_ICON_SECONDARY, _("Choose a date"));
   GtkWidget *popup = gtk_popover_new(entry), *calendar = gtk_calendar_new(), *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *use = gtk_button_new_with_label(_("Use date"));
   gtk_container_add(GTK_CONTAINER(popup), box); gtk_box_pack_start(GTK_BOX(box), calendar, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(box), use, FALSE, FALSE, 0); gtk_widget_show_all(box);
