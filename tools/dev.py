@@ -444,6 +444,7 @@ def main():
         elif args.action == "calendar-live-test":
             env["G_DEBUG"] = "fatal-criticals"
             env["CWC_TEST_WRITER_BIN"] = str(build / "calendar-writer")
+            env["CWC_TEST_NOTIFICATION_SERVER"] = str(ROOT / "tests/notification-server.py")
             env["CWC_TEST_ARTIFACTS"] = str(build / "test-artifacts")
             (build / "test-artifacts").mkdir(parents=True, exist_ok=True)
             run(["xvfb-run", "-a", "-s", "-screen 0 1440x1000x24", test_python, ROOT / "tests/run-radicale.py", build / "test-calendar-live"], env, log=logs / "calendar-live-caldav.txt")
