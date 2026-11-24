@@ -1,5 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "reminder-notifications.h"
+static void emit_sleep(gboolean sleeping) {
+  g_autoptr(GError) error=NULL;
+  g_assert_true(g_dbus_connection_emit_signal(connection,NULL,"/org/freedesktop/login1",
+    "org.freedesktop.login1.Manager","PrepareForSleep",g_variant_new("(b)",sleeping),&error));
+  g_assert_no_error(error);g_dbus_connection_flush_sync(connection,NULL,&error);g_assert_no_error(error);
+}
+static void wait_generation(CwcReminders *manager,guint64 previous) {
+  gint64 until=g_get_monotonic_time()+5*G_USEC_PER_SEC;
+  while(manager->generation<=previous && g_get_monotonic_time()<until) pump_for(20);
+  g_assert_cmpuint(manager->generation,>,previous);
+}
 int main(int argc,char **argv) {
   g_assert_nonnull(g_getenv("CWC_TEST_ISOLATED"));
   if(argc==4 && !strcmp(argv[1],"--replay")) {
@@ -8,11 +19,18 @@ int main(int argc,char **argv) {
     EReminderData *data=sample(argv[2],"cross-process-replay",g_ascii_strtoll(argv[3],NULL,10)); deliver_current(manager,data); e_reminder_data_free(data);
     pump_for(250); return 0;
   }
+  const gchar *session_bus=g_getenv("DBUS_SESSION_BUS_ADDRESS");g_assert_nonnull(session_bus);
+  g_assert_true(g_setenv("DBUS_SYSTEM_BUS_ADDRESS",session_bus,TRUE));
+  g_assert_true(g_setenv("TZ","UTC",TRUE));
+  g_autofree gchar *localtime_path=g_build_filename(g_get_user_runtime_dir(),"test-localtime",NULL);
+  g_assert_true(g_file_set_contents(localtime_path,"UTC\n",-1,NULL));
+  g_assert_true(g_setenv("CWC_TEST_LOCALTIME_PATH",localtime_path,TRUE));
   g_test_init(&argc,&argv,NULL); g_assert_true(argc==2 || (argc==1 && g_getenv("CWC_TEST_NOTIFICATION_SERVER")));
   server_script=g_canonicalize_filename(argc==2 ? argv[1] : g_getenv("CWC_TEST_NOTIFICATION_SERVER"),NULL); test_program=g_canonicalize_filename(argv[0],NULL);
   log_path=g_build_filename(g_get_user_runtime_dir(),"recovery-notifications.jsonl",NULL);
   g_autoptr(GError) error=NULL;
   connection=g_bus_get_sync(G_BUS_TYPE_SESSION,NULL,&error); g_assert_no_error(error);
+  guint login1_owner=g_bus_own_name_on_connection(connection,"org.freedesktop.login1",G_BUS_NAME_OWNER_FLAGS_NONE,NULL,NULL,NULL,NULL);
   g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error); g_assert_no_error(error);
   const gchar *url=g_getenv("CWC_TEST_DAV_URL");
   g_autoptr(ESource) source=url ? cwc_calendar_create_dav(registry,"Reminder recovery",url,g_getenv("CWC_TEST_DAV_USER"),g_getenv("CWC_TEST_DAV_PASSWORD"),NULL,&error) : cwc_calendar_create_local(registry,"Reminder recovery",NULL,&error); g_assert_no_error(error);
@@ -21,6 +39,9 @@ int main(int argc,char **argv) {
   pump_for(100);
   start_server(TRUE,FALSE);
   CwcReminders *manager=cwc_reminders_new(registry); wait_manager(manager,TRUE);
+  gint64 system_ready=g_get_monotonic_time()+5*G_USEC_PER_SEC;
+  while(!manager->login1 && g_get_monotonic_time()<system_ready) pump_for(20);
+  g_assert_nonnull(manager->login1);g_assert_cmpstr(manager->timezone_id,==,"UTC");
   g_assert_true(manager->other_provider); g_assert_false(e_reminder_watcher_get_timers_enabled(manager->watcher));
   gint64 at=g_get_real_time()/G_USEC_PER_SEC;
   EReminderData *data=sample(e_source_get_uid(source),"cross-process-replay",at);
@@ -29,7 +50,18 @@ int main(int argc,char **argv) {
   gint64 ready=g_get_monotonic_time()+5*G_USEC_PER_SEC;
   while(manager->other_provider && g_get_monotonic_time()<ready) pump_for(20);
   g_assert_false(manager->other_provider);
-  deliver_current(manager,data); deliver_current(manager,data); wait_count("replay fixture",1); e_reminder_data_free(data); guint64 before_recheck=manager->generation; cwc_reminders_recheck(manager); g_assert_cmpuint(manager->generation,>,before_recheck); pump_for(500); g_assert_cmpuint(count("replay fixture"),==,1); g_print("ok clock/wake recheck revalidates active reminders without duplicate delivery\n");
+  deliver_current(manager,data); deliver_current(manager,data); wait_count("replay fixture",1); e_reminder_data_free(data);
+  guint64 before_recheck=manager->generation;emit_sleep(TRUE);pump_for(150);g_assert_cmpuint(manager->generation,==,before_recheck);
+  emit_sleep(FALSE);wait_generation(manager,before_recheck);pump_for(500);g_assert_cmpuint(count("replay fixture"),==,1);
+  guint64 before_timezone=manager->generation;g_assert_true(g_setenv("TZ","Asia/Singapore",TRUE));
+  g_assert_true(g_file_set_contents(localtime_path,"Asia/Singapore\n",-1,&error));g_assert_no_error(error);
+  wait_generation(manager,before_timezone);g_assert_cmpstr(manager->timezone_id,==,"Asia/Singapore");
+  before_timezone=manager->generation;g_assert_true(g_setenv("TZ","UTC",TRUE));
+  g_assert_true(g_file_set_contents(localtime_path,"UTC\n",-1,&error));g_assert_no_error(error);
+  wait_generation(manager,before_timezone);g_assert_cmpstr(manager->timezone_id,==,"UTC");
+  guint64 before_clock=manager->generation;manager->last_real_time-=5*G_USEC_PER_SEC;check_clock(manager);wait_generation(manager,before_clock);
+  g_assert_cmpuint(count("replay fixture"),==,1);
+  g_print("ok login1 resume, timezone file replacement and realtime drift revalidate reminders without duplicate delivery\n");
   guint before_actions=attempts_count();
   const ICalPropertyAction compatible_actions[]={I_CAL_ACTION_AUDIO,I_CAL_ACTION_EMAIL,I_CAL_ACTION_PROCEDURE};
   for(guint i=0;i<G_N_ELEMENTS(compatible_actions);i++) {
@@ -152,5 +184,6 @@ int main(int argc,char **argv) {
   GWeakRef weak; g_weak_ref_init(&weak,manager); g_clear_object(&manager); g_assert_null(g_weak_ref_get(&weak)); g_weak_ref_clear(&weak);
   g_assert_null(g_main_context_find_source_by_id(NULL,retry_id)); g_assert_true(g_cancellable_is_cancelled(cancellation)); pump_for(250); stop_server();
   g_print("ok daemon restart, OK confirmation, durable completion and manager teardown\n");
+  g_bus_unown_name(login1_owner);g_remove(localtime_path);
   g_object_unref(connection); g_free(test_program); g_free(server_script); g_free(log_path); return 0;
 }

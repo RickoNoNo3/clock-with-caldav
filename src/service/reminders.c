@@ -331,6 +331,11 @@ static gboolean check_clock(gpointer data) {
   return G_SOURCE_CONTINUE;
 }
 static void timezone_changed(GFileMonitor *monitor G_GNUC_UNUSED,GFile *file G_GNUC_UNUSED,GFile *other G_GNUC_UNUSED,GFileMonitorEvent event G_GNUC_UNUSED,CwcReminders *self) { cwc_reminders_recheck(self); }
+static const gchar *localtime_path(void) {
+  const gchar *path=g_getenv("CWC_TEST_LOCALTIME_PATH");
+  if(g_getenv("CWC_TEST_ISOLATED") && path && g_path_is_absolute(path)) return path;
+  return "/etc/localtime";
+}
 static void login1_signal(GDBusProxy *proxy G_GNUC_UNUSED,const gchar *sender G_GNUC_UNUSED,const gchar *signal,GVariant *parameters,CwcReminders *self) {
   if(!g_strcmp0(signal,"PrepareForSleep") && g_variant_is_of_type(parameters,G_VARIANT_TYPE("(b)"))) { gboolean sleeping=TRUE; g_variant_get(parameters,"(b)",&sleeping); if(!sleeping) cwc_reminders_recheck(self); }
 }
@@ -407,7 +412,7 @@ CwcReminders *cwc_reminders_new(ESourceRegistry *registry) {
   self->timezone_id=g_strdup(g_time_zone_get_identifier(local));
   self->last_real_time=g_get_real_time(); self->last_monotonic_time=g_get_monotonic_time();
   self->clock_watch=g_timeout_add_seconds(60,check_clock,self);
-  g_autoptr(GFile) timezone_file=g_file_new_for_path("/etc/localtime");
+  g_autoptr(GFile) timezone_file=g_file_new_for_path(localtime_path());
   self->timezone_monitor=g_file_monitor_file(timezone_file,G_FILE_MONITOR_WATCH_MOVES,NULL,NULL);
   if(self->timezone_monitor) g_signal_connect(self->timezone_monitor,"changed",G_CALLBACK(timezone_changed),self);
   g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM,G_DBUS_PROXY_FLAGS_DO_NOT_AUTO_START,NULL,"org.freedesktop.login1","/org/freedesktop/login1","org.freedesktop.login1.Manager",self->system_cancel,login1_ready,g_object_ref(self));
