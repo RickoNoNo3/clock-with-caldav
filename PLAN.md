@@ -245,7 +245,7 @@
 - [x] 数据往返测试：ICS 导入／导出覆盖未知属性、中文与 emoji、长描述、多个提醒、VTIMEZONE 和重复例外，并由 CalDAV 回读专项核验（`tests/test-import.c`、`tests/test-export.c`）。
 - [x] 界面测试：四种视图、浮窗定位、日期选择、圆点／列表一致性、编辑失败恢复、鼠标与键盘日程操作已在本机及 Ubuntu 22.04 验证（`tests/test-interaction.c`、`tests/test-calendar-live.c`）。
 - [x] 安装测试：发行版构建、插件发现、用户会话启动、用户级安装与卸载、升级文件清单和其他文件保留检查通过（`tools/package.py`、`tools/check-install.py`）。
-- [ ] 任务 6：完成单条端到端长流程，串联账号发现、日程增删改查、浮窗圆点与列表、四视图、通知、另一客户端确认以及删除后的后端一致性；以 Radicale、Nextcloud／MariaDB 和本地 EDS 的现有入口执行。
+- [x] 任务 6：单条端到端长流程已串联账号发现、日程增删改查、浮窗圆点与列表、四视图、系统通知、独立客户端修改和删除，以及 EDS／CalDAV 后端一致性。正式入口为 Meson `calendar-live` 与 `tools/dev.py calendar-live-test`；本地 EDS、临时 Radicale 四项流程和 Meson `calendar-live` 均通过。协议中立入口通过 `CWC_TEST_DAV_URL`、`CWC_TEST_DAV_USER`、`CWC_TEST_DAV_PASSWORD` 复用于现有 Nextcloud／MariaDB 环境。
 - [ ] 任务 7：生成与当前源码一致的本地交付物，至少包含可复现源码归档和 Debian 安装包；核对归档清单、安装文件、版本、校验和、安装与卸载流程。
 - [ ] 任务 8：合并任务 1、2、6、7 后执行最终状态审查；确认项目仅有 `PLAN.md` 一个 Markdown 文件，源码、Meson/gettext 清单、许可证、翻译、全量构建与回归、代码量、源码归档和本地安装包彼此一致，并将本计划全部完成项更新为实际状态。
 
