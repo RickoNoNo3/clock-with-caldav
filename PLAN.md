@@ -202,7 +202,7 @@
 - [x] 全部用户可见字符串通过 gettext，交付简体中文与英文；支持复数和上下文。
 - [x] 日期、月份、星期、12／24 小时制和星期起始日遵循 locale；Clock 对照表及四地区安装 Panel 的日期导航流程通过（`tests/test-clock.c`、`calendar-nav-summary.json`）。
 - [x] 事件时区、应用显示时区、panel 时区与系统时区使用独立配置及明确默认值；UTC、系统时区、多个 IANA 时区和跨午夜浮窗筛选通过（`tests/test-agenda-filters.c`、`tests/test-clock.c`）。
-- [ ] 任务 2：完成长译文边界、RTL 日历布局、键盘快捷键、焦点顺序和 AT-SPI 辅助信息验收；在 Adwaita 浅色、深色及 HighContrast 下覆盖提醒、会议、忙闲、参与者、导入导出和搜索窗口，并修复发现的问题。
+- [x] 任务 2：Adwaita 浅色、Adwaita 深色和 HighContrast 的统一界面矩阵 57/57 通过；每种主题覆盖 LTR、中文强制 RTL、18pt 大字号、键盘操作、焦点顺序、AT-SPI，以及提醒、会议、忙闲、参与者、导入、导出和搜索窗口。相关控件已补齐辅助名称；可复现入口为 `tools/dev.py ui-matrix-test`。
 - [x] 时区使用 IANA 标识及本地化名称；Fuzzy 模式覆盖中文、英文、AM／PM 上下文和单数形式（`tests/test-clock.c`）。
 
 ### 4.2 Linux 兼容性与打包
