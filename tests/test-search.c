@@ -187,6 +187,7 @@ static void workflow(void) {
 }
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
+  cwc_test_prepare_ui_environment();
   const gchar *directory = g_getenv("CWC_TEST_LOCALEDIR");
   if (directory) {
     g_assert_nonnull(setlocale(LC_ALL, "")); bindtextdomain("clock-with-caldav", directory); bind_textdomain_codeset("clock-with-caldav", "UTF-8");

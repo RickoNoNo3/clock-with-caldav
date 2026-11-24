@@ -1295,7 +1295,7 @@ static void civil_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
 }
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
-  if(g_getenv("CWC_TEST_FONT_NAME")) g_object_set(gtk_settings_get_default(),"gtk-font-name",g_getenv("CWC_TEST_FONT_NAME"),NULL);
+  cwc_test_prepare_ui_environment();
   if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");}
   if (!GDK_IS_X11_DISPLAY(gdk_display_get_default())) return 77;
   xtest = g_module_open("libXtst.so.6", G_MODULE_BIND_LAZY); if (!xtest) return 77;

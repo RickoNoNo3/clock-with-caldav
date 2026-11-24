@@ -164,7 +164,7 @@ def panel_library_directory(env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "setup", "build", "test", "availability-sabre-test", "availability-manager-sabre-test", "availability-preview-test", "availability-preview-i18n-test", "availability-i18n-test", "ui-test", "proxy-test", "proxy-i18n-test", "proxy-tls-test", "proxy-pac-test", "panel-test", "installed-panel-test", "interaction-test", "caldav-interaction-test", "calendar-live-test", "clock-test", "clock-i18n-test", "clock-zoneinfo-test", "clock-render-test", "clock-render-i18n-test", "caldav-test", "caldav-ui-test", "auth-test", "conflict-test", "offline-test", "replay-test", "sync-test", "sync-account-throttle-test", "sync-deadline-test", "sync-components-test", "future-test", "resource-test", "search-test", "export-test", "import-test", "import-ui-test", "search-i18n-test", "export-i18n-test", "import-i18n-test", "transfer-test", "transfer-i18n-test", "people-test", "people-i18n-test", "free-busy-test", "free-busy-i18n-test", "meeting-test", "meeting-i18n-test", "inbox-test", "inbox-i18n-test", "inbox-background-test", "preferences-test", "preferences-i18n-test", "reminder-test", "reminder-caldav-test", "records-test", "records-pending-test", "records-caldav-test", "records-offline-test", "records-offline-i18n-test", "records-i18n-test", "managed-attachment-test", "managed-attachment-ui-test", "managed-attachment-i18n-test", "attachment-test", "attachment-caldav-test", "attachment-i18n-test", "install", "uninstall"])
+    parser.add_argument("action", choices=["prepare", "setup", "build", "test", "ui-matrix-test", "availability-sabre-test", "availability-manager-sabre-test", "availability-preview-test", "availability-preview-i18n-test", "availability-i18n-test", "ui-test", "proxy-test", "proxy-i18n-test", "proxy-tls-test", "proxy-pac-test", "panel-test", "installed-panel-test", "interaction-test", "caldav-interaction-test", "calendar-live-test", "clock-test", "clock-i18n-test", "clock-zoneinfo-test", "clock-render-test", "clock-render-i18n-test", "caldav-test", "caldav-ui-test", "auth-test", "conflict-test", "offline-test", "replay-test", "sync-test", "sync-account-throttle-test", "sync-deadline-test", "sync-components-test", "future-test", "resource-test", "search-test", "export-test", "import-test", "import-ui-test", "search-i18n-test", "export-i18n-test", "import-i18n-test", "transfer-test", "transfer-i18n-test", "people-test", "people-i18n-test", "free-busy-test", "free-busy-i18n-test", "meeting-test", "meeting-i18n-test", "inbox-test", "inbox-i18n-test", "inbox-background-test", "preferences-test", "preferences-i18n-test", "reminder-test", "reminder-caldav-test", "records-test", "records-pending-test", "records-caldav-test", "records-offline-test", "records-offline-i18n-test", "records-i18n-test", "managed-attachment-test", "managed-attachment-ui-test", "managed-attachment-i18n-test", "attachment-test", "attachment-caldav-test", "attachment-i18n-test", "install", "uninstall"])
     parser.add_argument("--libdir", help="override the panel library directory for setup")
     parser.add_argument("--build-dir", default="build")
     parser.add_argument("--prefix", default=str(Path.home() / ".local"))
@@ -236,6 +236,11 @@ def main():
                 env, log=logs / "availability-sabre-collections.txt")
     elif args.action == "test":
         run([meson, "test", "-C", build, "--print-errorlogs"], env, log=logs / "tests.txt")
+    elif args.action == "ui-matrix-test":
+        run([meson, "compile", "-C", build], env, log=logs / "build.txt")
+        env.pop("PYTHONPATH", None)
+        run(["/usr/bin/python3", ROOT / "tools/test-ui-matrix.py", "--build", build,
+             "--output", logs / "ui-matrix"], env, log=logs / "ui-matrix.txt")
     elif args.action in ("proxy-test", "proxy-i18n-test", "proxy-tls-test", "proxy-pac-test"):
         run([meson,"compile","-C",build],env,log=logs / "build.txt")
         local_python=ROOT / ".test-venv/bin/python"

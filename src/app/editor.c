@@ -583,7 +583,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   fit_dialog(e->dialog,parent,680,640);
   g_object_set_data_full(G_OBJECT(e->dialog), "editor", e, editor_free);
   g_object_set_data(G_OBJECT(e->dialog), "saved-callback", callback); g_object_set_data(G_OBJECT(e->dialog), "saved-data", data);
-  e->notebook = gtk_notebook_new(); gtk_widget_set_name(e->notebook, "event-pages");
+  e->notebook = gtk_notebook_new(); atk_object_set_name(gtk_widget_get_accessible(e->notebook), _("Event")); gtk_widget_set_name(e->notebook, "event-pages");
   GtkWidget *grid = gtk_grid_new(); gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
   gtk_grid_set_row_spacing(GTK_GRID(grid), 8); gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
   GtkWidget *transfer_bar=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6);
@@ -603,7 +603,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->location = field(GTK_GRID(grid), 5, _("Location"), "event-location");
   e->url = field(GTK_GRID(grid), 6, _("URL"), "event-url");
   GtkWidget *repeat_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *repeat_label = gtk_label_new(_("Recurrence rule")); gtk_label_set_xalign(GTK_LABEL(repeat_label), 0);
-  e->repeat = gtk_entry_new(); gtk_widget_set_name(e->repeat, "event-repeat"); gtk_widget_set_hexpand(e->repeat, TRUE); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat, TRUE, TRUE, 0);
+  e->repeat = gtk_entry_new(); atk_object_set_name(gtk_widget_get_accessible(e->repeat), _("Recurrence rule")); gtk_widget_set_name(e->repeat, "event-repeat"); gtk_widget_set_hexpand(e->repeat, TRUE); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat, TRUE, TRUE, 0);
   e->repeat_button = gtk_button_new_with_label(_("Configure…")); gtk_widget_set_name(e->repeat_button, "event-repeat-configure"); g_signal_connect(e->repeat_button, "clicked", G_CALLBACK(edit_repeat), e); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat_button, FALSE, FALSE, 0);
   gtk_label_set_mnemonic_widget(GTK_LABEL(repeat_label), e->repeat); gtk_grid_attach(GTK_GRID(grid), repeat_label, 0, 7, 1, 1); gtk_grid_attach(GTK_GRID(grid), repeat_box, 1, 7, 1, 1);
   gtk_entry_set_placeholder_text(GTK_ENTRY(e->repeat), "FREQ=WEEKLY;BYDAY=MO;COUNT=10");
@@ -622,7 +622,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   }
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(e->calendars), event ? event->calendar_uid : (preferred ?: first)); gtk_widget_set_sensitive(e->calendars, !event);
   gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Calendar")), 0, 9, 1, 1); gtk_grid_attach(GTK_GRID(grid), e->calendars, 1, 9, 1, 1);
-  e->scope = gtk_combo_box_text_new(); gtk_widget_set_name(e->scope, "event-scope");
+  e->scope = gtk_combo_box_text_new(); atk_object_set_name(gtk_widget_get_accessible(e->scope), _("Apply to")); gtk_widget_set_name(e->scope, "event-scope");
   gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(e->scope), _("This occurrence"));
   gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(e->scope), _("Entire series"));
   gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(e->scope), _("This and future occurrences"));
@@ -640,7 +640,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   GtkWidget *form_scroll = gtk_scrolled_window_new(NULL, NULL); gtk_container_add(GTK_CONTAINER(form_scroll), grid);
   gtk_notebook_append_page(GTK_NOTEBOOK(e->notebook), form_scroll, gtk_label_new(_("Event")));
   GtkWidget *raw_scroll = gtk_scrolled_window_new(NULL, NULL), *text = gtk_text_view_new();
-  gtk_widget_set_name(text, "event-icalendar"); gtk_text_view_set_monospace(GTK_TEXT_VIEW(text), TRUE); e->raw = gtk_text_view_get_buffer(GTK_TEXT_VIEW(text));
+  atk_object_set_name(gtk_widget_get_accessible(text), _("iCalendar")); gtk_widget_set_name(text, "event-icalendar"); gtk_text_view_set_monospace(GTK_TEXT_VIEW(text), TRUE); e->raw = gtk_text_view_get_buffer(GTK_TEXT_VIEW(text));
   gtk_container_add(GTK_CONTAINER(raw_scroll), text); gtk_notebook_append_page(GTK_NOTEBOOK(e->notebook), raw_scroll, gtk_label_new(_("iCalendar")));
   e->error = gtk_label_new(NULL); gtk_widget_set_name(e->error, "event-error"); gtk_label_set_line_wrap(GTK_LABEL(e->error), TRUE);
   GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(e->dialog)); gtk_box_pack_start(GTK_BOX(content), e->notebook, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(content), e->error, FALSE, FALSE, 8);

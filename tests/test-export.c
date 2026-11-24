@@ -208,7 +208,7 @@ static void workflow(void) {
   gtk_widget_destroy(parent); g_object_unref(parent);
   g_unlink(path); g_unlink(ui_path); g_rmdir(directory);
 }
-int main(int argc,char **argv) { gtk_test_init(&argc,&argv,NULL);
+int main(int argc,char **argv) { gtk_test_init(&argc,&argv,NULL);cwc_test_prepare_ui_environment();
   const gchar *directory=g_getenv("CWC_TEST_LOCALEDIR");
   if(directory) { g_assert_nonnull(setlocale(LC_ALL,"")); bindtextdomain("clock-with-caldav",directory); bind_textdomain_codeset("clock-with-caldav","UTF-8"); g_assert_cmpstr(T("Export saved series"),==,"导出已保存系列"); }
   g_test_add_func("/export/saved-series-file-and-editor",workflow); g_test_add_func("/export/empty-calendar",empty_calendar); return g_test_run(); }

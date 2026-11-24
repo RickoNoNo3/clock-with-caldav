@@ -541,7 +541,7 @@ static void render_month(CwcWindow *self) {
     g_signal_connect_object(events,"size-allocate",G_CALLBACK(month_rows_allocated),days,G_CONNECT_AFTER);
     gtk_grid_attach(GTK_GRID(grid),overlay,0,row,1,1);
   }
-  GtkWidget *viewport=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(viewport,"calendar-month-scroll");
+  GtkWidget *viewport=gtk_scrolled_window_new(NULL,NULL);atk_object_set_name(gtk_widget_get_accessible(viewport),_("Month"));gtk_widget_set_name(viewport,"calendar-month-scroll");
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(viewport),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);
   gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(viewport),1);gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(viewport),1);
   gtk_container_add(GTK_CONTAINER(viewport),grid);gtk_box_pack_start(GTK_BOX(self->content),viewport,TRUE,TRUE,0);
@@ -813,12 +813,12 @@ static gboolean render(CwcWindow *self) {
       if(all_day->len>2) gtk_box_pack_start(GTK_BOX(box),more_events(self,date,all_day->len-2,TRUE),FALSE,FALSE,0);
       gtk_grid_attach(GTK_GRID(columns), box, d, 0, 1, 1);
     }
-    GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(scroll,"calendar-timeline-scroll");
+    GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);atk_object_set_name(gtk_widget_get_accessible(scroll),_("Calendar"));gtk_widget_set_name(scroll,"calendar-timeline-scroll");
     /* Reserve scrollbar space so edge events remain fully clickable. */
     gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll),FALSE);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),self->timeline_has_hbar ? GTK_POLICY_ALWAYS:GTK_POLICY_NEVER,GTK_POLICY_ALWAYS);
     GtkAdjustment *horizontal=gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(scroll));
-    self->header_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(self->header_scroll,"calendar-day-header-scroll");
+    self->header_scroll=gtk_scrolled_window_new(NULL,NULL);atk_object_set_name(gtk_widget_get_accessible(self->header_scroll),_("Calendar"));gtk_widget_set_name(self->header_scroll,"calendar-day-header-scroll");
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->header_scroll),GTK_POLICY_EXTERNAL,GTK_POLICY_NEVER);
     GtkAdjustment *header_horizontal=gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(self->header_scroll));
     GtkWidget *viewport=gtk_viewport_new(header_horizontal,NULL);gtk_viewport_set_shadow_type(GTK_VIEWPORT(viewport),GTK_SHADOW_NONE);
