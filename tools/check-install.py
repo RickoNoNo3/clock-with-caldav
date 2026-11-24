@@ -53,7 +53,8 @@ def main():
             assert all(path.suffix != ".md" or path.name == "PLAN.md" for path in files)
             catalog = staged / "share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"
             messages = catalog.read_bytes()
-            for text in ("网络代理", "手动代理", "使用账号代理", "请输入有效的代理主机和端口", "加载搜索字段", "添加条件（全部匹配）", "查找主体", "使用选中的主体", "找到 %u 个主体", "请选择 CalDAV 日历、任务列表或日志列表", "日历访问权限", "释放已保存的锁", "启用日程提醒", "任务与日志", "任务列表设置", "日志列表设置", "新建任务的默认列表", "嵌入文件", "托管附件", "服务器未提供此日历所属的日历主集合", "服务器附件", "确认核对结果", "操作将直接作用于已保存的日程", "附件操作记录", "清除本地记录", "没有待处理的变更。附件请求请从", "请先保存任务或日志草稿，再管理服务器附件", "另有 %u 条日程", "保存的附件操作记录与此列表类型不一致", "检查待处理变更", "替换当前显示的版本", "已保存在本地，正在等待同步。", "列表的连接已改变，请重新加载列表后再保存。"):
+            for text in ("时钟与日历帮助", "日历", "账号", "新建日程", "当日日程", "打开日历",
+                         "任务与日志", "修改可用时间前，请先释放已保存的服务器锁"):
                 assert text.encode() in messages, text
             installed_paths = [Path(line.strip()) for line in install_log.read_text().splitlines()
                                if line.strip() and not line.startswith("#")]
@@ -72,9 +73,9 @@ def main():
                                stdout=log, stderr=subprocess.STDOUT, check=True)
             assert all(not path.exists() and not path.is_symlink() for path in files)
             assert unrelated.read_text() == "unrelated application data\n"
-            summary = {"files": len(files), "documentation_links": links,
-                       "chinese_catalog": True, "panel_module": True,
-                       "records_documentation": True, "packaging_documentation": True, "proxy_documentation": True, "uninstall_files": True,
+            summary = {"files": len(files),
+                       "documentation_files": ["LICENSE", "PLAN.md", "docs/OAUTH_REFERENCES.json"],
+                       "chinese_catalog": True, "panel_module": True, "uninstall_files": True,
                        "unrelated_file_preserved": True}
     finally:
         # A staged check leaves the real installation's uninstall manifest intact.

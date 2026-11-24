@@ -106,5 +106,22 @@ class SourceArchive(unittest.TestCase):
             package.archive(Path(self.temporary.name) / "output", 0)
 
 
+class DebianMetadata(unittest.TestCase):
+    def test_control_stanzas_and_continuations(self):
+        source, binary = package.debian_stanzas(
+            "Source: demo\nMaintainer: Example <example.invalid>\n\n"
+            "Package: demo\nDepends: ${shlibs:Depends},\n extra-runtime\n"
+            "Description: first line\n second line\n")
+        self.assertEqual(source["Maintainer"], "Example <example.invalid>")
+        self.assertEqual(binary["Depends"], "${shlibs:Depends},\nextra-runtime")
+        self.assertEqual(binary["Description"], "first line\nsecond line")
+        self.assertEqual(package.debian_field("Description", binary["Description"]),
+                         "Description: first line\n second line\n")
+
+    def test_invalid_control_continuation_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "continuation"):
+            package.debian_stanzas(" orphan\n")
+
+
 if __name__ == "__main__":
     unittest.main()
