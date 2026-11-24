@@ -213,7 +213,7 @@
 - [x] 使用会话 D-Bus 单实例服务和 XDG autostart 实现可移植后台生命周期；用户级启动及启停、服务恢复与单实例窗口流程通过（`src/app/main.c`、`src/service`、偏好和应用专项）。
 - [x] 正确处理 panel 插件安装目录、multiarch、XDG 配置／缓存／数据目录及卸载。
 - [x] 提供源码构建、用户级和系统级安装说明，以及 deb／rpm 打包基础文件。
-- [x] 控制项目代码量在 GNOME Calendar 的 1.5 倍以内：当前产品 C/H 源码 26,503 行；包含测试及脚本的所有源代码文件共 46,538 行（含注释和空行）。GNOME Calendar 的公开代码行统计为 37,898，1.5 倍为 56,847；本项目总文本行数仍低于该上限。计数证据为 `src/`、`tests/`、`tools/`、`common/`、`data/`、`packaging/` 当前源码树及 [GNOME Calendar 行数统计](https://openhub.net/p/gnome-calendar/analyses/latest/languages_summary)。
+- [x] 控制项目代码量在 GNOME Calendar 的 1.5 倍以内：当前产品 C/H 源码 26,534 行；包含测试及脚本的所选源代码文件共 46,993 行（含注释和空行）。GNOME Calendar 的公开代码行统计为 37,898，1.5 倍为 56,847；本项目总文本行数仍低于该上限。计数范围为 `src/`、`tests/`、`tools/`、`common/`、`data/`、`packaging/` 当前源码树及 [GNOME Calendar 行数统计](https://openhub.net/p/gnome-calendar/analyses/latest/languages_summary)。
 - [x] 建立本地 EDS 的 1／100／1000 条日程基准，测量读写、预热后首窗、四视图、界面进程内存及空闲 CPU，并制定双环境的本地预算。
 
 ### 4.3 许可证与项目治理
@@ -246,8 +246,8 @@
 - [x] 界面测试：四种视图、浮窗定位、日期选择、圆点／列表一致性、编辑失败恢复、鼠标与键盘日程操作已在本机及 Ubuntu 22.04 验证（`tests/test-interaction.c`、`tests/test-calendar-live.c`）。
 - [x] 安装测试：发行版构建、插件发现、用户会话启动、用户级安装与卸载、升级文件清单和其他文件保留检查通过（`tools/package.py`、`tools/check-install.py`）。
 - [x] 任务 6：单条端到端长流程已串联账号发现、日程增删改查、浮窗圆点与列表、四视图、系统通知、独立客户端修改和删除，以及 EDS／CalDAV 后端一致性。正式入口为 Meson `calendar-live` 与 `tools/dev.py calendar-live-test`；本地 EDS、临时 Radicale 四项流程和 Meson `calendar-live` 均通过。协议中立入口通过 `CWC_TEST_DAV_URL`、`CWC_TEST_DAV_USER`、`CWC_TEST_DAV_PASSWORD` 复用于现有 Nextcloud／MariaDB 环境。
-- [ ] 任务 7：生成与当前源码一致的本地交付物，至少包含可复现源码归档和 Debian 安装包；核对归档清单、安装文件、版本、校验和、安装与卸载流程。
-- [ ] 任务 8：合并任务 1、2、6、7 后执行最终状态审查；确认项目仅有 `PLAN.md` 一个 Markdown 文件，源码、Meson/gettext 清单、许可证、翻译、全量构建与回归、代码量、源码归档和本地安装包彼此一致，并将本计划全部完成项更新为实际状态。
+- [x] 任务 7：直接 Debian 打包后端使用项目 SDK 完成 release 构建、分阶段安装、动态依赖解析、符号剥离、control／md5sums、版权与压缩 changelog、统一时间戳和校验和生成。打包单元测试 9/9、安装与卸载检查通过；两次独立源码归档及 Debian 包分别逐字节一致。正式本地交付物由 `tools/package.py` 生成到 `dist/`，源码归档和安装包均只包含 `PLAN.md` 一个 Markdown 文件。
+- [x] 任务 8：任务 1、2、6、7 已合并。合并态干净构建完成，Meson 完整回归 69/69、Adwaita 浅色／深色／HighContrast 界面矩阵 57/57、许可证与源码包检查、简体中文消息目录解析和 gettext 源文件清单检查均通过。项目只保留 `PLAN.md` 一个 Markdown 文件；源码、Meson／gettext 清单、许可证、翻译、代码量和本地交付流程彼此一致。
 
 ## 7. 建议目录结构
 
