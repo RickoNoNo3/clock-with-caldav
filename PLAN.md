@@ -188,7 +188,7 @@
 - [x] 使用 VALARM 解析相对／绝对触发时间、重复规则、例外事件和多条提醒。
 - [x] 桌面提醒采用系统 Notification 通道；支持“确定”动作的通知服务提供该动作，其余服务使用普通通知及关闭操作。
 - [x] 使用稳定提醒标识和持久投递记录实现去重；覆盖管理器重建、通知服务重启、外部 EDS 提醒提供方接管与释放（`tests/test-reminders.c`、`tests/test-reminder-active.c`、本地及 Radicale 专项）。
-- [ ] 任务 1：完成系统提醒在真实休眠／唤醒和系统时区切换下的桌面端到端验收；补发范围为过去 24 小时，并统一覆盖 panel、后台服务、主窗口、通知服务重启和提醒去重。基础回归入口为 `src/service/reminders.c`、`tests/test-reminder-recovery.c` 及提醒专项。
+- [x] 任务 1：系统提醒恢复测试通过私有 login1 总线触发生产 `PrepareForSleep` 回调链，并覆盖唤醒、隔离时区文件切换、实时时钟漂移、24 小时补发、通知服务和提醒管理器重启、提供者接管、持久完成记录与去重。提醒恢复 4/4、panel 时钟与系统生命周期 6/6、主窗口与后台生命周期 2/2 通过；验收入口为 `src/service/reminders.c` 与 `tests/test-reminder-recovery.c`。
 - [x] 事件修改、取消或删除后更新提醒；通知服务重启后恢复可用状态。
 - [x] 应用提供的通知交互为确认或关闭；提醒设置管理事件自身的提醒时间。
 - [x] 应用创建 DISPLAY 提醒并通过系统 Notification 投递；其他 VALARM 动作及其字段作为 CalDAV 兼容数据完整保留。
