@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Clock with CalDAV
+Name[zh_CN]=时钟与日历
+Exec="@BINDIR@/clock-with-caldav" --oauth-response %u
+TryExec=@BINDIR@/clock-with-caldav
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/eds-oauth2;

@@ -1,0 +1,141 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "config.h"
+#include "calendar/preferences.h"
+#include <glib/gi18n-lib.h>
+#include <glib/gstdio.h>
+#include <errno.h>
+#include <string.h>
+struct _CwcPreferences {
+  GObject parent;
+  gchar *path, *autostart_path, *executable;
+  gboolean background, reminders;
+  GError *load_error;
+};
+G_DEFINE_TYPE(CwcPreferences, cwc_preferences, G_TYPE_OBJECT)
+static void finalize(GObject *object) {
+  CwcPreferences *self=CWC_PREFERENCES(object);
+  g_clear_error(&self->load_error);
+  g_free(self->path); g_free(self->autostart_path); g_free(self->executable);
+  G_OBJECT_CLASS(cwc_preferences_parent_class)->finalize(object);
+}
+static void cwc_preferences_class_init(CwcPreferencesClass *klass) {
+  G_OBJECT_CLASS(klass)->finalize=finalize;
+  g_signal_new("changed",G_TYPE_FROM_CLASS(klass),G_SIGNAL_RUN_LAST,0,NULL,NULL,NULL,G_TYPE_NONE,0);
+}
+static void cwc_preferences_init(CwcPreferences *self) { self->background=TRUE; self->reminders=TRUE; }
+static gboolean load(GKeyFile *file,const gchar *path,GError **error) {
+  g_autoptr(GError) local=NULL;
+  if(g_key_file_load_from_file(file,path,G_KEY_FILE_KEEP_COMMENTS,&local)) {
+    if(g_key_file_has_key(file,"General","Version",NULL)) {
+      gint version=g_key_file_get_integer(file,"General","Version",&local);
+      if(local) { g_propagate_error(error,g_steal_pointer(&local)); return FALSE; }
+      if(version!=1) { g_set_error(error,G_IO_ERROR,G_IO_ERROR_NOT_SUPPORTED,_("Unsupported preferences version: %d"),version); return FALSE; }
+    }
+    const gchar *keys[]={"KeepRunning","Reminders"};
+    for(guint i=0;i<G_N_ELEMENTS(keys);i++) if(g_key_file_has_key(file,"Background",keys[i],NULL)) {
+      g_key_file_get_boolean(file,"Background",keys[i],&local);
+      if(local) { g_propagate_error(error,g_steal_pointer(&local)); return FALSE; }
+    }
+    return TRUE;
+  }
+  if(g_error_matches(local,G_FILE_ERROR,G_FILE_ERROR_NOENT)) return TRUE;
+  g_propagate_error(error,g_steal_pointer(&local)); return FALSE;
+}
+static gboolean write_file(GKeyFile *file,const gchar *path,GError **error) {
+  g_autofree gchar *directory=g_path_get_dirname(path);
+  if(g_mkdir_with_parents(directory,0700)<0) {
+    g_set_error(error,G_FILE_ERROR,g_file_error_from_errno(errno),_("Could not create the settings directory: %s"),g_strerror(errno)); return FALSE;
+  }
+  g_autoptr(GFile) target=g_file_new_for_path(path);
+  gsize length=0; g_autofree gchar *text=g_key_file_to_data(file,&length,error);
+  return text && g_file_replace_contents(target,text,length,NULL,FALSE,G_FILE_CREATE_PRIVATE|G_FILE_CREATE_REPLACE_DESTINATION,NULL,NULL,error);
+}
+CwcPreferences *cwc_preferences_new(const gchar *executable) {
+  g_return_val_if_fail(executable && g_path_is_absolute(executable),NULL);
+  CwcPreferences *self=g_object_new(CWC_TYPE_PREFERENCES,NULL);
+  self->executable=g_strdup(executable);
+  self->path=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
+  self->autostart_path=g_build_filename(g_get_user_config_dir(),"autostart","org.xfce.ClockWithCalDAV.desktop",NULL);
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  if(load(file,self->path,&self->load_error)) {
+    if(g_key_file_has_key(file,"Background","KeepRunning",NULL)) self->background=g_key_file_get_boolean(file,"Background","KeepRunning",NULL);
+    if(g_key_file_has_key(file,"Background","Reminders",NULL)) self->reminders=g_key_file_get_boolean(file,"Background","Reminders",NULL);
+  }
+  return self;
+}
+const GError *cwc_preferences_load_error(CwcPreferences *self) { return self->load_error; }
+gboolean cwc_preferences_background(CwcPreferences *self) { return self->background; }
+gboolean cwc_preferences_reminders(CwcPreferences *self) { return self->reminders; }
+gboolean cwc_preferences_autostart(CwcPreferences *self) {
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  if(g_file_test(self->autostart_path,G_FILE_TEST_EXISTS)) {
+    if(!g_key_file_load_from_file(file,self->autostart_path,G_KEY_FILE_NONE,NULL)) return FALSE;
+  } else {
+    const gchar * const *directories=g_get_system_config_dirs(); gboolean found=FALSE;
+    for(guint i=0;directories[i];i++) {
+      g_autofree gchar *path=g_build_filename(directories[i],"autostart","org.xfce.ClockWithCalDAV.desktop",NULL);
+      if(g_file_test(path,G_FILE_TEST_EXISTS)) {
+        found=g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL); break;
+      }
+    }
+    if(!found) return FALSE;
+  }
+  g_autofree gchar *type=g_key_file_get_string(file,"Desktop Entry","Type",NULL);
+  g_autofree gchar *command=g_key_file_get_string(file,"Desktop Entry","Exec",NULL);
+  g_autoptr(GError) error=NULL;
+  gboolean hidden=FALSE;
+  if(g_key_file_has_key(file,"Desktop Entry","Hidden",NULL)) hidden=g_key_file_get_boolean(file,"Desktop Entry","Hidden",&error);
+  return !error && !hidden && !g_strcmp0(type,"Application") && command && *command;
+}
+static gboolean set_boolean(CwcPreferences *self,const gchar *key,gboolean value,GError **error) {
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  if(!load(file,self->path,error)) return FALSE;
+  g_key_file_set_integer(file,"General","Version",1);
+  g_key_file_set_boolean(file,"Background",key,value);
+  if(!write_file(file,self->path,error)) return FALSE;
+  if(!strcmp(key,"KeepRunning")) self->background=value; else self->reminders=value;
+  g_clear_error(&self->load_error);
+  g_signal_emit_by_name(self,"changed"); return TRUE;
+}
+gboolean cwc_preferences_set_background(CwcPreferences *self,gboolean value,GError **error) {
+  /* Login startup has the same background lifetime as a manual launch. */
+  if(!value && cwc_preferences_autostart(self) && !cwc_preferences_set_autostart(self,FALSE,error)) return FALSE;
+  return set_boolean(self,"KeepRunning",value,error);
+}
+gboolean cwc_preferences_set_reminders(CwcPreferences *self,gboolean value,GError **error) { return set_boolean(self,"Reminders",value,error); }
+static void append_argument(GString *command,const gchar *argument) {
+  g_string_append_c(command,'"');
+  for(const gchar *p=argument;*p;p++) {
+    if(strchr("\"`$\\",*p)) g_string_append_c(command,'\\');
+    g_string_append_c(command,*p); if(*p=='%') g_string_append_c(command,'%');
+  }
+  g_string_append_c(command,'"');
+}
+gboolean cwc_preferences_set_autostart(CwcPreferences *self,gboolean value,GError **error) {
+  if(value && !self->background) {
+    g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_FAILED,_("Enable background operation before enabling login startup.")); return FALSE;
+  }
+  if(value && (!g_file_test(self->executable,G_FILE_TEST_IS_REGULAR) || !g_file_test(self->executable,G_FILE_TEST_IS_EXECUTABLE))) {
+    g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT,_("The calendar executable is unavailable for login startup.")); return FALSE;
+  }
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  g_key_file_set_string(file,"Desktop Entry","Type","Application");
+  g_key_file_set_string(file,"Desktop Entry","Name","Clock with CalDAV");
+  g_key_file_set_locale_string(file,"Desktop Entry","Name","zh_CN","时钟与日历");
+  g_key_file_set_boolean(file,"Desktop Entry","Hidden",!value);
+  g_key_file_set_boolean(file,"Desktop Entry","Terminal",FALSE);
+  g_key_file_set_boolean(file,"Desktop Entry","StartupNotify",FALSE);
+  g_key_file_set_string(file,"Desktop Entry","Icon","x-office-calendar");
+  /* The shell receives a fixed program and a separate path argument. This
+   * keeps literal percent signs out of desktop executable-name validation;
+   * the calendar path is never interpreted as shell source. GKeyFile adds
+   * the desktop entry's outer string escapes. */
+  GString *command=g_string_new("/bin/sh -c ");
+  append_argument(command,"exec \"$1\" --background");
+  g_string_append(command," clock-with-caldav ");
+  append_argument(command,self->executable);
+  g_key_file_set_string(file,"Desktop Entry","Exec",command->str); g_string_free(command,TRUE);
+  g_key_file_set_string(file,"Desktop Entry","TryExec",self->executable);
+  if(!write_file(file,self->autostart_path,error)) return FALSE;
+  g_signal_emit_by_name(self,"changed"); return TRUE;
+}

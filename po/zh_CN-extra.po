@@ -1,0 +1,178 @@
+# Chinese translations for Clock with CalDAV.
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr "Project-Id-Version: clock-with-caldav 0.1.0\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Clock with CalDAV"
+msgstr "时钟与日历"
+
+msgid "Clock, calendars and daily agenda"
+msgstr "时钟、日历与当日日程"
+
+msgid "Open Calendar"
+msgstr "打开日历"
+
+msgid "All day"
+msgstr "全天"
+
+msgid "Untitled event"
+msgstr "无标题日程"
+
+msgid "No events on this day"
+msgstr "当日暂无日程"
+
+msgid "Loading calendars…"
+msgstr "正在加载日历……"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Day"
+msgstr "日"
+
+msgid "Three days"
+msgstr "三日"
+
+msgid "Seven days"
+msgstr "七日"
+
+msgid "Month"
+msgstr "月"
+
+msgid "New event"
+msgstr "新建日程"
+
+msgid "Edit event"
+msgstr "编辑日程"
+
+msgid "Search title, location and description"
+msgstr "搜索标题、地点和描述"
+
+msgid "Accounts"
+msgstr "账号"
+
+msgid "Accounts and calendars"
+msgstr "账号与日历"
+
+msgid "Account"
+msgstr "账号"
+
+msgid "Calendar"
+msgstr "日历"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete this event?"
+msgstr "删除此日程？"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "Start (local time)"
+msgstr "开始（本地时间）"
+
+msgid "End (exclusive for all-day)"
+msgstr "结束（全天日程不含该日期）"
+
+msgid "Location"
+msgstr "地点"
+
+msgid "Description"
+msgstr "描述"
+
+msgid "Apply to"
+msgstr "应用范围"
+
+msgid "This occurrence"
+msgstr "本次日程"
+
+msgid "Entire series"
+msgstr "整个系列"
+
+msgid "This and future occurrences"
+msgstr "本次及以后的日程"
+
+msgid "Event"
+msgstr "日程"
+
+msgid "iCalendar"
+msgstr "iCalendar"
+
+msgid "Enter dates as YYYY-MM-DD HH:MM:SS"
+msgstr "请按 YYYY-MM-DD HH:MM:SS 格式输入日期时间"
+
+msgid "Select a writable calendar"
+msgstr "请选择可写日历"
+
+msgid "No calendars were discovered at this address"
+msgstr "该地址未发现日历"
+
+msgid "This source is managed by its account provider"
+msgstr "此日历由所属账号的提供方管理"
+
+msgid "Remove this account or calendar from this computer? Server data will be retained."
+msgstr "从本机移除此账号或日历？服务端数据将保留。"
+
+msgid "Enter a name"
+msgstr "请输入名称"
+
+msgid "Working…"
+msgstr "正在处理……"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Show / hide or enable / disable"
+msgstr "显示／隐藏或启用／停用"
+
+msgid "Remove locally"
+msgstr "从本机移除"
+
+msgid "Refresh accounts"
+msgstr "刷新账号"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "CalDAV address"
+msgstr "CalDAV 地址"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Discover calendars"
+msgstr "发现日历"
+
+msgid "Add CalDAV account"
+msgstr "添加 CalDAV 账号"
+
+msgid "Add local calendar"
+msgstr "创建本地日历"
+
+msgid "Open a date"
+msgstr "打开指定日期"
+
+msgid "Open an event"
+msgstr "打开日程"
+
+msgid "Calendar identifier"
+msgstr "日历标识"
+
+msgid "Recurrence identifier"
+msgstr "重复实例标识"
+
+
+#, c-format
+msgid "+%u more event"
+msgid_plural "+%u more events"
+msgstr[0] "另有 %u 条日程"

@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "screenshot.h"
+#include "config.h"
+#include "app/preferences.h"
+#include <gio/gdesktopappinfo.h>
+#include <glib/gstdio.h>
+#include <sys/stat.h>
+#include <libintl.h>
+#include <locale.h>
+static gchar *executable,*config,*autostart,*system_autostart;
+static void reset(void) { g_remove(config); g_remove(autostart); g_remove(system_autostart); }
+static void pump(void) { while(g_main_context_iteration(NULL,FALSE)); }
+static GtkWidget *named(GtkWidget *root,const gchar *name) {
+  if(!g_strcmp0(gtk_widget_get_name(root),name)) return root;
+  if(!GTK_IS_CONTAINER(root)) return NULL;
+  GList *children=gtk_container_get_children(GTK_CONTAINER(root)); GtkWidget *found=NULL;
+  for(GList *it=children;it && !found;it=it->next) found=named(it->data,name);
+  g_list_free(children); return found;
+}
+static void persistence(void) {
+  reset();
+  g_autoptr(CwcPreferences) p=cwc_preferences_new(executable);
+  g_assert_true(cwc_preferences_background(p)); g_assert_true(cwc_preferences_reminders(p));
+  g_assert_false(cwc_preferences_autostart(p));
+  g_autoptr(GError) error=NULL;
+  g_assert_true(cwc_preferences_set_reminders(p,FALSE,&error)); g_assert_no_error(error);
+  g_autoptr(GKeyFile) file=g_key_file_new(); g_assert_true(g_key_file_load_from_file(file,config,G_KEY_FILE_NONE,&error)); g_assert_no_error(error);
+  g_key_file_set_string(file,"Extension","Unknown","保留"); g_assert_true(g_key_file_save_to_file(file,config,&error)); g_assert_no_error(error);
+  g_assert_true(cwc_preferences_set_background(p,FALSE,&error)); g_assert_no_error(error);
+  g_assert_true(g_key_file_load_from_file(file,config,G_KEY_FILE_NONE,&error)); g_assert_no_error(error);
+  g_autofree gchar *unknown=g_key_file_get_string(file,"Extension","Unknown",NULL); g_assert_cmpstr(unknown,==,"保留");
+  g_autoptr(CwcPreferences) copy=cwc_preferences_new(executable);
+  g_assert_false(cwc_preferences_background(copy)); g_assert_false(cwc_preferences_reminders(copy));
+  struct stat st; g_assert_cmpint(g_stat(config,&st),==,0); g_assert_cmpint(st.st_mode&0777,==,0600);
+  g_assert_true(cwc_preferences_set_background(p,TRUE,&error)); g_assert_true(cwc_preferences_set_reminders(p,TRUE,&error)); g_assert_no_error(error);
+}
+static void invalid(void) {
+  reset();
+  g_autoptr(CwcPreferences) seed=cwc_preferences_new(executable); g_assert_true(cwc_preferences_set_reminders(seed,TRUE,NULL));
+  g_autofree gchar *original=NULL; g_assert_true(g_file_get_contents(config,&original,NULL,NULL));
+  const gchar *bad[]={"[broken","[General]\nVersion=99\n","[Background]\nReminders=perhaps\n"};
+  for(guint i=0;i<G_N_ELEMENTS(bad);i++) {
+    g_assert_true(g_file_set_contents(config,bad[i],-1,NULL));
+    g_autoptr(CwcPreferences) p=cwc_preferences_new(executable);
+    g_assert_nonnull(cwc_preferences_load_error(p)); g_assert_true(cwc_preferences_background(p)); g_assert_true(cwc_preferences_reminders(p));
+    g_autoptr(GError) error=NULL; g_assert_false(cwc_preferences_set_reminders(p,FALSE,&error)); g_assert_nonnull(error);
+    g_autofree gchar *text=NULL; g_assert_true(g_file_get_contents(config,&text,NULL,NULL)); g_assert_cmpstr(text,==,bad[i]);
+  }
+  g_assert_true(g_file_set_contents(config,original,-1,NULL));
+}
+static void startup(void) {
+  reset();
+  g_autoptr(CwcPreferences) p=cwc_preferences_new(executable); g_autoptr(GError) error=NULL;
+  g_autofree gchar *system_directory=g_path_get_dirname(system_autostart);
+  g_assert_cmpint(g_mkdir_with_parents(system_directory,0700),==,0);
+  g_assert_true(g_file_set_contents(system_autostart,"[Desktop Entry]\nType=Application\nExec=clock-with-caldav --background\n",-1,&error)); g_assert_no_error(error);
+  g_assert_true(cwc_preferences_autostart(p));
+  g_assert_true(cwc_preferences_set_autostart(p,FALSE,&error)); g_assert_no_error(error); g_assert_false(cwc_preferences_autostart(p));
+  g_assert_true(g_file_test(system_autostart,G_FILE_TEST_EXISTS));
+  g_assert_true(cwc_preferences_set_autostart(p,TRUE,&error)); g_assert_no_error(error); g_assert_true(cwc_preferences_autostart(p));
+  g_autoptr(GDesktopAppInfo) app=g_desktop_app_info_new_from_filename(autostart); g_assert_nonnull(app);
+  g_assert_true(g_app_info_launch(G_APP_INFO(app),NULL,NULL,&error)); g_assert_no_error(error);
+  g_autofree gchar *marker=g_build_filename(g_get_user_runtime_dir(),"startup-arguments",NULL);
+  gint64 until=g_get_monotonic_time()+5*G_USEC_PER_SEC;
+  while(!g_file_test(marker,G_FILE_TEST_EXISTS) && g_get_monotonic_time()<until) { pump(); g_usleep(10000); }
+  g_autofree gchar *args=NULL; g_assert_true(g_file_get_contents(marker,&args,NULL,&error)); g_assert_no_error(error); g_assert_cmpstr(args,==,"--background\n");
+  g_assert_true(cwc_preferences_set_background(p,FALSE,&error)); g_assert_no_error(error); g_assert_false(cwc_preferences_autostart(p));
+  g_autoptr(GKeyFile) desktop=g_key_file_new(); g_assert_true(g_key_file_load_from_file(desktop,autostart,G_KEY_FILE_NONE,NULL)); g_assert_true(g_key_file_get_boolean(desktop,"Desktop Entry","Hidden",NULL));
+  g_assert_false(cwc_preferences_set_autostart(p,TRUE,&error)); g_assert_error(error,G_IO_ERROR,G_IO_ERROR_FAILED); g_clear_error(&error);
+  g_assert_true(cwc_preferences_set_background(p,TRUE,&error)); g_assert_no_error(error);
+  g_autoptr(CwcPreferences) unavailable=cwc_preferences_new(g_get_user_runtime_dir());
+  g_assert_false(cwc_preferences_set_autostart(unavailable,TRUE,&error)); g_assert_error(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT); g_clear_error(&error);
+  g_autofree gchar *directory=g_path_get_dirname(autostart),*backup=g_strconcat(directory,".saved",NULL);
+  g_assert_cmpint(g_rename(directory,backup),==,0); g_assert_true(g_file_set_contents(directory,"blocked",-1,NULL));
+  g_assert_false(cwc_preferences_set_autostart(p,TRUE,&error)); g_assert_nonnull(error); g_clear_error(&error);
+  g_assert_cmpint(g_remove(directory),==,0); g_assert_cmpint(g_rename(backup,directory),==,0); g_assert_false(cwc_preferences_autostart(p));
+}
+static void screenshot(GtkWidget *window,const gchar *stem) {
+  const gchar *directory=g_getenv("CWC_TEST_ARTIFACT_DIR"); if(!directory) return;
+  gint64 until=g_get_monotonic_time()+200000;
+  do { pump(); g_usleep(1000); } while(g_get_monotonic_time()<until);
+  g_assert_cmpint(g_mkdir_with_parents(directory,0755),==,0);
+  gint width,height; gtk_window_get_size(GTK_WINDOW(window),&width,&height);
+  g_autoptr(GdkPixbuf) pic=cwc_test_pixbuf_from_window(gtk_widget_get_window(window),0,0,width,height); g_assert_nonnull(pic);
+  g_autofree gchar *name=g_strdup_printf("%s%s.png",stem,g_getenv("CWC_TEST_LOCALEDIR") ? "-zh" : "");
+  g_autofree gchar *path=g_build_filename(directory,name,NULL); g_assert_true(gdk_pixbuf_save(pic,path,"png",NULL,NULL));
+}
+static void ui(void) {
+  reset();
+  g_autoptr(CwcPreferences) p=cwc_preferences_new(executable); g_autoptr(GError) error=NULL;
+  g_autoptr(GtkApplication) app=gtk_application_new("org.xfce.ClockWithCalDAV.PreferencesTest",G_APPLICATION_NON_UNIQUE);
+  g_assert_true(g_application_register(G_APPLICATION(app),NULL,&error)); g_assert_no_error(error);
+  GtkWidget *dialog=cwc_preferences_dialog_new(app,p); g_object_ref_sink(dialog); gtk_widget_show_all(dialog); pump();
+  if(g_getenv("CWC_TEST_LOCALEDIR")) g_assert_cmpstr(gtk_window_get_title(GTK_WINDOW(dialog)),==,"偏好设置");
+  GtkWidget *reminders=named(dialog,"preferences-reminders"),*background=named(dialog,"preferences-background"),*start=named(dialog,"preferences-autostart");
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(reminders),FALSE); g_assert_false(cwc_preferences_reminders(p));
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(start),TRUE); g_assert_true(cwc_preferences_autostart(p));
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(background),FALSE); g_assert_false(cwc_preferences_background(p)); g_assert_false(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(start))); g_assert_false(gtk_widget_get_sensitive(start));
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(background),TRUE); g_assert_true(gtk_widget_get_sensitive(start));
+  g_autofree gchar *directory=g_path_get_dirname(config),*backup=g_strconcat(directory,".saved",NULL);
+  g_assert_cmpint(g_rename(directory,backup),==,0); g_assert_true(g_file_set_contents(directory,"blocked",-1,NULL));
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(reminders),TRUE);
+  g_assert_false(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(reminders))); g_assert_false(cwc_preferences_reminders(p));
+  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),!=,"");
+  if(g_getenv("CWC_TEST_LOCALEDIR")) g_assert_true(g_str_has_prefix(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),"无法保存偏好设置："));
+  screenshot(dialog,"preferences-error");
+  g_assert_cmpint(g_remove(directory),==,0); g_assert_cmpint(g_rename(backup,directory),==,0);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(reminders),TRUE); g_assert_true(cwc_preferences_reminders(p));
+  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),==,"");
+  screenshot(dialog,"preferences");
+  gtk_widget_destroy(dialog); g_assert_true(cwc_preferences_set_reminders(p,FALSE,&error)); g_assert_no_error(error); g_object_unref(dialog);
+}
+int main(int argc,char **argv) {
+  g_autofree gchar *system_directory=g_build_filename(g_getenv("XDG_CONFIG_HOME"),"system",NULL);
+  g_setenv("XDG_CONFIG_DIRS",system_directory,TRUE);
+  gtk_test_init(&argc,&argv,NULL);
+  const gchar *locale=g_getenv("CWC_TEST_LOCALEDIR");
+  if(locale) {
+    g_assert_nonnull(setlocale(LC_ALL,""));
+    bindtextdomain(GETTEXT_PACKAGE,locale); bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");
+    g_assert_cmpstr(g_dgettext(GETTEXT_PACKAGE,"Enable calendar reminders"),==,"启用日程提醒");
+  }
+  g_assert_nonnull(g_getenv("CWC_TEST_ISOLATED"));
+  config=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
+  autostart=g_build_filename(g_get_user_config_dir(),"autostart","org.xfce.ClockWithCalDAV.desktop",NULL);
+  system_autostart=g_build_filename(system_directory,"autostart","org.xfce.ClockWithCalDAV.desktop",NULL);
+  executable=g_build_filename(g_get_user_runtime_dir(),"日历 with =equal \"quotes\" $dollar `ticks` %percent \\slash",NULL);
+  g_autofree gchar *marker=g_build_filename(g_get_user_runtime_dir(),"startup-arguments",NULL),*quoted=g_shell_quote(marker);
+  g_autofree gchar *script=g_strdup_printf("#!/bin/sh\nprintf '%%s\\n' \"$@\" > %s\n",quoted);
+  g_assert_true(g_file_set_contents(executable,script,-1,NULL)); g_assert_cmpint(g_chmod(executable,0700),==,0);
+  g_test_add_func("/preferences/persistence",persistence); g_test_add_func("/preferences/invalid-file",invalid);
+  g_test_add_func("/preferences/autostart",startup); g_test_add_func("/preferences/dialog",ui);
+  int result=g_test_run(); g_free(executable); g_free(config); g_free(autostart); g_free(system_autostart); return result;
+}

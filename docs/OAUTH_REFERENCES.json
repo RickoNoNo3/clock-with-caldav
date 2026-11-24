@@ -1,0 +1,64 @@
+[
+  {
+    "version": "3.44.4",
+    "url": "https://raw.githubusercontent.com/GNOME/evolution-data-server/3.44.4/src/libedataserver/e-oauth2-service.c",
+    "sha256": "59cba446ae326e4a1ccc1b13a0a982d7ecc6a657b2a77bddc66ea8a71dea4c97"
+  },
+  {
+    "version": "3.44.4",
+    "url": "https://raw.githubusercontent.com/GNOME/evolution-data-server/3.44.4/src/libedataserver/e-soup-session.c",
+    "sha256": "1c740b7164214713f8ce96a7ea7e93783b24758bef7d366e13266eff2a0b2376"
+  },
+  {
+    "version": "3.44.4",
+    "url": "https://raw.githubusercontent.com/GNOME/evolution-data-server/3.44.4/src/libedataserverui/e-credentials-prompter-impl-oauth2.c",
+    "sha256": "2e8554a1a870e1023665666cf79343a65205ad745f67413f5cf7163453af0e55"
+  },
+  {
+    "version": "3.56.2",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserver/e-oauth2-service.c",
+    "sha256": "8a8baa6f032d638a2d53a64d824b5ad224d55a52194f53e1a5bd203210136491"
+  },
+  {
+    "version": "3.56.2",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserver/e-soup-session.c",
+    "sha256": "2f2c55c3cdeea6598970b01bcd284f271749f282b5e8100c8166e1b8f6a71a00"
+  },
+  {
+    "version": "3.56.2",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserverui/e-credentials-prompter-impl-oauth2.c",
+    "sha256": "e4482fca496914381f79724f83dc06d9334b07a74b47bc185dd4288d2cc7a752"
+  },
+  {
+    "project": "gnome-online-accounts",
+    "version": "3.54.5",
+    "url": "https://github.com/GNOME/gnome-online-accounts/blob/3.54.5/src/goabackend/goaoauth2provider.c",
+    "sha256": "525fba58e20811ec8fc419d6627828ec4cb3b24b4cc5bf87c579865d91fe5268"
+  },
+  {
+    "version": "3.56.2",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/tools/oauth2-handler/oauth2-handler.c",
+    "sha256": "4f5b077519613f0c355191306fa91ab9691788d239a6fa31637c8c3fb22b2372"
+  },
+  {
+    "project": "evolution-data-server",
+    "version": "3.56.2",
+    "provider": "google",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserver/e-oauth2-service-google.c",
+    "sha256": "69caf5ce9ae84bb63771120efdd5096f754f8d280484de292ee1f04979cac039"
+  },
+  {
+    "project": "evolution-data-server",
+    "version": "3.56.2",
+    "provider": "outlook",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserver/e-oauth2-service-outlook.c",
+    "sha256": "278a1fe2e7223e70de2380e946f7347589f82adcea91fffd7290431944bbdf94"
+  },
+  {
+    "project": "evolution-data-server",
+    "version": "3.56.2",
+    "provider": "yahoo",
+    "url": "https://github.com/GNOME/evolution-data-server/blob/3.56.2/src/libedataserver/e-oauth2-service-yahoo.c",
+    "sha256": "31f6ccec9070f456d00051143248fc491b26e13bc769d247f97ca70acfbb2ab0"
+  }
+]

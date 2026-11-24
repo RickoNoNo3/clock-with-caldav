@@ -1,0 +1,8 @@
+/build*/
+/.deps/
+/.test-venv/
+*.swp
+*.mo
+__pycache__/
+
+/dist/

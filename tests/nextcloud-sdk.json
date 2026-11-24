@@ -1,0 +1,6 @@
+{
+  "version": "32.0.15",
+  "archive": "https://download.nextcloud.com/server/releases/nextcloud-32.0.15.tar.bz2",
+  "sha256": "6974ac1195025f13643df176d456acf4523790d5488c205b57539f642c7d164c",
+  "checksum_source": "https://download.nextcloud.com/server/releases/nextcloud-32.0.15.tar.bz2.sha256"
+}

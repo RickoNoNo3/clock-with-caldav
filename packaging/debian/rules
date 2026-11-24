@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=meson
+
+override_dh_auto_configure:
+	dh_auto_configure -- --wrap-mode=nodownload
+
+override_dh_auto_test:
+	dh_auto_test -- --print-errorlogs
+
+override_dh_compress:
+	dh_compress -X.md -XLICENSE -XCOPYING
+
+override_dh_dwz:
+	dh_dwz --no-dwz-multifile

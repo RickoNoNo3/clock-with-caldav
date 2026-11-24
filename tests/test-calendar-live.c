@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "config.h"
+#include "screenshot.h"
+#include <locale.h>
+#include <libintl.h>
+#include "app/window.h"
+#include "app/agenda.h"
+#include "calendar/watch.h"
+#include <string.h>
+static gchar *writer;
+static GtkApplication *application;
+static void pump(guint ms) { gint64 end=g_get_monotonic_time()+ms*1000; do { while(g_main_context_iteration(NULL,FALSE)); g_usleep(1000); } while(g_get_monotonic_time()<end); }
+static GtkWidget *event_button(GtkWidget *root,const gchar *source,const gchar *uid) {
+  CwcEvent *event=g_object_get_data(G_OBJECT(root),"event"); if(event && !g_strcmp0(event->calendar_uid,source) && !g_strcmp0(i_cal_component_get_uid(event->component),uid)) return root;
+  if(!GTK_IS_CONTAINER(root)) return NULL;
+  GList *children=gtk_container_get_children(GTK_CONTAINER(root)); GtkWidget *found=NULL;
+  for(GList *it=children;it && !found;it=it->next) found=event_button(it->data,source,uid);
+  g_list_free(children); return found;
+}
+static gboolean text(GtkWidget *root,const gchar *value) {
+  if(GTK_IS_LABEL(root) && strstr(gtk_label_get_text(GTK_LABEL(root)),value)) return TRUE;
+  if(!GTK_IS_CONTAINER(root)) return FALSE;
+  GList *children=gtk_container_get_children(GTK_CONTAINER(root)); gboolean found=FALSE;
+  for(GList *it=children;it && !found;it=it->next) found=text(it->data,value);
+  g_list_free(children); return found;
+}
+static GtkWidget *named(GtkWidget *root,const gchar *value) {
+  if(!g_strcmp0(gtk_widget_get_name(root),value)) return root;
+  if(!GTK_IS_CONTAINER(root)) return NULL;
+  GList *children=gtk_container_get_children(GTK_CONTAINER(root)); GtkWidget *found=NULL;
+  for(GList *it=children;it && !found;it=it->next) found=named(it->data,value);
+  g_list_free(children); return found;
+}
+static GtkWidget *editor(void) {
+  GList *windows=gtk_window_list_toplevels(); GtkWidget *result=NULL;
+  for(GList *it=windows;it;it=it->next) if(named(it->data,"event-title")) result=it->data;
+  g_list_free(windows); g_assert_nonnull(result); return result;
+}
+static void wait_event(GtkWidget *window,const gchar *source,const gchar *uid,const gchar *title) {
+  gint64 end=g_get_monotonic_time()+30*G_USEC_PER_SEC; GtkWidget *button=NULL;
+  while(g_get_monotonic_time()<end) { button=event_button(window,source,uid); if(title ? button && text(button,title):!button) return; pump(10); }
+  g_assert_true(title ? button && text(button,title):!button);
+}
+static void write_event(ESource *source,const gchar *verb,const gchar *uid,const gchar *title) {
+  g_autoptr(GError) error=NULL; const gchar *argv[]={writer,e_source_get_uid(source),verb,uid,title,NULL}; g_autoptr(GSubprocess) process=g_subprocess_newv(argv,G_SUBPROCESS_FLAGS_STDOUT_SILENCE|G_SUBPROCESS_FLAGS_STDERR_PIPE,&error); g_assert_no_error(error); g_autofree gchar *stderr_text=NULL;
+  g_assert_true(g_subprocess_communicate_utf8(process,NULL,NULL,NULL,&stderr_text,&error)); g_assert_no_error(error); if(!g_subprocess_get_successful(process)) g_test_message("Writer failed: %s",stderr_text); g_assert_true(g_subprocess_get_successful(process));
+}
+static void loaded(GtkWidget *widget G_GNUC_UNUSED,guint *count) { (*count)++; }
+static void load_count(guint *count,guint before) { gint64 end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(*count<=before && g_get_monotonic_time()<end) pump(10); g_assert_cmpuint(*count,>,before); }
+static void finalized(gpointer data,GObject *object G_GNUC_UNUSED) { *(gboolean *)data=TRUE; }
+static void screenshot(GtkWidget *window,const gchar *name) {
+  const gchar *directory=g_getenv("CWC_TEST_ARTIFACTS"); if(!directory) return; pump(150); gint w,h; gtk_window_get_size(GTK_WINDOW(window),&w,&h); g_autoptr(GdkPixbuf) pixels=cwc_test_pixbuf_from_window(gtk_widget_get_window(window),0,0,w,h); g_autofree gchar *path=g_build_filename(directory,name,NULL); g_assert_true(gdk_pixbuf_save(pixels,path,"png",NULL,NULL));
+}
+static void live(void) {
+  g_autoptr(GError) error=NULL; g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error); g_assert_no_error(error); const gchar *url=g_getenv("CWC_TEST_DAV_URL");
+  g_autoptr(ESource) created=url ? cwc_calendar_create_dav(registry,"Live calendar",url,g_getenv("CWC_TEST_DAV_USER"),g_getenv("CWC_TEST_DAV_PASSWORD"),NULL,&error):cwc_calendar_create_local(registry,"Live calendar",NULL,&error); g_assert_no_error(error); g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_source_get_uid(created)); g_assert_nonnull(source);
+  GtkWidget *window=cwc_window_new(application); g_object_ref_sink(window); guint loads=0; g_signal_connect(window,"calendar-loaded",G_CALLBACK(loaded),&loads); cwc_window_set_date(CWC_WINDOW(window),"2026-03-01"); gtk_widget_show_all(window); load_count(&loads,0);
+  CwcCalendarWatch *watch=cwc_calendar_watch_new(); gint64 end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(!cwc_calendar_watch_ready(watch,e_source_get_uid(source)) && g_get_monotonic_time()<end) pump(10); g_assert_true(cwc_calendar_watch_ready(watch,e_source_get_uid(source))); pump(350);
+  for(guint view=0;view<4;view++) {
+    guint before=loads; cwc_window_set_view(CWC_WINDOW(window),view); load_count(&loads,before);
+    g_autofree gchar *uid=g_uuid_string_random(),*title=g_strdup_printf("External view %u",view),*modified=g_strdup_printf("Updated view %u",view); write_event(source,"create",uid,title); wait_event(window,e_source_get_uid(source),uid,title);
+    GtkWidget *dialog=NULL;
+    if(!view) { gtk_button_clicked(GTK_BUTTON(event_button(window,e_source_get_uid(source),uid))); dialog=editor(); gtk_entry_set_text(GTK_ENTRY(named(dialog,"event-title")),"Unsubmitted draft"); }
+    write_event(source,"modify",uid,modified); wait_event(window,e_source_get_uid(source),uid,modified);
+    if(dialog) { g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-title"))),==,"Unsubmitted draft"); gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL); }
+    if(view==2) screenshot(window,"calendar-live-week.png");
+    write_event(source,"delete",uid,NULL); wait_event(window,e_source_get_uid(source),uid,NULL);
+  }
+  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL); g_object_ref_sink(popup); gtk_container_add(GTK_CONTAINER(popup),agenda); GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))); gtk_calendar_select_month(calendar,2,2026); gtk_calendar_select_day(calendar,1); guint agenda_loads=0; g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads); gtk_widget_show_all(popup); load_count(&agenda_loads,0);
+  gboolean gone=FALSE; g_object_weak_ref(G_OBJECT(watch),finalized,&gone); gtk_widget_destroy(window); g_object_unref(window); g_object_unref(watch); g_assert_false(gone);
+  g_autofree gchar *uid=g_uuid_string_random(); write_event(source,"create",uid,"Popup live event"); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while((!gtk_calendar_get_day_is_marked(calendar,1) || !text(agenda,"Popup live event")) && g_get_monotonic_time()<end) pump(10); g_assert_true(gtk_calendar_get_day_is_marked(calendar,1)); g_assert_true(text(agenda,"Popup live event")); screenshot(popup,"calendar-live-agenda.png");
+  write_event(source,"modify",uid,"Popup changed externally"); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(!text(agenda,"Popup changed externally") && g_get_monotonic_time()<end) pump(10); g_assert_true(text(agenda,"Popup changed externally"));
+  write_event(source,"delete",uid,NULL); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(gtk_calendar_get_day_is_marked(calendar,1) && g_get_monotonic_time()<end) pump(10); g_assert_false(gtk_calendar_get_day_is_marked(calendar,1)); g_assert_false(text(agenda,"Popup changed externally")); gtk_widget_destroy(popup); g_object_unref(popup); g_assert_true(gone); pump(200);
+  g_assert_true(e_source_remove_sync(source,NULL,&error)); g_assert_no_error(error);
+}
+static GtkWidget *selection_item(GtkWidget *window,const gchar *uid) {
+  GtkWidget *selector=named(window,"calendar-selection");g_assert_nonnull(selector);
+  GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(selector)));
+  GtkWidget *list=named(popover,"calendar-selection-list");GList *children=gtk_container_get_children(GTK_CONTAINER(list));GtkWidget *found=NULL;
+  for(GList *it=children;it && !found;it=it->next) if(!g_strcmp0(g_object_get_data(G_OBJECT(it->data),"calendar-uid"),uid)) found=it->data;
+  g_list_free(children);return found;
+}
+static void wait_selection(GtkWidget *window,guint *changes,guint before) {
+  load_count(changes,before);GtkWidget *selector=named(window,"calendar-selection");GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(selector)));
+  g_assert_true(gtk_widget_get_sensitive(named(popover,"calendar-selection-list")));
+}
+static void filtering(void) {
+  g_autoptr(GError) error=NULL;g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);
+  const gchar *url=g_getenv("CWC_TEST_DAV_URL");
+  g_autoptr(ESource) created=url ? cwc_calendar_create_dav(registry,"Filter calendar",url,g_getenv("CWC_TEST_DAV_USER"),g_getenv("CWC_TEST_DAV_PASSWORD"),NULL,&error):cwc_calendar_create_local(registry,"Filter calendar",NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_source_get_uid(created));g_assert_nonnull(source);
+  e_source_registry_set_default_calendar(registry,source);
+  g_autofree gchar *uid=g_uuid_string_random();write_event(source,"create",uid,"Visible through filter");
+  GtkWidget *window=cwc_window_new(application);g_object_ref_sink(window);guint loads=0,changes=0;g_signal_connect(window,"calendar-loaded",G_CALLBACK(loaded),&loads);
+  GtkWidget *selector=named(window,"calendar-selection");g_signal_connect(selector,"selection-changed",G_CALLBACK(loaded),&changes);
+  cwc_window_set_date(CWC_WINDOW(window),"2026-03-01");gtk_widget_show_all(window);load_count(&loads,0);wait_event(window,e_source_get_uid(source),uid,"Visible through filter");
+  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);g_object_ref_sink(popup);gtk_container_add(GTK_CONTAINER(popup),agenda);
+  GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));gtk_calendar_select_month(calendar,2,2026);gtk_calendar_select_day(calendar,1);
+  guint agenda_loads=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads);gtk_widget_show_all(popup);load_count(&agenda_loads,0);
+  g_assert_true(gtk_calendar_get_day_is_marked(calendar,1));g_assert_true(text(agenda,"Visible through filter"));
+  for(gint selected=0;selected<2;selected++) {
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(selector),TRUE);pump(100);
+    GtkWidget *item=selection_item(window,e_source_get_uid(source));g_assert_nonnull(item);g_assert_cmpint(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(item)),==,!selected);
+    guint before=changes;gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(item),selected);wait_selection(window,&changes,before);
+    g_assert_false(gtk_widget_get_visible(named(GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(selector))),"calendar-selection-error")));
+    /* Reloads leave the pressed row intact until the popover is closed. */
+    g_assert_true(item==selection_item(window,e_source_get_uid(source)));
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(selector),FALSE);
+    for(guint view=0;view<4;view++) {
+      before=loads;cwc_window_set_view(CWC_WINDOW(window),view);cwc_window_reload(CWC_WINDOW(window));load_count(&loads,before);
+      wait_event(window,e_source_get_uid(source),uid,selected ? "Visible through filter":NULL);
+    }
+    gint64 until=g_get_monotonic_time()+10*G_USEC_PER_SEC;
+    while((gtk_calendar_get_day_is_marked(calendar,1)!=selected || text(agenda,"Visible through filter")!=selected) && g_get_monotonic_time()<until) pump(10);
+    g_assert_cmpint(gtk_calendar_get_day_is_marked(calendar,1),==,selected);g_assert_cmpint(text(agenda,"Visible through filter"),==,selected);
+    g_autoptr(ESourceRegistry) check=cwc_registry_open(NULL,&error);g_assert_no_error(error);g_autoptr(ESource) saved=e_source_registry_ref_source(check,e_source_get_uid(source));g_assert_nonnull(saved);
+    g_assert_cmpint(e_source_selectable_get_selected(e_source_get_extension(saved,E_SOURCE_EXTENSION_CALENDAR)),==,selected);
+    write_event(source,"selected",selected ? "1":"0",NULL);
+    g_autoptr(ESource) preferred=e_source_registry_ref_default_calendar(check);g_assert_true(e_source_equal(preferred,source));
+  }
+  screenshot(window,"calendar-selection-visible.png");gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(selector),TRUE);pump(100);screenshot(window,"calendar-selection-open.png");
+  GtkWidget *item=selection_item(window,e_source_get_uid(source));g_assert_nonnull(item);g_object_ref(item);
+  g_assert_true(e_source_remove_sync(source,NULL,&error));g_assert_no_error(error);pump(250);
+  guint before=changes;gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(item),FALSE);wait_selection(window,&changes,before);
+  g_assert_true(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(item)));GtkWidget *message=named(GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(selector))),"calendar-selection-error");g_assert_true(gtk_widget_get_visible(message));g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(message)),!=,"");g_object_unref(item);
+  gtk_widget_destroy(window);g_object_unref(window);gtk_widget_destroy(popup);g_object_unref(popup);pump(200);
+}
+static void selection_lifetime(void) {
+  g_autoptr(GError) error=NULL;g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) created=cwc_calendar_create_local(registry,"Selection lifetime",NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_source_get_uid(created));g_assert_nonnull(source);
+  GtkWidget *window=cwc_window_new(application);g_object_ref_sink(window);guint loads=0;g_signal_connect(window,"calendar-loaded",G_CALLBACK(loaded),&loads);gtk_widget_show_all(window);load_count(&loads,0);
+  GtkWidget *selector=named(window,"calendar-selection");gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(selector),TRUE);pump(100);
+  GtkWidget *item=selection_item(window,e_source_get_uid(source));g_assert_nonnull(item);gboolean gone=FALSE;g_object_weak_ref(G_OBJECT(item),finalized,&gone);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(item),FALSE);gtk_widget_destroy(window);g_object_unref(window);
+  gint64 until=g_get_monotonic_time()+10*G_USEC_PER_SEC;while(!gone && g_get_monotonic_time()<until) pump(10);g_assert_true(gone);
+  g_assert_true(e_source_remove_sync(source,NULL,&error));g_assert_no_error(error);
+}
+int main(int argc,char **argv) {
+  g_assert_cmpstr(g_getenv("CWC_TEST_ISOLATED"),==,"1"); const gchar *binary=g_getenv("CWC_TEST_WRITER_BIN"); if(binary) writer=g_strdup(binary); else { g_assert_cmpint(argc,>=,2); writer=g_strdup(argv[1]); for(gint i=1;i<argc;i++) argv[i]=argv[i+1]; argc--; }
+  gtk_test_init(&argc,&argv,NULL);setlocale(LC_ALL,"");bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR") ?: LOCALEDIR);bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");if(g_getenv("CWC_TEST_FONT_NAME")) g_object_set(gtk_settings_get_default(),"gtk-font-name",g_getenv("CWC_TEST_FONT_NAME"),NULL); application=gtk_application_new("org.xfce.ClockWithCalDAV.LiveTest",G_APPLICATION_NON_UNIQUE); g_autoptr(GError) error=NULL; g_assert_true(g_application_register(G_APPLICATION(application),NULL,&error)); g_assert_no_error(error); g_test_add_func("/calendar-live/four-views-and-agenda",live); g_test_add_func("/calendar-live/calendar-selection",filtering); g_test_add_func("/calendar-live/selection-lifetime",selection_lifetime); gint result=g_test_run(); g_object_unref(application); g_free(writer); return result;
+}

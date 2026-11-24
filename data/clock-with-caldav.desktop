@@ -1,0 +1,10 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Name=Clock with CalDAV
+Name[zh_CN]=时钟与日历
+Comment=Clock, calendars and daily agenda
+Comment[zh_CN]=时钟、日历与当日日程
+Icon=x-office-calendar
+X-XFCE-Module=clock-with-caldav
+X-XFCE-Internal=FALSE
+X-XFCE-API=2.0

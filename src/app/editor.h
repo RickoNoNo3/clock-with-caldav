@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#pragma once
+#include <gtk/gtk.h>
+#include "calendar/snapshot.h"
+#include "backends/outbox.h"
+GtkWidget *cwc_editor_open(GtkWindow *, CwcSnapshot *, CwcEvent *, GDateTime *, GCallback, gpointer);
+gboolean cwc_editor_propose_times(GtkWidget *, ICalComponent *, GError **);
+GtkWidget *cwc_editor_recover(GtkWindow *, CwcSnapshot *, const CwcPending *, GCallback, gpointer);
+GtkWidget *cwc_editor_open_pending(GtkWindow *, CwcSnapshot *, const gchar *, GCallback, gpointer);

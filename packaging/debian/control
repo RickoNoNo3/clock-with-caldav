@@ -1,0 +1,32 @@
+Source: clock-with-caldav
+Section: x11
+Priority: optional
+Maintainer: Clock with CalDAV contributors <maintainers@localhost>
+Build-Depends: debhelper-compat (= 13),
+ meson (>= 0.59), ninja-build, pkg-config, gettext,
+ libgtk-3-dev (>= 3.24), libglib2.0-dev (>= 2.66), libgtk-layer-shell-dev (>= 0.6),
+ libxfce4panel-2.0-dev (>= 4.16), libxfce4ui-2-dev (>= 4.16),
+ libxfce4util-dev (>= 4.16), libxfconf-0-dev (>= 4.14),
+ libecal2.0-dev (>= 3.40), libedataserver1.2-dev (>= 3.40),
+ libedataserverui1.2-dev (>= 3.40), libical-dev (>= 3.0.8),
+ libxml2-dev (>= 2.9), libnotify-dev (>= 0.7), libsecret-1-dev, libjson-glib-dev,
+ evolution-data-server <!nocheck>, xfce4-panel <!nocheck>,
+ dbus-x11 <!nocheck>, xvfb <!nocheck>, xauth <!nocheck>,
+ gnome-keyring <!nocheck>, openssl <!nocheck>, librsvg2-common <!nocheck>, glib-networking <!nocheck>,
+ fonts-dejavu-core <!nocheck>, fonts-noto-cjk <!nocheck>,
+ xfwm4 <!nocheck>, x11-utils <!nocheck>, python3-gi <!nocheck>, gir1.2-gtk-3.0 <!nocheck>, gir1.2-atspi-2.0 <!nocheck>, at-spi2-core <!nocheck>, libxtst6 <!nocheck>
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: clock-with-caldav
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+ evolution-data-server (>= 3.40), xfce4-panel (>= 4.16),
+ dbus-user-session | dbus-x11, tzdata, ca-certificates, librsvg2-common,
+ glib-networking, desktop-file-utils, libproxy1v5 (>= 0.5.0) | libproxy1-plugin-webkit
+Recommends: gnome-keyring, xfce4-notifyd | notification-daemon
+Description: GTK calendar and Xfce panel clock with CalDAV
+ Native GTK 3 calendar with day, three-day, seven-day and month views,
+ CalDAV accounts, event management and desktop reminders. Its Xfce panel
+ clock opens a monthly calendar and daily agenda with access to the main
+ calendar application.

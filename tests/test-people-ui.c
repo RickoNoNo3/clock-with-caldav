@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "screenshot.h"
+#include "app/editor.h"
+#include "app/people-editor.h"
+#include "backends/edit.h"
+#include "calendar/revision.h"
+#include <locale.h>
+#include <libintl.h>
+#include <string.h>
+static const gchar *fixture="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//People Test//EN\r\nBEGIN:VEVENT\r\nUID:people-test\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260301T090000Z\r\nDTEND:20260301T100000Z\r\nSUMMARY:People test\r\nORGANIZER;CN=Organizer;SENT-BY=\"mailto:agent@example.test\";X-ORG=keep:mailto:organizer@example.test\r\nATTENDEE;CN=Before;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;CUTYPE=INDIVIDUAL;RSVP=TRUE;DELEGATED-TO=\"mailto:delegate@example.test\";MEMBER=\"mailto:group@example.test\";LANGUAGE=en;SCHEDULE-AGENT=CLIENT;X-PERSON=keep:mailto:before@example.test\r\nX-EVENT:preserved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+static void pump(guint ms) { gint64 until=g_get_monotonic_time()+ms*1000; do { while(g_main_context_iteration(NULL,FALSE)); g_usleep(1000); } while(g_get_monotonic_time()<until); }
+static GtkWidget *named(GtkWidget *root,const gchar *name) { if(!g_strcmp0(gtk_widget_get_name(root),name)) return root; if(!GTK_IS_CONTAINER(root)) return NULL; GList *children=gtk_container_get_children(GTK_CONTAINER(root)); GtkWidget *found=NULL; for(GList *it=children;it && !found;it=it->next) found=named(it->data,name); g_list_free(children); return found; }
+static GtkWidget *widget(GtkWidget *root,const gchar *name) { GtkWidget *found=named(root,name); if(!found) g_error("Missing participant widget: %s",name); return found; }
+static void text(GtkWidget *root,const gchar *name,const gchar *value) { gtk_entry_set_text(GTK_ENTRY(widget(root,name)),value); }
+static void choice(GtkWidget *root,const gchar *name,const gchar *value) { g_assert_true(gtk_combo_box_set_active_id(GTK_COMBO_BOX(widget(root,name)),value)); }
+static gchar *raw(GtkWidget *root) { GtkTextBuffer *buffer=gtk_text_view_get_buffer(GTK_TEXT_VIEW(widget(root,"event-icalendar"))); GtkTextIter a,b; gtk_text_buffer_get_bounds(buffer,&a,&b); return gtk_text_buffer_get_text(buffer,&a,&b,FALSE); }
+static void component_fields(void) {
+  g_autoptr(ICalComponent) calendar=i_cal_component_new_from_string(fixture),component=i_cal_component_get_first_component(calendar,I_CAL_VEVENT_COMPONENT); g_autoptr(GError) error=NULL;
+  GtkWidget *form=cwc_people_editor_new(); g_object_ref_sink(form); cwc_people_editor_set_component(CWC_PEOPLE_EDITOR(form),component);
+  g_autofree gchar *before=cwc_component_serialize(component); g_assert_true(cwc_people_editor_apply(CWC_PEOPLE_EDITOR(form),component,&error)); g_assert_no_error(error); g_autofree gchar *unchanged=cwc_component_serialize(component); g_assert_cmpstr(before,==,unchanged);
+  g_assert_false(gtk_widget_get_sensitive(widget(form,"event-person-add-organizer"))); gtk_button_clicked(GTK_BUTTON(widget(form,"event-person-add-attendee"))); text(form,"event-person-2-name","Missing address");
+  g_assert_false(cwc_people_editor_apply(CWC_PEOPLE_EDITOR(form),component,&error)); g_assert_nonnull(error); g_clear_error(&error); g_autofree gchar *still=cwc_component_serialize(component); g_assert_cmpstr(before,==,still);
+  gtk_button_clicked(GTK_BUTTON(widget(form,"event-person-2-remove"))); text(form,"event-person-1-name","研究; \"A\" ^ group"); choice(form,"event-person-1-role","OPT-PARTICIPANT"); choice(form,"event-person-1-status","ACCEPTED"); choice(form,"event-person-1-rsvp","FALSE");
+  g_assert_true(cwc_people_editor_apply(CWC_PEOPLE_EDITOR(form),component,&error)); g_assert_no_error(error); g_autoptr(ICalProperty) attendee=i_cal_component_get_first_property(component,I_CAL_ATTENDEE_PROPERTY); g_autofree gchar *name=cwc_person_value(attendee,CWC_PERSON_NAME); g_assert_cmpstr(name,==,"研究; \"A\" ^ group");
+  g_autofree gchar *wire=cwc_component_serialize(component); g_assert_nonnull(strstr(wire,"DELEGATED-TO=")); g_assert_nonnull(strstr(wire,"X-PERSON=keep"));
+  gtk_button_clicked(GTK_BUTTON(widget(form,"event-person-0-remove"))); g_assert_true(gtk_widget_get_sensitive(widget(form,"event-person-add-organizer"))); gtk_button_clicked(GTK_BUTTON(widget(form,"event-person-add-organizer"))); text(form,"event-person-3-address","new-organizer@example.test");
+  g_assert_true(cwc_people_editor_apply(CWC_PEOPLE_EDITOR(form),component,&error)); g_assert_no_error(error); g_autoptr(ICalProperty) organizer=i_cal_component_get_first_property(component,I_CAL_ORGANIZER_PROPERTY); g_assert_cmpstr(i_cal_property_get_organizer(organizer),==,"mailto:new-organizer@example.test");
+  gtk_widget_destroy(form); g_object_unref(form);
+}
+static guint saves;
+static void saved(gpointer data G_GNUC_UNUSED) { saves++; }
+static void shot(GtkWidget *editor) {
+  const gchar *dir=g_getenv("CWC_TEST_ARTIFACTS"); if(!dir) return;
+  gtk_expander_set_expanded(GTK_EXPANDER(widget(editor,"event-participants")),TRUE); GtkWidget *person=gtk_widget_get_ancestor(widget(editor,"event-person-1-address"),GTK_TYPE_EXPANDER); gtk_expander_set_expanded(GTK_EXPANDER(person),TRUE); pump(100);
+  GtkWidget *scroll=gtk_widget_get_ancestor(widget(editor,"event-participants"),GTK_TYPE_SCROLLED_WINDOW); GtkAdjustment *adjust=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scroll)); gtk_adjustment_set_value(adjust,gtk_adjustment_get_upper(adjust)-gtk_adjustment_get_page_size(adjust)); gtk_widget_queue_draw(editor); gdk_window_invalidate_rect(gtk_widget_get_window(editor),NULL,TRUE); pump(150);
+  gint width,height; gtk_window_get_size(GTK_WINDOW(editor),&width,&height); g_autoptr(GdkPixbuf) image=cwc_test_pixbuf_from_window(gtk_widget_get_window(editor),0,0,width,height); g_autofree gchar *path=g_build_filename(dir,g_getenv("CWC_TEST_LOCALEDIR")?"event-people-zh.png":"event-people.png",NULL); g_autoptr(GError) error=NULL; g_assert_true(gdk_pixbuf_save(image,path,"png",&error,NULL)); g_assert_no_error(error);
+}
+static void integration(void) {
+  g_autoptr(GError) error=NULL; g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error); g_assert_no_error(error); const gchar *url=g_getenv("CWC_TEST_DAV_URL");
+  g_autoptr(ESource) source=url ? cwc_calendar_create_dav(registry,"People test",url,g_getenv("CWC_TEST_DAV_USER"),g_getenv("CWC_TEST_DAV_PASSWORD"),NULL,&error) : cwc_calendar_create_local(registry,"People test",NULL,&error); g_assert_no_error(error); g_autoptr(ECalClient) client=cwc_calendar_connect(source,NULL,&error); g_assert_no_error(error);
+  g_autoptr(ICalComponent) calendar=i_cal_component_new_from_string(fixture); g_assert_true(cwc_calendar_family_write(client,"people-test",calendar,NULL,NULL,&error)); g_assert_no_error(error); g_assert_true(cwc_calendar_family_wait(client,"people-test",calendar,NULL,&error)); g_assert_no_error(error);
+  g_autoptr(CwcFamily) family=cwc_calendar_family_read(client,"people-test",NULL,&error); g_assert_no_error(error);
+  CwcCalendar cal={.uid=(gchar *)e_source_get_uid(source),.name="People test",.writable=TRUE}; g_autoptr(GPtrArray) calendars=g_ptr_array_new(); g_ptr_array_add(calendars,&cal); CwcSnapshot snapshot={.calendars=calendars}; CwcEvent event={.calendar_uid=cal.uid,.component=family->family->pdata[0],.revision=family->revision};
+  GtkWidget *parent=gtk_window_new(GTK_WINDOW_TOPLEVEL); g_object_ref_sink(parent); gtk_widget_show(parent); GtkWidget *editor=cwc_editor_open(GTK_WINDOW(parent),&snapshot,&event,NULL,G_CALLBACK(saved),NULL); g_object_ref(editor);
+  text(editor,"event-person-1-name","研究; \"A\" ^ group"); text(editor,"event-person-1-address","after@example.test"); choice(editor,"event-person-1-status","TENTATIVE"); choice(editor,"event-person-1-rsvp","FALSE"); text(editor,"event-person-1-language","zh-Hans"); text(editor,"event-title","Shared people draft");
+  gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),1); g_autofree gchar *wire=raw(editor); g_assert_nonnull(strstr(wire,"PARTSTAT=TENTATIVE")); g_assert_nonnull(strstr(wire,"mailto:after@example.test"));
+  g_autoptr(ICalComponent) proposal=i_cal_component_new_from_string(wire); g_autoptr(ICalProperty) extra=i_cal_property_new_from_string("ATTENDEE;CN=Raw;ROLE=X-OBSERVER;PARTSTAT=X-REVIEW;X-RAW=keep:urn:uuid:raw-person"); i_cal_component_add_property(proposal,extra);
+  g_autofree gchar *changed=cwc_component_serialize(proposal); gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(widget(editor,"event-icalendar"))),changed,-1); gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),0);
+  g_assert_cmpstr(gtk_combo_box_get_active_id(GTK_COMBO_BOX(widget(editor,"event-person-2-role"))),==,"@preserve");
+  g_autoptr(GString) long_name=g_string_new(NULL); for(guint k=0;k<40;k++) g_string_append(long_name,"研究😀; A ^ "); text(editor,"event-person-1-name",long_name->str);
+  gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),1); gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),0);
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(widget(editor,"event-person-1-name"))),==,long_name->str); text(editor,"event-person-1-name","研究; \"A\" ^ group"); shot(editor);
+ text(editor,"event-person-1-address","invalid"); gtk_dialog_response(GTK_DIALOG(editor),GTK_RESPONSE_ACCEPT); pump(50); g_assert_true(gtk_widget_get_visible(editor)); g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(widget(editor,"event-person-1-address"))),==,"invalid"); g_assert_cmpuint(saves,==,0);
+  text(editor,"event-person-1-address","after@example.test"); gtk_dialog_response(GTK_DIALOG(editor),GTK_RESPONSE_ACCEPT); gint64 until=g_get_monotonic_time()+15*G_TIME_SPAN_SECOND; while(!saves && g_get_monotonic_time()<until) pump(10); if(!saves) g_test_message("People save: %s",gtk_label_get_text(GTK_LABEL(widget(editor,"event-error")))); g_assert_cmpuint(saves,==,1); g_assert_false(gtk_widget_get_visible(editor)); g_object_unref(editor);
+  g_autoptr(CwcFamily) stored=cwc_calendar_family_read(client,"people-test",NULL,&error); g_assert_no_error(error); g_assert_cmpuint(stored->family->len,==,1); ICalComponent *component=stored->family->pdata[0]; g_assert_cmpstr(i_cal_component_get_summary(component),==,"Shared people draft"); g_assert_cmpint(i_cal_component_count_properties(component,I_CAL_ATTENDEE_PROPERTY),==,2);
+  g_autoptr(ICalProperty) attendee=i_cal_component_get_first_property(component,I_CAL_ATTENDEE_PROPERTY); g_autofree gchar *name=cwc_person_value(attendee,CWC_PERSON_NAME); g_assert_cmpstr(name,==,"研究; \"A\" ^ group"); g_autofree gchar *status=cwc_person_value(attendee,CWC_PERSON_STATUS); g_assert_cmpstr(status,==,"TENTATIVE"); g_autofree gchar *body=cwc_component_serialize(component); g_assert_nonnull(strstr(body,"DELEGATED-TO=")); g_assert_nonnull(strstr(body,"MEMBER=")); g_assert_nonnull(strstr(body,"X-PERSON=keep")); g_assert_nonnull(strstr(body,"ROLE=X-OBSERVER")); g_assert_nonnull(strstr(body,"PARTSTAT=X-REVIEW")); g_assert_nonnull(strstr(body,"X-EVENT:preserved"));
+  CwcEvent reopened={.calendar_uid=cal.uid,.component=component,.revision=stored->revision}; editor=cwc_editor_open(GTK_WINDOW(parent),&snapshot,&reopened,NULL,NULL,NULL); text(editor,"event-person-1-name","Cancelled edit"); gtk_dialog_response(GTK_DIALOG(editor),GTK_RESPONSE_CANCEL);
+  g_autoptr(CwcFamily) unchanged=cwc_calendar_family_read(client,"people-test",NULL,&error); g_assert_no_error(error); g_assert_cmpstr(unchanged->revision,==,stored->revision);
+  cal.writable=FALSE; editor=cwc_editor_open(GTK_WINDOW(parent),&snapshot,&reopened,NULL,NULL,NULL); g_assert_false(gtk_widget_is_sensitive(widget(editor,"event-person-add-attendee"))); g_assert_false(gtk_widget_get_sensitive(gtk_dialog_get_widget_for_response(GTK_DIALOG(editor),GTK_RESPONSE_ACCEPT))); gtk_widget_destroy(parent); g_object_unref(parent);
+}
+int main(int argc,char **argv) { gtk_test_init(&argc,&argv,NULL); const gchar *locale=g_getenv("CWC_TEST_LOCALEDIR"); if(locale) { g_assert_nonnull(setlocale(LC_ALL,"")); bindtextdomain("clock-with-caldav",locale); bind_textdomain_codeset("clock-with-caldav","UTF-8"); g_assert_cmpstr(g_dgettext("clock-with-caldav","Add attendee"),==,"添加参与者"); } g_test_add_func("/people-ui/fields-and-atomic-errors",component_fields); g_test_add_func("/people-ui/editor-and-backend",integration); return g_test_run(); }

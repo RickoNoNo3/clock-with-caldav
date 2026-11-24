@@ -1,0 +1,1206 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "config.h"
+#include "app/window.h"
+#include "app/accounts.h"
+#include "app/calendar-selector.h"
+#include "app/records.h"
+#include "app/pending.h"
+#include "app/search.h"
+#include "app/import.h"
+#include "app/export.h"
+#include "app/inbox.h"
+#include "calendar/search.h"
+#include "calendar/layout.h"
+#include "calendar/pending-watch.h"
+#include "calendar/watch.h"
+#include "calendar/placement.h"
+#include <glib/gi18n-lib.h>
+#include <stdio.h>
+#include <string.h>
+#if HAVE_NL_TIME_WEEK_INFO
+#include <langinfo.h>
+#endif
+struct _CwcWindow {
+  GtkApplicationWindow parent;
+  GtkWidget *content, *title, *search, *status, *views, *layout, *picker, *date_popup, *import_button, *export_button, *search_bar;
+  GtkWidget *view_buttons[4], *day_headers, *time_gutter, *header_scroll, *calendar_selector, *date_input, *date_error, *date_scroll;
+  /* UTC midnight anchors carry calendar fields, not display instants. */
+  GDateTime *date, *range_start, *new_event_date;
+  gboolean new_event_all_day, date_focus_pending;
+  CwcSnapshot *snapshot;
+  GCancellable *cancel;
+  CwcPendingWatch *watch; CwcCalendarWatch *live;
+  GWeakRef range_search;
+  guint generation, days, drag_scroll, interaction_check, timeline_resize;
+  gint drag_y;
+  gint64 release_until;
+  double scroll_position, horizontal_position;
+  gboolean restore_scroll;
+  gboolean destroyed,drag_active,pointer_active,physical_hold,live_dirty;
+  gchar *open_calendar, *open_uid, *open_rid, *open_pending;
+  gint layout_width, focus_minute, timeline_gutter;
+  gchar *focus_calendar, *focus_uid, *focus_rid;
+  gboolean focus_pending,location_missing,timeline_has_hbar,date_setting;
+};
+G_DEFINE_TYPE(CwcWindow, cwc_window, GTK_TYPE_APPLICATION_WINDOW)
+static void refresh(CwcWindow *self);
+static gboolean render(CwcWindow *self);
+static void queue_timeline_layout(CwcWindow *self);
+static void timeline_font(GtkWidget *widget,CwcWindow *self) {
+  /* Inherited GTK fonts can settle after the settings notification. */
+  const PangoFontDescription *font=pango_context_get_font_description(gtk_widget_get_pango_context(widget));
+  gchar *description=pango_font_description_to_string(font);
+  if(g_strcmp0(description,g_object_get_data(G_OBJECT(widget),"timeline-font"))) {
+    g_object_set_data_full(G_OBJECT(widget),"timeline-font",description,g_free);queue_timeline_layout(self);
+  } else g_free(description);
+}
+
+static void click_released(CwcWindow *self) {
+  gint delay=0; g_object_get(gtk_widget_get_settings(GTK_WIDGET(self)),"gtk-double-click-time",&delay,NULL);
+  self->release_until=g_get_monotonic_time()+(gint64)MAX(0,delay)*1000;
+  self->physical_hold=FALSE;
+}
+/* Preserve an open event list and its snapshot until the list closes. */
+static gboolean event_list_open(GtkWidget *widget) {
+  if(GTK_IS_MENU_BUTTON(widget)) {
+    GtkPopover *popover=gtk_menu_button_get_popover(GTK_MENU_BUTTON(widget));
+    if(popover && gtk_widget_get_visible(GTK_WIDGET(popover))) return TRUE;
+  }
+  if(GTK_IS_CONTAINER(widget)) {
+    GList *children=gtk_container_get_children(GTK_CONTAINER(widget));gboolean open=FALSE;
+    for(GList *it=children;it && !open;it=it->next) open=event_list_open(it->data);
+    g_list_free(children);return open;
+  }
+  return FALSE;
+}
+static gboolean interaction_active(CwcWindow *self) {
+  if(self->destroyed) return FALSE;
+  if(self->drag_active || self->pointer_active || (self->content && event_list_open(self->content))) return TRUE;
+  GdkWindow *window=gtk_widget_get_window(GTK_WIDGET(self)); if(!window) return FALSE;
+  GdkSeat *seat=gdk_display_get_default_seat(gdk_window_get_display(window));
+  GdkDevice *pointer=seat ? gdk_seat_get_pointer(seat) : NULL; if(!pointer) return FALSE;
+  gint x=0,y=0; GdkModifierType state=0;
+  /* The display server can have the press before GTK dispatches its handler. */
+  gdk_window_get_device_position(window,pointer,&x,&y,&state);
+  if(!(state & GDK_BUTTON1_MASK)) {
+    if(self->physical_hold) {
+      /* Keep the target window through the release between two clicks. */
+      click_released(self);
+    }
+    return g_get_monotonic_time()<self->release_until;
+  }
+  if(x>=0 && y>=0 && x<gtk_widget_get_allocated_width(GTK_WIDGET(self)) && y<gtk_widget_get_allocated_height(GTK_WIDGET(self))) { self->physical_hold=TRUE; self->release_until=0; }
+  return self->physical_hold || g_get_monotonic_time()<self->release_until;
+}
+static gboolean interaction_finished(gpointer data) {
+  CwcWindow *self=data;
+  if(!self->destroyed && gtk_widget_get_mapped(GTK_WIDGET(self)) && interaction_active(self)) return G_SOURCE_CONTINUE;
+  self->interaction_check=0;
+  gboolean reload=self->live_dirty && !self->destroyed && gtk_widget_get_mapped(GTK_WIDGET(self));
+  self->live_dirty=FALSE; if(reload) refresh(self);
+  return G_SOURCE_REMOVE;
+}
+static void defer_updates(CwcWindow *self) {
+  if(self->destroyed) return;
+  self->live_dirty=TRUE;
+  if(!self->interaction_check) self->interaction_check=g_timeout_add(50,interaction_finished,self);
+}
+static void stop_drag_scroll(CwcWindow *self) {
+  if (self->drag_scroll) { g_source_remove(self->drag_scroll); self->drag_scroll = 0; }
+}
+/* The pointer stays in viewport coordinates while the layout content moves.
+ * Rendering and window destruction cancel this non-owning timer. */
+static gboolean scroll_drag(gpointer data) {
+  CwcWindow *self = data;
+  if (self->destroyed || !self->layout) { self->drag_scroll = 0; return G_SOURCE_REMOVE; }
+  /* A physical release can precede GTK's drop event. Keep its viewport fixed. */
+  GdkWindow *window=gtk_widget_get_window(self->layout);GdkSeat *seat=window ? gdk_display_get_default_seat(gdk_window_get_display(window)):NULL;GdkDevice *pointer=seat ? gdk_seat_get_pointer(seat):NULL;
+  GdkModifierType state=0;gint px=0,py=0;if(window && pointer) gdk_window_get_device_position(window,pointer,&px,&py,&state);
+  if(!(state & GDK_BUTTON1_MASK)) {self->drag_scroll=0;return G_SOURCE_REMOVE;}
+  GtkAdjustment *adjustment = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(self->layout));
+  gint height = gtk_widget_get_allocated_height(self->layout), edge = MIN(48, height / 4);
+  double speed = self->drag_y < edge ? -(edge-self->drag_y) / 4.0 : self->drag_y > height-edge ? (self->drag_y-height+edge) / 4.0 : 0;
+  double value = gtk_adjustment_get_value(adjustment);
+  double next = CLAMP(value + speed, gtk_adjustment_get_lower(adjustment), MAX(gtk_adjustment_get_lower(adjustment), gtk_adjustment_get_upper(adjustment)-gtk_adjustment_get_page_size(adjustment)));
+  if (!speed || next == value) { self->drag_scroll = 0; return G_SOURCE_REMOVE; }
+  gtk_adjustment_set_value(adjustment, next); return G_SOURCE_CONTINUE;
+}
+static void drag_end(GtkWidget *widget G_GNUC_UNUSED, GdkDragContext *context G_GNUC_UNUSED, CwcWindow *self) { stop_drag_scroll(self); self->drag_active=FALSE; self->pointer_active=FALSE; if(self->live_dirty) { self->live_dirty=FALSE; refresh(self); } }
+static void drag_leave(GtkWidget *widget G_GNUC_UNUSED, GdkDragContext *context G_GNUC_UNUSED, guint time G_GNUC_UNUSED, CwcWindow *self) { stop_drag_scroll(self); }
+static gboolean drag_motion(GtkWidget *widget, GdkDragContext *context, gint x, gint y, guint time G_GNUC_UNUSED, CwcWindow *self) {
+  GtkWidget *source = gtk_drag_get_source_widget(context);
+  CwcEvent *event = source ? g_object_get_data(G_OBJECT(source), "cwc-event") : NULL;
+  CwcCalendar *calendar = event ? cwc_snapshot_calendar(self->snapshot, event->calendar_uid) : NULL;
+  gint height = gtk_widget_get_allocated_height(widget), edge = MIN(48, height / 4);
+  if (self->destroyed || widget != self->layout || !calendar || !calendar->writable || event->pending_id ||
+      x+(gint)gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(widget))) < self->timeline_gutter || x >= gtk_widget_get_allocated_width(widget) || y < 0 || y >= height || (y >= edge && y <= height-edge)) { stop_drag_scroll(self); return FALSE; }
+  self->drag_y = y;
+  if (!self->drag_scroll) self->drag_scroll = g_timeout_add(40, scroll_drag, self);
+  return FALSE;
+}
+static void reload(gpointer data) { refresh(CWC_WINDOW(data)); }
+static void clear(GtkWidget *child, gpointer data G_GNUC_UNUSED) { gtk_widget_hide(child); gtk_widget_destroy(child); }
+static void clear_location(CwcWindow *self) {
+  g_clear_pointer(&self->focus_calendar, g_free); g_clear_pointer(&self->focus_uid, g_free); g_clear_pointer(&self->focus_rid, g_free); self->focus_minute = 0; self->focus_pending = FALSE; self->location_missing=FALSE;
+}
+static gboolean focus_result(GtkWidget *root) {
+  if (!g_strcmp0(gtk_widget_get_name(root), "calendar-focused-event")) {
+    GtkWidget *layout=gtk_widget_get_ancestor(root,GTK_TYPE_LAYOUT),*viewport=gtk_widget_get_ancestor(root,GTK_TYPE_VIEWPORT);GtkAdjustment *horizontal=NULL;gint x=0,y=0;
+    if(layout) {
+      GtkWidget *child=root;while(gtk_widget_get_parent(child)!=layout) child=gtk_widget_get_parent(child);
+      gtk_container_child_get(GTK_CONTAINER(layout),child,"x",&x,NULL);horizontal=gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(layout));
+    } else if(viewport) {
+      horizontal=g_object_get_data(G_OBJECT(viewport),"timeline-horizontal");
+      if(horizontal) gtk_widget_translate_coordinates(root,gtk_bin_get_child(GTK_BIN(viewport)),0,0,&x,&y);
+    }
+    if(horizontal) gtk_adjustment_clamp_page(horizontal,x,x+gtk_widget_get_allocated_width(root));
+    gtk_widget_grab_focus(root);return TRUE;
+  }
+  if (!GTK_IS_CONTAINER(root)) return FALSE;
+  GList *children = gtk_container_get_children(GTK_CONTAINER(root)); gboolean found = FALSE;
+  for (GList *it = children; it && !found; it = it->next) found = focus_result(it->data);
+  g_list_free(children); return found;
+}
+static gboolean matches(CwcWindow *self, CwcEvent *ev) {
+  return cwc_event_matches(ev, gtk_entry_get_text(GTK_ENTRY(self->search)));
+}
+static void clicked_event(GtkButton *button, CwcWindow *self) {
+  CwcEvent *ev = g_object_get_data(G_OBJECT(button), "event");
+  if (ev->pending_id) cwc_editor_open_pending(GTK_WINDOW(self), self->snapshot, ev->pending_id, G_CALLBACK(reload), self);
+  else cwc_editor_open(GTK_WINDOW(self), self->snapshot, ev, NULL, G_CALLBACK(reload), self);
+}
+static const GtkTargetEntry drag_targets[] = {{"application/x-clock-with-caldav-event", GTK_TARGET_SAME_APP, 0}};
+static guint calendar_day(GDateTime *date) {
+  GDate day;g_date_clear(&day,1);g_date_set_dmy(&day,g_date_time_get_day_of_month(date),g_date_time_get_month(date),g_date_time_get_year(date));return g_date_get_julian(&day);
+}
+static gchar *offset_text(GDateTime *value) {
+  gint seconds=g_date_time_get_utc_offset(value)/G_TIME_SPAN_SECOND;gint64 magnitude=seconds<0 ? -(gint64)seconds:seconds;
+  if(magnitude%60) return g_strdup_printf("%c%02d%02d%02d",seconds<0 ? '-':'+',(gint)(magnitude/3600),(gint)(magnitude%3600/60),(gint)(magnitude%60));
+  return g_strdup_printf("%c%02d%02d",seconds<0 ? '-':'+',(gint)(magnitude/3600),(gint)(magnitude%3600/60));
+}
+static GDate date_fields(GDateTime *value) {
+  GDate date;g_date_clear(&date,1);g_date_set_dmy(&date,g_date_time_get_day_of_month(value),g_date_time_get_month(value),g_date_time_get_year(value));return date;
+}
+static GDateTime *calendar_date(GDateTime *base,gint days) {
+  g_autoptr(GDateTime) anchor=g_date_time_new_utc(g_date_time_get_year(base),g_date_time_get_month(base),g_date_time_get_day_of_month(base),0,0,0);
+  return g_date_time_add_days(anchor,days);
+}
+static GDateTime *display_midnight(GDateTime *date) {
+  GDate fields=date_fields(date);g_autoptr(GTimeZone) zone=g_time_zone_new_local();return cwc_layout_wall_time(zone,&fields,0,0,FALSE);
+}
+static GDateTime *date_anchor(const GDate *date) {
+  return g_date_time_new_utc(g_date_get_year(date),g_date_get_month(date),g_date_get_day(date),0,0,0);
+}
+static gboolean event_on_day(CwcEvent *event,GDateTime *date) {
+  GDate fields=date_fields(date);g_autoptr(GTimeZone) zone=g_time_zone_new_local();return cwc_event_on_date(event,&fields,zone);
+}
+static gboolean event_press(GtkWidget *widget, GdkEventButton *event, CwcWindow *self) {
+  if (event->button != 1) return FALSE;
+  self->pointer_active=TRUE;
+  GtkAllocation a; gtk_widget_get_allocation(widget, &a);
+  GDateTime *segment=g_object_get_data(G_OBJECT(widget),"date-segment");
+  if(segment) {
+    guint columns=MAX(1,GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(widget),"month-columns")));
+    g_object_set_data_full(G_OBJECT(widget),"grab-date",g_date_time_add_days(segment,CLAMP((gint)(event->x*columns/MAX(1,a.width)),0,(gint)columns-1)),(GDestroyNotify)g_date_time_unref);
+  }
+  gboolean timeline = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "timeline-event"));
+  CwcPlacement mode = !timeline ? CWC_PLACE_DATE : event->y < 7 ? CWC_PLACE_START : event->y >= a.height - 7 ? CWC_PLACE_END : CWC_PLACE_MOVE;
+  CwcDayPiece *piece=g_object_get_data(G_OBJECT(widget),"timeline-piece");CwcEvent *whole=g_object_get_data(G_OBJECT(widget),"event");
+  if(piece && ((mode==CWC_PLACE_START && piece->start!=whole->start) || (mode==CWC_PLACE_END && piece->end!=whole->end))) mode=CWC_PLACE_MOVE;
+  g_object_set_data(G_OBJECT(widget), "drag-mode", GINT_TO_POINTER(mode));
+  g_object_set_data(G_OBJECT(widget), "drag-offset", GINT_TO_POINTER((gint)event->y));
+  return FALSE;
+}
+static gboolean event_release(GtkWidget *widget G_GNUC_UNUSED, GdkEvent *event G_GNUC_UNUSED, CwcWindow *self) {
+  self->pointer_active=FALSE;
+  if(!self->drag_active && self->live_dirty) { self->live_dirty=FALSE; refresh(self); }
+  return FALSE;
+}
+static void drag_begin(GtkWidget *widget, GdkDragContext *context G_GNUC_UNUSED, CwcWindow *self) {
+  self->drag_active=TRUE;
+  CwcEvent *event = g_object_get_data(G_OBJECT(widget), "event");
+  g_object_set_data_full(G_OBJECT(widget), "cwc-event", cwc_event_copy(event), (GDestroyNotify)cwc_event_free);
+  g_object_set_data(G_OBJECT(widget), "cwc-mode", g_object_get_data(G_OBJECT(widget), "drag-mode"));
+  gint offset = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "drag-offset"));
+  CwcDayPiece *piece=g_object_get_data(G_OBJECT(widget),"timeline-piece");
+  if(piece) {
+    GDateTime *day=g_object_get_data(G_OBJECT(widget),"piece-date");GDate fields=date_fields(day);g_autoptr(GTimeZone) zone=g_time_zone_new_local();
+    gint minute=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget),"timeline-minute"))+offset;
+    g_autoptr(GDateTime) grabbed=cwc_layout_wall_time(zone,&fields,minute,piece->offset,TRUE);
+    gint64 *elapsed=g_new(gint64,1);*elapsed=g_date_time_to_unix(grabbed)-event->start;g_object_set_data_full(G_OBJECT(widget),"cwc-elapsed",elapsed,g_free);
+    CwcPlacement mode=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget),"cwc-mode"));
+    /* An ordinary resize follows the pointer's timeline coordinate. Only a
+     * short piece stretched for readability needs its visual end corrected. */
+    if(mode==CWC_PLACE_START || mode==CWC_PLACE_END) offset=mode==CWC_PLACE_END && gtk_widget_get_allocated_height(widget)>piece->end_minute-piece->minute+2 ? minute-(gint)piece->end_minute:0;
+  }
+  g_object_set_data(G_OBJECT(widget), "cwc-offset", GINT_TO_POINTER(offset));
+}
+static void enable_drag(CwcWindow *self, GtkWidget *button, CwcEvent *event) {
+  CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
+  if (!calendar || !calendar->writable || event->pending_id) return;
+  gtk_drag_source_set(button, GDK_BUTTON1_MASK, drag_targets, G_N_ELEMENTS(drag_targets), GDK_ACTION_MOVE);
+  g_signal_connect_object(button, "button-press-event", G_CALLBACK(event_press), self, 0);
+  g_signal_connect_object(button, "button-release-event", G_CALLBACK(event_release), self, 0);
+  g_signal_connect_object(button, "grab-broken-event", G_CALLBACK(event_release), self, 0);
+  g_signal_connect_object(button, "drag-begin", G_CALLBACK(drag_begin), self, 0);
+  g_signal_connect_object(button, "drag-end", G_CALLBACK(drag_end), self, 0);
+}
+static GDateTime *timeline_time(CwcWindow *self, GtkWidget *widget, gint x, gint y, gint offset,GtkWidget *source,gboolean snap) {
+  GtkAllocation a; gtk_widget_get_allocation(widget, &a);
+  if(!self->days || x<0 || x>=a.width) return NULL;
+  guint content_width=a.width;
+  if(GTK_IS_LAYOUT(widget)) {
+    gtk_layout_get_size(GTK_LAYOUT(widget),&content_width,NULL);
+    x+=(gint)gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(widget)));
+  }
+  if(content_width<=(guint)self->timeline_gutter || x<self->timeline_gutter || x>=(gint)content_width) return NULL;
+  gint column=MIN((guint)((x-self->timeline_gutter)*self->days/(content_width-self->timeline_gutter)),self->days-1);
+  g_autoptr(GDateTime) day=calendar_date(self->range_start,column);
+  if(GTK_IS_LAYOUT(widget)) y+=(gint)gtk_adjustment_get_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(widget)));
+  gint minute=CLAMP(y-offset,-1440,2880);if(snap) minute=((minute+7)/15)*15;
+  CwcDayPiece *piece=source ? g_object_get_data(G_OBJECT(source),"timeline-piece"):NULL;
+  if(piece && snap) {
+    CwcEvent *whole=g_object_get_data(G_OBJECT(source),"cwc-event");GDateTime *original=g_object_get_data(G_OBJECT(source),"piece-date");CwcPlacement mode=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source),"cwc-mode"));
+    double edge=mode==CWC_PLACE_START ? piece->minute:piece->end_minute;
+    if(whole && calendar_day(day)==calendar_day(original) && minute==(((gint)edge+7)/15)*15 && (mode==CWC_PLACE_START || mode==CWC_PLACE_END)) return g_date_time_new_from_unix_local(mode==CWC_PLACE_START ? whole->start:whole->end);
+  }
+  GDate fields=date_fields(day);g_autoptr(GTimeZone) zone=g_time_zone_new_local();return cwc_layout_wall_time(zone,&fields,minute,piece ? piece->offset:0,piece!=NULL);
+}
+static gboolean drop_event(GtkWidget *widget, GdkDragContext *context, gint x, gint y, guint time, CwcWindow *self) {
+  stop_drag_scroll(self);
+  GtkWidget *source = gtk_drag_get_source_widget(context);
+  CwcEvent *event = source ? g_object_get_data(G_OBJECT(source), "cwc-event") : NULL;
+  if (!event || self->destroyed) return FALSE;
+  CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
+  if (!calendar || !calendar->writable || event->pending_id) { gtk_drag_finish(context, FALSE, FALSE, time); return TRUE; }
+  GDateTime *date = g_object_get_data(G_OBJECT(widget), "drop-date");
+  GDateTime *week = g_object_get_data(G_OBJECT(widget), "drop-week");
+  g_autoptr(GDateTime) week_date = week ? g_date_time_add_days(week, CLAMP((gint)(7.0*x/MAX(1,gtk_widget_get_allocated_width(widget))),0,6)) : NULL;
+  if(week_date) date=week_date;
+  GDateTime *grabbed=g_object_get_data(G_OBJECT(source),"grab-date");
+  g_autoptr(GDateTime) shifted=NULL;
+  if(date && grabbed) {
+    GDate from,to;
+    g_autoptr(GDateTime) original=event->all_day && cwc_event_date_range(event,&from,&to) ? date_anchor(&from):g_date_time_new_from_unix_local(event->start);
+    shifted=g_date_time_add_days(date,(gint64)calendar_day(original)-(gint64)calendar_day(grabbed));date=shifted;
+  }
+  CwcPlacement mode = date ? CWC_PLACE_DATE : GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source), "cwc-mode"));
+  gint offset=mode==CWC_PLACE_MOVE ? 0:GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source),"cwc-offset"));
+  g_autoptr(GDateTime) target = date ? g_date_time_ref(date) : timeline_time(self,widget,x,y,offset,source,mode!=CWC_PLACE_MOVE);
+  gint64 *elapsed=source ? g_object_get_data(G_OBJECT(source),"cwc-elapsed"):NULL;
+  if(target && !date && mode==CWC_PLACE_MOVE && elapsed) {
+    g_autoptr(GDateTime) start=g_date_time_new_from_unix_local(g_date_time_to_unix(target)-*elapsed);GDate fields=date_fields(start);
+    gint minute=((g_date_time_get_hour(start)*60+g_date_time_get_minute(start)+7)/15)*15;
+    g_autoptr(GTimeZone) zone=g_time_zone_new_local();g_clear_pointer(&target,g_date_time_unref);
+    target=cwc_layout_wall_time(zone,&fields,minute,g_date_time_get_utc_offset(start)/G_TIME_SPAN_SECOND,TRUE);
+  }
+  if(target && date && !event->all_day) {
+    g_autoptr(GDateTime) local=display_midnight(target);
+    if(!local || calendar_day(local)!=calendar_day(target)) {
+      gtk_label_set_text(GTK_LABEL(self->status),_("Choose another date for a timed event; this date has no local time."));
+      gtk_drag_finish(context,FALSE,FALSE,time);return TRUE;
+    }
+    g_clear_pointer(&target,g_date_time_unref);target=g_steal_pointer(&local);
+  }
+  if (!target) { gtk_drag_finish(context, FALSE, FALSE, time); return TRUE; }
+  g_autoptr(GError) error = NULL;
+  g_autoptr(ICalComponent) proposal = cwc_event_place(event, target, mode, &error);
+  gboolean accepted = FALSE;
+  if (proposal) {
+    GtkWidget *editor = cwc_editor_open(GTK_WINDOW(self), self->snapshot, event, NULL, G_CALLBACK(reload), self);
+    accepted = cwc_editor_propose_times(editor, proposal, &error);
+    if (!accepted) gtk_widget_destroy(editor);
+  }
+  if (error) gtk_label_set_text(GTK_LABEL(self->status), error->message);
+  gtk_drag_finish(context, accepted, FALSE, time); return TRUE;
+}
+static void drop_target(CwcWindow *self, GtkWidget *widget, GDateTime *date) {
+  if (date) g_object_set_data_full(G_OBJECT(widget), "drop-date", g_date_time_ref(date), (GDestroyNotify)g_date_time_unref);
+  gtk_drag_dest_set(widget, GTK_DEST_DEFAULT_MOTION | GTK_DEST_DEFAULT_HIGHLIGHT, drag_targets, G_N_ELEMENTS(drag_targets), GDK_ACTION_MOVE);
+  g_signal_connect(widget, "drag-drop", G_CALLBACK(drop_event), self);
+  if (!date) {
+    g_signal_connect_object(widget, "drag-motion", G_CALLBACK(drag_motion), self, 0);
+    g_signal_connect_object(widget, "drag-leave", G_CALLBACK(drag_leave), self, 0);
+  }
+}
+static gboolean event_is_focused(CwcWindow *self,CwcEvent *event) {
+  if(!self->focus_uid || g_strcmp0(event->calendar_uid,self->focus_calendar) || g_strcmp0(i_cal_component_get_uid(event->component),self->focus_uid)) return FALSE;
+  g_autofree gchar *rid=cwc_component_rid(event->component);return !g_strcmp0(rid,self->focus_rid);
+}
+static GtkWidget *event_button(CwcWindow *self, CwcEvent *event, gboolean multiline) {
+  const gchar *summary = i_cal_component_get_summary(event->component) ?: _("Untitled event");
+  g_autofree gchar *pending_summary = event->pending_id ? g_strdup_printf("%s · %s", event->pending_blocked ? _("Needs review") : _("Pending"), summary) : NULL;
+  if (pending_summary) summary = pending_summary;
+  g_autoptr(GDateTime) utc = g_date_time_new_from_unix_utc(event->start), local = g_date_time_to_local(utc);
+  g_autofree gchar *time = event->all_day ? g_strdup(_("All day")) : g_date_time_format(local, "%H:%M");
+  g_autofree gchar *text = g_strdup_printf(multiline ? "%s\n%s" : "%s  %s", time, summary);
+  GtkWidget *button = gtk_button_new_with_label(text);
+  GtkWidget *label = gtk_bin_get_child(GTK_BIN(button));
+  gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_yalign(GTK_LABEL(label), 0);
+  gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+  gtk_widget_set_tooltip_text(button, text);
+  CwcCalendar *cal = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
+  GdkRGBA color;
+  if (!cal || !gdk_rgba_parse(&color, cal->color ?: "")) gdk_rgba_parse(&color, "#3584e4");
+  g_autofree gchar *rgba = gdk_rgba_to_string(&color);
+  g_autofree gchar *css = g_strdup_printf("button { background-image: none; background-color: alpha(%s,0.24); border-left: 4px solid %s; border-radius: 4px; padding: 3px; }", rgba, rgba);
+  GtkCssProvider *provider = gtk_css_provider_new(); gtk_css_provider_load_from_data(provider, css, -1, NULL);
+  gtk_style_context_add_provider(gtk_widget_get_style_context(button), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  g_object_unref(provider);
+  if(event_is_focused(self,event)) {
+    gtk_widget_set_name(button, "calendar-focused-event");
+    GdkRGBA selected; if (!gtk_style_context_lookup_color(gtk_widget_get_style_context(button), "theme_selected_bg_color", &selected)) gdk_rgba_parse(&selected, "#3584e4");
+    g_autofree gchar *selected_color = gdk_rgba_to_string(&selected), *highlight = g_strdup_printf("button { outline: 2px solid %s; outline-offset: -2px; }", selected_color);
+    provider = gtk_css_provider_new(); gtk_css_provider_load_from_data(provider, highlight, -1, NULL); gtk_style_context_add_provider(gtk_widget_get_style_context(button), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION+1); g_object_unref(provider);
+  }
+  g_object_set_data_full(G_OBJECT(button), "event", cwc_event_copy(event), (GDestroyNotify)cwc_event_free);
+  g_signal_connect(button, "clicked", G_CALLBACK(clicked_event), self);
+  enable_drag(self, button, event);
+  return button;
+}
+static void create_for_day(CwcWindow *self,GDateTime *date) {
+  g_autoptr(GDateTime) local=display_midnight(date);
+  gboolean skipped=!local || calendar_day(local)!=calendar_day(date);
+  cwc_window_create_event(self,skipped ? date:local);self->new_event_all_day=skipped;
+}
+static void new_date(GtkButton *button, CwcWindow *self) {
+  GDateTime *date = g_object_get_data(G_OBJECT(button), "date");
+  create_for_day(self,date ?: self->date);
+}
+static gboolean focus_requested_date(gpointer data) {
+  GtkWidget *button=data,*window=gtk_widget_get_toplevel(button);
+  if(CWC_IS_WINDOW(window) && gtk_widget_get_mapped(button)) {
+    CwcWindow *self=CWC_WINDOW(window);
+    GDateTime *date=g_object_get_data(G_OBJECT(button),"date");
+    if(self->date_focus_pending && !self->destroyed && date && calendar_day(date)==calendar_day(self->date)) {
+      self->date_focus_pending=FALSE;
+      if(!self->focus_uid && !self->open_uid && !self->open_pending) {
+        gtk_widget_grab_focus(button);
+        GtkWidget *viewport=gtk_widget_get_ancestor(button,GTK_TYPE_VIEWPORT),*frame=gtk_widget_get_ancestor(button,GTK_TYPE_FRAME);
+        if(!self->days && viewport && frame) {
+          gint x=0,y=0;GtkAdjustment *vertical=gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(viewport));
+          if(gtk_widget_translate_coordinates(frame,gtk_bin_get_child(GTK_BIN(viewport)),0,0,&x,&y))
+            gtk_adjustment_clamp_page(vertical,y,y+MIN(gtk_widget_get_allocated_height(frame),gtk_adjustment_get_page_size(vertical)));
+        }
+      }
+    }
+  }
+  return G_SOURCE_REMOVE;
+}
+static void selected_date_allocated(GtkWidget *button,GtkAllocation *allocation G_GNUC_UNUSED,CwcWindow *self) {
+  if(self->date_focus_pending) g_idle_add_full(G_PRIORITY_DEFAULT_IDLE,focus_requested_date,g_object_ref(button),g_object_unref);
+}
+static GtkWidget *date_button(CwcWindow *self, GDateTime *date, const gchar *format) {
+  g_autofree gchar *text = g_date_time_format(date, format);
+  GtkWidget *button = gtk_button_new_with_label(text);
+  gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
+  g_object_set_data_full(G_OBJECT(button), "date", g_date_time_ref(date), (GDestroyNotify)g_date_time_unref);
+  if(calendar_day(date)==calendar_day(self->date)) {
+    gtk_widget_set_name(button,"calendar-selected-date");
+    g_signal_connect_object(button,"size-allocate",G_CALLBACK(selected_date_allocated),self,0);
+    GdkRGBA color;if(!gtk_style_context_lookup_color(gtk_widget_get_style_context(button),"theme_selected_bg_color",&color)) gdk_rgba_parse(&color,"#3584e4");
+    g_autofree gchar *rgba=gdk_rgba_to_string(&color),*css=g_strdup_printf("button { background-image: none; background-color: alpha(%s,0.18); box-shadow: inset 0 0 0 2px %s; }",rgba,rgba);
+    g_autoptr(GtkCssProvider) provider=gtk_css_provider_new();gtk_css_provider_load_from_data(provider,css,-1,NULL);
+    gtk_style_context_add_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(provider),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION+1);
+    g_autofree gchar *caption=g_date_time_format(date,"%A, %x");gtk_widget_set_tooltip_text(button,caption);
+  }
+  g_signal_connect(button, "clicked", G_CALLBACK(new_date), self);
+  return button;
+}
+static GtkWidget *month_event(CwcWindow *self,CwcEvent *event,GDateTime *week,guint column,guint columns) {
+  GtkWidget *button=event_button(self,event,FALSE);
+  g_autoptr(GDateTime) end=g_date_time_add_days(week,7),begin=display_midnight(week),finish=display_midnight(end);
+  GDate from,to;gboolean dates=event->all_day && cwc_event_date_range(event,&from,&to);
+  GDate week_date=date_fields(week),week_end=date_fields(end);
+  const gchar *label=gtk_button_get_label(GTK_BUTTON(button));
+  g_autofree gchar *text=g_strdup_printf("%s%s%s",(dates ? g_date_compare(&from,&week_date)<0:event->start<g_date_time_to_unix(begin)) ? "‹ " : "",label,(dates ? g_date_compare(&to,&week_end)>0:event->end>g_date_time_to_unix(finish)) ? " ›" : "");
+  gtk_button_set_label(GTK_BUTTON(button),text);
+  GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_xalign(GTK_LABEL(caption),0);gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
+  g_object_set_data_full(G_OBJECT(button),"date-segment",g_date_time_add_days(week,column),(GDestroyNotify)g_date_time_unref);
+  g_autoptr(GDateTime) start_date=dates ? date_anchor(&from):g_date_time_new_from_unix_local(event->start),end_date=dates ? date_anchor(&to):g_date_time_new_from_unix_local(event->end);
+  g_autoptr(GDateTime) last=dates ? g_date_time_add_days(end_date,-1) : g_date_time_ref(end_date);
+  g_autofree gchar *start_text=g_date_time_format(start_date,event->all_day ? "%x" : "%x %H:%M"),*end_text=g_date_time_format(last,event->all_day ? "%x" : "%x %H:%M");
+  g_autofree gchar *tooltip=g_strdup_printf("%s\n%s – %s",i_cal_component_get_summary(event->component) ?: _("Untitled event"),start_text,end_text);gtk_widget_set_tooltip_text(button,tooltip);
+  g_object_set_data(G_OBJECT(button),"month-column",GUINT_TO_POINTER(column+1));
+  g_object_set_data(G_OBJECT(button),"month-columns",GUINT_TO_POINTER(columns));
+  gtk_style_context_add_class(gtk_widget_get_style_context(button),"calendar-month-event");
+  return button;
+}
+static void fit_event_list(GtkWidget *popover,gpointer data G_GNUC_UNUSED) {
+  GtkWidget *button=gtk_popover_get_relative_to(GTK_POPOVER(popover)),*window=gtk_widget_get_toplevel(button);
+  GtkWidget *scroll=g_object_get_data(G_OBJECT(popover),"event-list-scroll"),*heading=g_object_get_data(G_OBJECT(popover),"event-list-heading");
+  gint x=0,y=0,minimum=0;
+  if(!GTK_IS_WINDOW(window) || !gtk_widget_translate_coordinates(button,window,0,0,&x,&y)) return;
+  gint above=MAX(0,y-16),below=MAX(0,gtk_widget_get_allocated_height(window)-y-gtk_widget_get_allocated_height(button)-16);
+  gtk_widget_get_preferred_height(heading,&minimum,NULL);
+  gtk_popover_set_position(GTK_POPOVER(popover),below>=above ? GTK_POS_BOTTOM:GTK_POS_TOP);
+  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll),CLAMP(MAX(above,below)-minimum-48,1,360));
+}
+static GtkWidget *more_events(CwcWindow *self,GDateTime *date,guint hidden,gboolean all_day) {
+  GtkWidget *button=gtk_menu_button_new();gtk_widget_set_name(button,all_day ? "calendar-allday-more":"calendar-month-more");
+  g_object_set_data_full(G_OBJECT(button),all_day ? "all-day-date":"month-date",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
+  g_autofree gchar *label=g_strdup_printf(g_dngettext(GETTEXT_PACKAGE,"+%u more event","+%u more events",hidden),hidden);
+  gtk_button_set_label(GTK_BUTTON(button),label);gtk_button_set_relief(GTK_BUTTON(button),GTK_RELIEF_NONE);
+  GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
+  GtkWidget *popover=gtk_popover_new(button),*box=gtk_box_new(GTK_ORIENTATION_VERTICAL,4),*scroll=gtk_scrolled_window_new(NULL,NULL),*list=gtk_box_new(GTK_ORIENTATION_VERTICAL,2);
+  gtk_container_set_border_width(GTK_CONTAINER(box),8);
+  g_autofree gchar *heading=g_date_time_format(date,"%A, %x");GtkWidget *heading_label=gtk_label_new(heading);
+  gtk_label_set_ellipsize(GTK_LABEL(heading_label),PANGO_ELLIPSIZE_END);gtk_box_pack_start(GTK_BOX(box),heading_label,FALSE,FALSE,0);
+  g_object_set_data(G_OBJECT(popover),"event-list-scroll",scroll);g_object_set_data(G_OBJECT(popover),"event-list-heading",heading_label);
+  g_signal_connect(popover,"show",G_CALLBACK(fit_event_list),NULL);
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
+  gtk_widget_set_size_request(scroll,260,-1);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll),360);
+  gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll),TRUE);
+  gtk_container_add(GTK_CONTAINER(scroll),list);gtk_box_pack_start(GTK_BOX(box),scroll,TRUE,TRUE,0);
+  for(guint i=0;self->snapshot && i<self->snapshot->events->len;i++) {
+    CwcEvent *event=self->snapshot->events->pdata[i];
+    if((!all_day || event->all_day) && matches(self,event) && event_on_day(event,date)) {
+      GtkWidget *item=event_button(self,event,FALSE);
+      g_object_set_data_full(G_OBJECT(item),"date-segment",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
+      gtk_box_pack_start(GTK_BOX(list),item,FALSE,FALSE,0);
+      g_signal_connect_swapped(item,"clicked",G_CALLBACK(gtk_widget_hide),popover);
+    }
+  }
+  gtk_container_add(GTK_CONTAINER(popover),box);gtk_widget_show_all(box);gtk_menu_button_set_popover(GTK_MENU_BUTTON(button),popover);return button;
+}
+/* Overlay children do not contribute to GTK's preferred size. Reserve their
+ * measured content below the actual date headers so theme and font changes
+ * preserve each week's bounds without accumulating size requests. */
+static gboolean month_week_resize(gpointer data) {
+  GtkWidget *days=data;
+  if(gtk_widget_get_parent(days) && gtk_widget_get_visible(days)) gtk_widget_queue_resize(days);
+  return G_SOURCE_REMOVE;
+}
+static void month_week_allocated(GtkWidget *days,GtkAllocation *allocation G_GNUC_UNUSED,GtkWidget *events) {
+  if(!gtk_widget_get_visible(days) || !gtk_widget_get_visible(events)) return;
+  gint top=0;GList *frames=gtk_container_get_children(GTK_CONTAINER(days));
+  for(GList *it=frames;it;it=it->next) {
+    GtkWidget *header=g_object_get_data(G_OBJECT(it->data),"month-header");gint x=0,y=0;
+    if(header && gtk_widget_translate_coordinates(header,days,0,0,&x,&y)) top=MAX(top,y+gtk_widget_get_allocated_height(header)+2);
+  }
+  g_list_free(frames);gint minimum=0,natural=0;
+  gtk_widget_get_preferred_height(events,&minimum,&natural);
+  gint content=MAX(minimum,natural)-gtk_widget_get_margin_top(events)-gtk_widget_get_margin_bottom(events);
+  gint height=MAX(112,top+MAX(0,content)+1),previous=0;
+  gtk_widget_get_size_request(days,NULL,&previous);
+  if(gtk_widget_get_margin_top(events)!=top) gtk_widget_set_margin_top(events,top);
+  if(previous!=height) {
+    gtk_widget_set_size_request(days,-1,height);
+    /* GTK completes the current allocation before propagating this request. */
+    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE,month_week_resize,g_object_ref(days),g_object_unref);
+  }
+}
+static void month_rows_allocated(GtkWidget *events,GtkAllocation *allocation,GtkWidget *days) {
+  month_week_allocated(days,allocation,events);
+}
+static void render_month(CwcWindow *self) {
+  GtkWidget *grid=gtk_grid_new();gtk_widget_set_hexpand(grid,TRUE);gtk_grid_set_row_homogeneous(GTK_GRID(grid),TRUE);
+  g_autoptr(GtkCssProvider) compact=gtk_css_provider_new();
+  gtk_css_provider_load_from_data(compact,".calendar-month-event, .calendar-month-more { min-height: 18px; padding: 2px 4px; }",-1,NULL);
+  for(guint row=0;row<6;row++) {
+    g_autoptr(GDateTime) week=g_date_time_add_days(self->range_start,row*7);
+    GtkWidget *overlay=gtk_overlay_new(),*days=gtk_grid_new(),*events=gtk_grid_new();
+    gtk_widget_set_hexpand(overlay,TRUE);gtk_widget_set_hexpand(days,TRUE);gtk_widget_set_hexpand(events,TRUE);gtk_widget_set_size_request(days,-1,112);
+    gtk_grid_set_column_homogeneous(GTK_GRID(days),TRUE);gtk_grid_set_column_homogeneous(GTK_GRID(events),TRUE);
+    gtk_grid_set_row_spacing(GTK_GRID(events),2);gtk_widget_set_margin_start(events,2);gtk_widget_set_margin_end(events,2);gtk_widget_set_valign(events,GTK_ALIGN_START);
+    for(guint d=0;d<7;d++) {
+      g_autoptr(GDateTime) date=g_date_time_add_days(week,d);
+      GtkWidget *frame=gtk_frame_new(NULL),*box=gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
+      gtk_widget_set_hexpand(frame,TRUE);gtk_widget_set_vexpand(frame,TRUE);gtk_widget_set_size_request(frame,100,112);gtk_container_add(GTK_CONTAINER(frame),box);drop_target(self,frame,date);
+      GtkWidget *header=date_button(self,date,row ? "%e" : "%a %e");g_object_set_data(G_OBJECT(frame),"month-header",header);
+      gtk_box_pack_start(GTK_BOX(box),header,FALSE,FALSE,0);
+      gtk_grid_attach(GTK_GRID(days),frame,d,0,1,1);
+    }
+    g_autoptr(GArray) spans=g_array_new(FALSE,FALSE,sizeof(CwcSpan));
+    for(guint i=0;self->snapshot && i<self->snapshot->events->len;i++) {
+      CwcEvent *event=self->snapshot->events->pdata[i];if(!matches(self,event)) continue;
+      guint first=7,last=0;
+      for(guint d=0;d<7;d++) {g_autoptr(GDateTime) date=g_date_time_add_days(week,d);if(event_on_day(event,date)) {first=MIN(first,d);last=d+1;}}
+      if(first<last) {CwcSpan span={first,last,0,0,event};g_array_append_val(spans,span);}
+    }
+    cwc_layout_spans(spans);guint hidden[7]={0};
+    for(guint i=0;i<spans->len;i++) {
+      CwcSpan *span=&g_array_index(spans,CwcSpan,i);
+      if(span->lane<2) {
+        GtkWidget *button=month_event(self,span->data,week,span->start,span->end-span->start);
+        gtk_style_context_add_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+        gtk_grid_attach(GTK_GRID(events),button,span->start,span->lane,span->end-span->start,1);
+      } else for(gint d=span->start;d<span->end;d++) hidden[d]++;
+    }
+    for(guint d=0;d<7;d++) {
+      g_autoptr(GDateTime) date=g_date_time_add_days(week,d);
+      GtkWidget *more=hidden[d] ? more_events(self,date,hidden[d],FALSE) : gtk_label_new(NULL);
+      if(hidden[d]) {gtk_style_context_add_class(gtk_widget_get_style_context(more),"calendar-month-more");gtk_style_context_add_provider(gtk_widget_get_style_context(more),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);}
+      gtk_grid_attach(GTK_GRID(events),more,d,2,1,1);
+    }
+    g_object_set_data_full(G_OBJECT(events),"drop-week",g_date_time_ref(week),(GDestroyNotify)g_date_time_unref);
+    gtk_drag_dest_set(events,GTK_DEST_DEFAULT_MOTION | GTK_DEST_DEFAULT_HIGHLIGHT,drag_targets,G_N_ELEMENTS(drag_targets),GDK_ACTION_MOVE);
+    g_signal_connect(events,"drag-drop",G_CALLBACK(drop_event),self);
+    gtk_container_add(GTK_CONTAINER(overlay),days);gtk_overlay_add_overlay(GTK_OVERLAY(overlay),events);
+    g_signal_connect_object(days,"size-allocate",G_CALLBACK(month_week_allocated),events,G_CONNECT_AFTER);
+    g_signal_connect_object(events,"size-allocate",G_CALLBACK(month_rows_allocated),days,G_CONNECT_AFTER);
+    gtk_grid_attach(GTK_GRID(grid),overlay,0,row,1,1);
+  }
+  GtkWidget *viewport=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(viewport,"calendar-month-scroll");
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(viewport),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(viewport),1);gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(viewport),1);
+  gtk_container_add(GTK_CONTAINER(viewport),grid);gtk_box_pack_start(GTK_BOX(self->content),viewport,TRUE,TRUE,0);
+}
+static gboolean timeline_draw(GtkWidget *widget, cairo_t *cr, CwcWindow *self) {
+  GtkAllocation a; gtk_widget_get_allocation(widget, &a);
+  GtkStyleContext *style = gtk_widget_get_style_context(widget);
+  GdkRGBA color; gtk_style_context_get_color(style, GTK_STATE_FLAG_NORMAL, &color);
+  cairo_set_source_rgba(cr, color.red, color.green, color.blue, .18);
+  for (gint h = 0; h <= 24; h++) { cairo_move_to(cr, self->timeline_gutter, h * 60); cairo_line_to(cr, a.width, h * 60); }
+  for (guint d = 0; d <= self->days; d++) { double x = self->timeline_gutter + d * (a.width - (double)self->timeline_gutter) / self->days; cairo_move_to(cr, x, 0); cairo_line_to(cr, x, 1440); }
+  cairo_stroke(cr);
+  cairo_set_source_rgba(cr, color.red, color.green, color.blue, .8);
+  PangoLayout *layout = gtk_widget_create_pango_layout(widget, NULL);
+  for (gint h = 0; h < 24; h++) {
+    g_autofree gchar *text = g_strdup_printf("%02d:00", h); pango_layout_set_text(layout, text, -1);
+    cairo_move_to(cr, 4, 4 + h * 60); pango_cairo_show_layout(cr, layout);
+  }
+  g_object_unref(layout);
+  return FALSE;
+}
+static gboolean create_at_time(GtkWidget *widget, GdkEventButton *event, CwcWindow *self) {
+  if(event->button==1 && event->type==GDK_BUTTON_PRESS) { self->physical_hold=TRUE; self->release_until=0; }
+  if(event->button==1 && event->type==GDK_BUTTON_RELEASE) { click_released(self); if(self->live_dirty) defer_updates(self); }
+  if (event->button != 1 || event->type != GDK_2BUTTON_PRESS) return FALSE;
+  gint x=event->x,y=event->y;
+  if(GTK_IS_LAYOUT(widget)) {
+    x-=gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(widget)));
+    y-=gtk_adjustment_get_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(widget)));
+  }
+  g_autoptr(GDateTime) date=timeline_time(self,widget,x,y,0,NULL,TRUE);
+  if (date) cwc_editor_open(GTK_WINDOW(self), self->snapshot, NULL, date, G_CALLBACK(reload), self);
+  return date != NULL;
+}
+static gboolean focus_timed_event(GtkWidget *button,GdkEventFocus *event G_GNUC_UNUSED,gpointer data G_GNUC_UNUSED) {
+  GdkEvent *current=gtk_get_current_event();gboolean keyboard=current && (current->type==GDK_KEY_PRESS || current->type==GDK_KEY_RELEASE);
+  if(current) gdk_event_free(current);
+  if(!keyboard) return FALSE;
+  GtkWidget *layout=gtk_widget_get_ancestor(button,GTK_TYPE_LAYOUT);if(!layout) return FALSE;
+  gint x=0,y=0;gtk_container_child_get(GTK_CONTAINER(layout),button,"x",&x,"y",&y,NULL);
+  GtkAdjustment *horizontal=gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(layout)),*vertical=gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(layout));
+  /* GtkLayout owns its scroll range. Keep the focused button's beginning in
+   * view, including events taller or wider than the viewport. */
+  gtk_adjustment_clamp_page(horizontal,x,x+MIN(gtk_widget_get_allocated_width(button),gtk_adjustment_get_page_size(horizontal)));
+  gtk_adjustment_clamp_page(vertical,y,y+MIN(gtk_widget_get_allocated_height(button),gtk_adjustment_get_page_size(vertical)));
+  return FALSE;
+}
+static void timeline_children(CwcWindow *self, gint width) {
+  if (!self->layout || !self->range_start) return;
+  if (!g_object_get_data(G_OBJECT(self->layout), "timeline-built")) {
+    g_object_set_data(G_OBJECT(self->layout), "timeline-built", GINT_TO_POINTER(TRUE));
+    GtkWidget *background=gtk_drawing_area_new();gtk_widget_set_has_window(background,FALSE);
+    g_signal_connect(background,"draw",G_CALLBACK(timeline_draw),self);
+    gtk_layout_put(GTK_LAYOUT(self->layout),background,0,0);
+    g_object_set_data(G_OBJECT(self->layout),"timeline-background",background);
+    for (guint d=0;d<self->days;d++) {
+      g_autoptr(GDateTime) date=calendar_date(self->range_start,d);GDate fields=date_fields(date);g_autoptr(GTimeZone) zone=g_time_zone_new_local();
+      g_autoptr(GArray) day=cwc_layout_day_pieces(zone,&fields,G_MININT64,G_MAXINT64);gboolean changed=day->len>1;
+      for(guint j=0;self->snapshot && j<self->snapshot->events->len;j++) {
+        CwcEvent *event=self->snapshot->events->pdata[j];if(event->all_day || !matches(self,event) || !day->len || !cwc_event_overlaps(event,g_array_index(day,CwcDayPiece,0).start,g_array_index(day,CwcDayPiece,day->len-1).end)) continue;
+        g_autoptr(GArray) pieces=cwc_layout_day_pieces(zone,&fields,event->start,event->end);
+        for(guint k=0;k<pieces->len;k++) {
+          CwcDayPiece *piece=&g_array_index(pieces,CwcDayPiece,k);gint minutes=piece->minute;
+          GtkWidget *button=event_button(self,event,TRUE);const gchar *old=gtk_button_get_label(GTK_BUTTON(button)),*summary=strchr(old,'\n');summary=summary ? summary+1:old;
+          g_autoptr(GDateTime) from=g_date_time_new_from_unix_local(piece->start),whole_start=g_date_time_new_from_unix_local(event->start),whole_end=g_date_time_new_from_unix_local(event->end);
+          g_autofree gchar *wall=g_date_time_format(from,"%H:%M"),*offset=offset_text(from);
+          g_autofree gchar *clock=changed ? g_strdup_printf("%s %s",wall,offset):g_strdup(wall);
+          g_autofree gchar *label=g_strdup_printf("%s%s%s\n%s",piece->before ? "‹ ":"",clock,piece->after ? " ›":"",summary);gtk_button_set_label(GTK_BUTTON(button),label);
+          if(changed) g_object_set_data_full(G_OBJECT(button),"timeline-clock-label",g_strndup(label,strchr(label,'\n')-label),g_free);
+          GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_xalign(GTK_LABEL(caption),0);gtk_label_set_yalign(GTK_LABEL(caption),0);gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
+          g_autofree gchar *first_wall=g_date_time_format(whole_start,"%x %H:%M:%S"),*last_wall=g_date_time_format(whole_end,"%x %H:%M:%S"),*first_offset=offset_text(whole_start),*last_offset=offset_text(whole_end);
+          g_autofree gchar *first=g_strdup_printf("%s %s",first_wall,first_offset),*last=g_strdup_printf("%s %s",last_wall,last_offset);
+          const gchar *action=piece->before && piece->after ? _("Drag to move. Review and save in the editor."):
+            piece->before ? _("Drag to move. Drag the bottom edge to resize. Review and save in the editor."):
+            piece->after ? _("Drag to move. Drag the top edge to resize. Review and save in the editor."):
+            _("Drag to move. Drag the top or bottom edge to resize. Review and save in the editor.");
+          g_autofree gchar *hint=g_strdup_printf("%s\n%s – %s\n%s\n%s",i_cal_component_get_summary(event->component) ?: _("Untitled event"),first,last,g_time_zone_get_identifier(zone),action);gtk_widget_set_tooltip_text(button,hint);
+          g_signal_connect(button,"focus-in-event",G_CALLBACK(focus_timed_event),NULL);g_signal_connect_object(caption,"style-updated",G_CALLBACK(timeline_font),self,0);
+          if(self->focus_pending && !self->focus_minute && !g_strcmp0(gtk_widget_get_name(button),"calendar-focused-event")) self->focus_minute=minutes+1;
+          CwcDayPiece *copy=g_new(CwcDayPiece,1);*copy=*piece;g_object_set_data_full(G_OBJECT(button),"timeline-piece",copy,g_free);
+          g_object_set_data_full(G_OBJECT(button),"piece-date",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
+          g_object_set_data_full(G_OBJECT(button),"date-segment",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
+          g_object_set_data(G_OBJECT(button),"geometry-column",GUINT_TO_POINTER(d+1));g_object_set_data(G_OBJECT(button),"timeline-event",GINT_TO_POINTER(TRUE));
+          g_object_set_data(G_OBJECT(button),"timeline-minute",GINT_TO_POINTER(minutes));g_object_set_data(G_OBJECT(button),"timeline-height",GINT_TO_POINTER(MAX(1,(gint)(piece->end_minute-piece->minute)-2)));
+          gtk_layout_put(GTK_LAYOUT(self->layout),button,0,minutes);
+        }
+      }
+    }
+    gtk_widget_show_all(self->layout);
+  }
+  PangoLayout *text=gtk_widget_create_pango_layout(self->layout,NULL);gint gutter=56;
+  for(guint h=0;h<24;h++) {
+    g_autofree gchar *label=g_strdup_printf("%02u:00",h);gint pixels=0;
+    pango_layout_set_text(text,label,-1);pango_layout_get_pixel_size(text,&pixels,NULL);gutter=MAX(gutter,pixels+8);
+  }
+  g_object_unref(text);self->timeline_gutter=gutter;
+  g_object_set_data(G_OBJECT(self->layout),"timeline-gutter",GINT_TO_POINTER(gutter));
+  if(self->time_gutter) gtk_widget_set_size_request(self->time_gutter,gutter,-1);
+  if(self->header_scroll) gtk_widget_set_margin_end(self->header_scroll,MAX(0,gtk_widget_get_allocated_width(self->content)-width));
+  gint column_minimum=32;
+  GtkWidget *headers=self->day_headers ? g_object_get_data(G_OBJECT(self->day_headers),"date-columns"):NULL;
+  if(headers) {
+    GList *columns=gtk_container_get_children(GTK_CONTAINER(headers));
+    for(GList *it=columns;it;it=it->next) {gint minimum=0;gtk_widget_get_preferred_width(it->data,&minimum,NULL);column_minimum=MAX(column_minimum,minimum);}
+    g_list_free(columns);
+  }
+  gint content_height=1440;GList *children=gtk_container_get_children(GTK_CONTAINER(self->layout));
+  g_autoptr(GPtrArray) days=g_ptr_array_new_with_free_func((GDestroyNotify)g_array_unref);
+  for(guint d=0;d<self->days;d++) {
+    GArray *spans=g_array_new(FALSE,FALSE,sizeof(CwcSpan));g_ptr_array_add(days,spans);gint minimum_width=28;
+    for(GList *it=children;it;it=it->next) {
+      GtkWidget *child=it->data;
+      if(GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(child),"geometry-column"))!=d+1) continue;
+      /* Measure without old requests so fonts can shrink. Visual intervals
+       * reserve readable button height; the event's stored times stay intact. */
+      gtk_widget_set_size_request(child,-1,-1);gint minimum=0,child_width=0;
+      gtk_widget_get_preferred_height(child,&minimum,NULL);gtk_widget_get_preferred_width(child,&child_width,NULL);
+      const gchar *clock=g_object_get_data(G_OBJECT(child),"timeline-clock-label");
+      if(clock) {PangoLayout *caption=gtk_widget_create_pango_layout(gtk_bin_get_child(GTK_BIN(child)),clock);gint pixels=0;pango_layout_get_pixel_size(caption,&pixels,NULL);g_object_unref(caption);child_width=MAX(child_width,pixels+20);}
+      minimum_width=MAX(minimum_width,child_width);
+      gint top=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(child),"timeline-minute"));
+      gint height=MAX(30,MAX(minimum,GPOINTER_TO_INT(g_object_get_data(G_OBJECT(child),"timeline-height"))));
+      CwcSpan span={top,top+height+2,0,0,child};g_array_append_val(spans,span);
+    }
+    cwc_layout_spans(spans);
+    for(guint i=0;i<spans->len;i++) column_minimum=MAX(column_minimum,(gint)g_array_index(spans,CwcSpan,i).lanes*(minimum_width+4));
+  }
+  /* Dense columns keep their actual GTK minimum width. Linked horizontal
+   * positions move date headers with the timeline instead of overlapping. */
+  gint content_width=MAX(width,gutter+(gint)self->days*column_minimum);
+  /* Fix scrollbar visibility from measured content. GtkLayout must not lose
+   * an edge position while the scroller probes intermediate allocations. */
+  self->timeline_has_hbar=content_width>width;
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(gtk_widget_get_parent(self->layout)),self->timeline_has_hbar ? GTK_POLICY_ALWAYS:GTK_POLICY_NEVER,GTK_POLICY_ALWAYS);
+  double col_width=(content_width-gutter)/(double)self->days;
+  g_object_set_data(G_OBJECT(self->layout),"timeline-content-width",GINT_TO_POINTER(content_width));
+  if(self->day_headers) gtk_widget_set_size_request(self->day_headers,content_width,-1);
+  for(guint d=0;d<self->days;d++) {
+    GArray *spans=days->pdata[d];
+    for(guint i=0;i<spans->len;i++) {
+      CwcSpan *span=&g_array_index(spans,CwcSpan,i);GtkWidget *child=span->data;
+      g_object_set_data(G_OBJECT(child),"geometry-lane",GUINT_TO_POINTER(span->lane));
+      g_object_set_data(G_OBJECT(child),"geometry-lanes",GUINT_TO_POINTER(span->lanes));
+      gtk_widget_set_size_request(child,MAX(28,(gint)(col_width/span->lanes)-4),span->end-span->start-2);
+      gtk_layout_move(GTK_LAYOUT(self->layout),child,gutter+2+col_width*d+col_width*span->lane/span->lanes,span->start);
+      content_height=MAX(content_height,span->end);
+    }
+  }
+  g_list_free(children);
+  GtkWidget *background=g_object_get_data(G_OBJECT(self->layout),"timeline-background");
+  gtk_widget_set_size_request(background,content_width,content_height);gtk_layout_set_size(GTK_LAYOUT(self->layout),content_width,content_height);
+}
+static gboolean rebuild_timeline(gpointer data) {
+  CwcWindow *self = data;self->timeline_resize=0;
+  if(interaction_active(self)) { defer_updates(self); return G_SOURCE_REMOVE; }
+  if (!self->destroyed && self->layout) {
+    timeline_children(self, self->layout_width);
+    gtk_widget_queue_resize(self->layout);
+    GtkAllocation allocation; gtk_widget_get_allocation(self->layout, &allocation);
+    gtk_widget_size_allocate(self->layout, &allocation);
+    if (self->restore_scroll) {
+      gtk_adjustment_set_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(self->layout)), self->scroll_position);
+      gtk_adjustment_set_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(self->layout)),self->horizontal_position);self->restore_scroll=FALSE;
+    }
+    if (self->focus_pending && focus_result(self->content)) { self->focus_pending = FALSE; gtk_window_set_focus_visible(GTK_WINDOW(self), TRUE); }
+    if (self->focus_minute) {
+      gtk_adjustment_set_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(self->layout)), MAX(0, self->focus_minute - 61)); self->focus_minute = 0;
+    }
+  }
+  return G_SOURCE_REMOVE;
+}
+static void queue_timeline_layout(CwcWindow *self) {
+  if(!self->destroyed && self->layout && !self->timeline_resize)
+    self->timeline_resize=g_idle_add_full(G_PRIORITY_DEFAULT_IDLE,rebuild_timeline,g_object_ref(self),g_object_unref);
+}
+static void timeline_settings(GObject *settings G_GNUC_UNUSED,GParamSpec *spec G_GNUC_UNUSED,CwcWindow *self) {
+  queue_timeline_layout(self);
+}
+static void allocated(GtkWidget *widget,GtkAllocation *a,CwcWindow *self) {
+  if(widget==self->layout && a->width!=self->layout_width) {
+    self->layout_width=a->width;queue_timeline_layout(self);
+  }
+}
+static void sync_timeline_header(GtkAdjustment *changed G_GNUC_UNUSED,GtkWidget *viewport) {
+  GtkAdjustment *body=g_object_get_data(G_OBJECT(viewport),"timeline-horizontal");
+  GtkWidget *headers=gtk_bin_get_child(GTK_BIN(viewport)),*grid=headers ? g_object_get_data(G_OBJECT(headers),"date-columns"):NULL;
+  if(!body || !grid) return;
+  double start=gtk_adjustment_get_value(body),end=start+gtk_adjustment_get_page_size(body);
+  /* The timeline owns the scroll range. Header allocation must not clamp it. */
+  gtk_adjustment_set_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(viewport)),start);
+  GList *columns=gtk_container_get_children(GTK_CONTAINER(grid));
+  for(GList *it=columns;it;it=it->next) {
+    GList *buttons=gtk_container_get_children(GTK_CONTAINER(it->data));
+    for(GList *item=buttons;item;item=item->next) {
+      GtkWidget *button=item->data,*label=GTK_IS_BUTTON(button) ? gtk_bin_get_child(GTK_BIN(button)):NULL;
+      if(!GTK_IS_LABEL(label)) continue;
+      gint x=0,y=0,text_width=0;if(!gtk_widget_translate_coordinates(label,headers,0,0,&x,&y)) continue;
+      gint width=gtk_widget_get_allocated_width(label);pango_layout_get_pixel_size(gtk_label_get_layout(GTK_LABEL(label)),&text_width,NULL);
+      double left=MAX(start,x),right=MIN(end,x+width),align=g_object_get_data(G_OBJECT(button),"event") ? 0:.5;
+      if(right>left && width>text_width) {
+        double position=g_object_get_data(G_OBJECT(button),"event") ? MAX(x,start+4):(left+right-text_width)/2;
+        align=CLAMP((position-x)/(width-text_width),0,1);
+      }
+      gtk_label_set_xalign(GTK_LABEL(label),align);
+    }
+    g_list_free(buttons);
+  }
+  g_list_free(columns);
+}
+static void timeline_header_allocated(GtkWidget *viewport,GtkAllocation *allocation G_GNUC_UNUSED,gpointer data G_GNUC_UNUSED) {sync_timeline_header(NULL,viewport);}
+static gboolean scroll_timeline_header(GtkWidget *widget G_GNUC_UNUSED,GdkEventScroll *event,GtkAdjustment *body) {
+  double delta=0,dx=0,dy=0;
+  if(event->direction==GDK_SCROLL_LEFT) delta=-1;
+  else if(event->direction==GDK_SCROLL_RIGHT) delta=1;
+  else if(event->direction==GDK_SCROLL_UP && (event->state&GDK_SHIFT_MASK)) delta=-1;
+  else if(event->direction==GDK_SCROLL_DOWN && (event->state&GDK_SHIFT_MASK)) delta=1;
+  else if(gdk_event_get_scroll_deltas((GdkEvent *)event,&dx,&dy)) delta=dx ? dx:(event->state&GDK_SHIFT_MASK) ? dy:0;
+  if(delta) gtk_adjustment_set_value(body,gtk_adjustment_get_value(body)+delta*MAX(10,gtk_adjustment_get_step_increment(body)));
+  return TRUE;
+}
+static gboolean focus_timeline_header(GtkWidget *button,GdkEventFocus *event G_GNUC_UNUSED,GtkAdjustment *body) {
+  GtkWidget *viewport=gtk_widget_get_ancestor(button,GTK_TYPE_VIEWPORT);if(!viewport) return FALSE;
+  GtkWidget *headers=gtk_bin_get_child(GTK_BIN(viewport));gint x=0,y=0;
+  if(gtk_widget_translate_coordinates(button,headers,0,0,&x,&y)) {
+    double center=x+gtk_widget_get_allocated_width(button)/2.0;
+    gtk_adjustment_clamp_page(body,center-32,center+32);
+  }
+  return FALSE;
+}
+static gboolean render(CwcWindow *self) {
+  if(self->destroyed) return FALSE;
+  if(interaction_active(self)) { defer_updates(self); return FALSE; }
+  stop_drag_scroll(self);
+  GtkWidget *focused = gtk_window_get_focus(GTK_WINDOW(self));
+  if (focused && !g_strcmp0(gtk_widget_get_name(focused), "calendar-focused-event")) self->focus_pending = TRUE;
+  double scroll_position = self->restore_scroll ? self->scroll_position : self->layout ? gtk_adjustment_get_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(self->layout))) : 420;
+  self->horizontal_position=self->restore_scroll ? self->horizontal_position:self->layout ? gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(self->layout))):0;
+  self->scroll_position = scroll_position; self->restore_scroll = TRUE;
+  self->layout = NULL;self->day_headers=NULL;self->time_gutter=NULL;self->header_scroll=NULL;
+  gtk_container_foreach(GTK_CONTAINER(self->content), clear, NULL);
+  if (!self->range_start) return TRUE;
+  if (!self->days) render_month(self);
+  else {
+    GtkWidget *headers = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), *space = gtk_label_new(NULL), *columns = gtk_grid_new();
+    self->day_headers=headers;self->time_gutter=space;
+    g_signal_connect_object(space,"style-updated",G_CALLBACK(timeline_font),self,0);
+    g_object_set_data_full(G_OBJECT(headers),"date-columns",g_object_ref(columns),g_object_unref);
+    gtk_widget_set_size_request(space, self->timeline_gutter, -1);
+    gtk_box_pack_start(GTK_BOX(headers), space, FALSE, FALSE, 0);
+    gtk_grid_set_column_homogeneous(GTK_GRID(columns), TRUE);
+    gtk_box_pack_start(GTK_BOX(headers), columns, TRUE, TRUE, 0);
+    for (guint d = 0; d < self->days; d++) {
+      g_autoptr(GDateTime) date=calendar_date(self->range_start,d);
+      GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+      drop_target(self, box, date);gtk_widget_set_name(box,"calendar-day-column");
+      GtkWidget *header=date_button(self,date,"%a\n%e %b");g_object_set_data(G_OBJECT(box),"date-header",header);
+      gtk_box_pack_start(GTK_BOX(box),header,FALSE,FALSE,0);
+      g_autoptr(GPtrArray) all_day=g_ptr_array_new();
+      for(guint i=0;self->snapshot && i<self->snapshot->events->len;i++) {
+        CwcEvent *event=self->snapshot->events->pdata[i];
+        if(!event->all_day || !matches(self,event) || !event_on_day(event,date)) continue;
+        /* A located event remains directly visible when this date overflows. */
+        if(event_is_focused(self,event)) g_ptr_array_insert(all_day,0,event);else g_ptr_array_add(all_day,event);
+      }
+      for(guint i=0;i<MIN(2,all_day->len);i++) {
+        GtkWidget *button=event_button(self,all_day->pdata[i],FALSE);g_object_set_data_full(G_OBJECT(button),"date-segment",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
+        gtk_box_pack_start(GTK_BOX(box),button,FALSE,FALSE,0);
+      }
+      if(all_day->len>2) gtk_box_pack_start(GTK_BOX(box),more_events(self,date,all_day->len-2,TRUE),FALSE,FALSE,0);
+      gtk_grid_attach(GTK_GRID(columns), box, d, 0, 1, 1);
+    }
+    GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(scroll,"calendar-timeline-scroll");
+    /* Reserve scrollbar space so edge events remain fully clickable. */
+    gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll),FALSE);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),self->timeline_has_hbar ? GTK_POLICY_ALWAYS:GTK_POLICY_NEVER,GTK_POLICY_ALWAYS);
+    GtkAdjustment *horizontal=gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(scroll));
+    self->header_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(self->header_scroll,"calendar-day-header-scroll");
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->header_scroll),GTK_POLICY_EXTERNAL,GTK_POLICY_NEVER);
+    GtkAdjustment *header_horizontal=gtk_scrolled_window_get_hadjustment(GTK_SCROLLED_WINDOW(self->header_scroll));
+    GtkWidget *viewport=gtk_viewport_new(header_horizontal,NULL);gtk_viewport_set_shadow_type(GTK_VIEWPORT(viewport),GTK_SHADOW_NONE);
+    g_object_set_data_full(G_OBJECT(viewport),"timeline-horizontal",g_object_ref(horizontal),g_object_unref);
+    g_signal_connect_object(horizontal,"value-changed",G_CALLBACK(sync_timeline_header),viewport,0);
+    g_signal_connect_object(horizontal,"changed",G_CALLBACK(sync_timeline_header),viewport,0);
+    g_signal_connect_object(header_horizontal,"value-changed",G_CALLBACK(sync_timeline_header),viewport,0);
+    g_signal_connect_object(header_horizontal,"changed",G_CALLBACK(sync_timeline_header),viewport,0);
+    g_signal_connect(viewport,"size-allocate",G_CALLBACK(timeline_header_allocated),NULL);
+    g_signal_connect_object(self->header_scroll,"scroll-event",G_CALLBACK(scroll_timeline_header),horizontal,0);
+    GList *date_columns=gtk_container_get_children(GTK_CONTAINER(columns));
+    for(GList *it=date_columns;it;it=it->next) g_signal_connect_object(g_object_get_data(G_OBJECT(it->data),"date-header"),"focus-in-event",G_CALLBACK(focus_timeline_header),horizontal,0);
+    g_list_free(date_columns);
+    gtk_container_add(GTK_CONTAINER(viewport),headers);gtk_container_add(GTK_CONTAINER(self->header_scroll),viewport);
+    gtk_box_pack_start(GTK_BOX(self->content),self->header_scroll,FALSE,FALSE,0);
+    self->layout=gtk_layout_new(horizontal,NULL);
+    gtk_widget_add_events(self->layout, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK); g_signal_connect(self->layout, "button-press-event", G_CALLBACK(create_at_time), self);
+    g_signal_connect(self->layout, "button-release-event", G_CALLBACK(create_at_time), self);
+    gtk_widget_set_name(self->layout, "calendar-timeline"); drop_target(self, self->layout, NULL);
+    gtk_layout_set_size(GTK_LAYOUT(self->layout), 600, 1440);
+    gtk_container_add(GTK_CONTAINER(scroll), self->layout);
+    gtk_box_pack_start(GTK_BOX(self->content), scroll, TRUE, TRUE, 0);
+    self->layout_width = 0;
+    g_signal_connect(self->layout, "size-allocate", G_CALLBACK(allocated), self);
+    gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scroll)), scroll_position);
+  }
+  gtk_widget_show_all(self->content);
+  return TRUE;
+}
+typedef struct { GWeakRef window; guint generation; } Load;
+static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer data) {
+  Load *load = data;
+  g_autoptr(CwcWindow) self = g_weak_ref_get(&load->window);
+  g_autoptr(GError) error = NULL;
+  CwcSnapshot *snapshot = cwc_snapshot_load_finish(result, &error);
+  if (self && !self->destroyed && self->generation == load->generation) {
+    if(snapshot && interaction_active(self)) defer_updates(self);
+    else if (snapshot) {
+      /* Widget event data stays owned until the replacement is committed. */
+      g_autoptr(CwcSnapshot) previous_snapshot = g_steal_pointer(&self->snapshot);
+      g_autofree gchar *previous_status = g_strdup(gtk_label_get_text(GTK_LABEL(self->status)));
+      self->snapshot = snapshot; snapshot = NULL;
+      if(self->days==1) for(guint i=0;i<self->snapshot->events->len;) {
+        CwcEvent *event=self->snapshot->events->pdata[i];
+        if(event_on_day(event,self->range_start)) i++;else g_ptr_array_remove_index(self->snapshot->events,i);
+      }
+      cwc_calendar_selector_set_snapshot(CWC_CALENDAR_SELECTOR(self->calendar_selector),self->snapshot);
+      g_autofree gchar *status = cwc_snapshot_status(self->snapshot);
+      g_autofree gchar *display_status = self->location_missing ? g_strconcat(status, *status ? "\n" : "", _("Refresh search results to locate this event."), NULL) : g_strdup(status);
+      gtk_label_set_text(GTK_LABEL(self->status), display_status);
+      if (!self->destroyed && !render(self)) {
+        snapshot = g_steal_pointer(&self->snapshot);
+        self->snapshot = g_steal_pointer(&previous_snapshot);
+        gtk_label_set_text(GTK_LABEL(self->status), previous_status);
+      } else if (!self->destroyed) {
+        gtk_widget_set_sensitive(self->import_button, TRUE); gtk_widget_set_sensitive(self->export_button, TRUE);
+        if (self->focus_uid && self->focus_pending) {
+          gboolean found = FALSE;
+          for (guint i = 0; i < self->snapshot->events->len && !found; i++) {
+            CwcEvent *event = self->snapshot->events->pdata[i]; g_autofree gchar *rid = cwc_component_rid(event->component);
+            found = !g_strcmp0(event->calendar_uid, self->focus_calendar) && !g_strcmp0(i_cal_component_get_uid(event->component), self->focus_uid) && !g_strcmp0(rid, self->focus_rid);
+          }
+          if (!found) {
+            clear_location(self); self->location_missing=TRUE; g_autofree gchar *previous = g_strdup(gtk_label_get_text(GTK_LABEL(self->status)));
+            g_autofree gchar *message = g_strconcat(previous, *previous ? "\n" : "", _("Refresh search results to locate this event."), NULL); gtk_label_set_text(GTK_LABEL(self->status), message);
+          }
+        }
+        if (self->new_event_date) {
+          GtkWidget *editor=cwc_editor_open(GTK_WINDOW(self), self->snapshot, NULL, self->new_event_date, G_CALLBACK(reload), self);
+          if(self->new_event_all_day) {
+            g_autoptr(GDateTime) next=calendar_date(self->new_event_date,1);
+            g_autoptr(ICalComponent) proposal=cwc_event_build("",self->new_event_date,next,TRUE,NULL);
+            g_autoptr(GError) error=NULL;
+            if(!proposal || !cwc_editor_propose_times(editor,proposal,&error)) {
+              gtk_widget_destroy(editor);if(error) gtk_label_set_text(GTK_LABEL(self->status),error->message);
+            }
+          }
+          self->new_event_all_day=FALSE;
+          g_clear_pointer(&self->new_event_date, g_date_time_unref);
+        }
+        if (self->open_pending) {
+          cwc_editor_open_pending(GTK_WINDOW(self), self->snapshot, self->open_pending, G_CALLBACK(reload), self);
+          g_clear_pointer(&self->open_pending, g_free);
+        }
+        if (self->open_uid) {
+          for (guint i = 0; i < self->snapshot->events->len; i++) {
+            CwcEvent *ev = self->snapshot->events->pdata[i];
+            g_autofree gchar *rid = cwc_component_rid(ev->component);
+            if (!g_strcmp0(ev->calendar_uid, self->open_calendar) && !g_strcmp0(i_cal_component_get_uid(ev->component), self->open_uid)
+                && (!self->open_rid || !g_strcmp0(rid, self->open_rid))) {
+              cwc_editor_open(GTK_WINDOW(self), self->snapshot, ev, NULL, G_CALLBACK(reload), self); break;
+            }
+          }
+          g_clear_pointer(&self->open_uid, g_free); g_clear_pointer(&self->open_calendar, g_free); g_clear_pointer(&self->open_rid, g_free);
+        }
+        g_signal_emit_by_name(self, "calendar-loaded");
+      }
+    } else if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) gtk_label_set_text(GTK_LABEL(self->status), error->message);
+  }
+  cwc_snapshot_free(snapshot); g_weak_ref_clear(&load->window); g_free(load);
+}
+/* GtkCalendar uses the locale's weekday and week origin where available,
+ * and its gtk30 translation on other C libraries. Sunday is numbered zero. */
+static guint locale_week_start(void) {
+#if HAVE_NL_TIME_WEEK_INFO
+  guint first=(guchar)nl_langinfo(_NL_TIME_FIRST_WEEKDAY)[0];
+  const gchar *encoded=nl_langinfo(_NL_TIME_WEEK_1STDAY);
+  /* glibc exposes a native 32-bit locale word through a pointer-valued API.
+   * Read the word in native byte order; extra pointer bytes can be unspecified. */
+  guint32 origin;
+  memcpy(&origin,&encoded,sizeof origin);
+  if(first>=1 && first<=7 && (origin==19971130 || origin==19971201))
+    return ((origin==19971201 ? 1:0)+first-1)%7;
+#endif
+  const gchar *key="calendar:week_start:0";
+  const gchar *text=g_dgettext("gtk30",key);
+  return g_str_has_prefix(text,"calendar:week_start:") && strlen(text)==21 && text[20]>='0' && text[20]<='6' ? text[20]-'0':0;
+}
+static GDateTime *start_of_week(GDateTime *date) {
+  gint offset=(g_date_time_get_day_of_week(date)%7+7-locale_week_start())%7;
+  return g_date_time_add_days(date,-offset);
+}
+static void refresh(CwcWindow *self) {
+  if (self->destroyed) return;
+  if(interaction_active(self)) { defer_updates(self); return; }
+  if (self->cancel) g_cancellable_cancel(self->cancel);
+  g_clear_object(&self->cancel); self->cancel = g_cancellable_new();
+  g_clear_pointer(&self->range_start, g_date_time_unref);
+  if (!self->days) {
+    g_autoptr(GDateTime) first = g_date_time_new_utc(g_date_time_get_year(self->date), g_date_time_get_month(self->date), 1, 0, 0, 0);
+    self->range_start = start_of_week(first);
+  } else if (self->days == 7) self->range_start = start_of_week(self->date);
+  else self->range_start = g_date_time_ref(self->date);
+  g_autoptr(GDateTime) last_date=calendar_date(self->range_start,self->days ?: 42),first_date=calendar_date(self->range_start,0);
+  g_autoptr(GDateTime) begin=display_midnight(first_date),end=display_midnight(last_date);
+  g_autofree gchar *title = g_date_time_format(self->date, "%B %Y"); gtk_button_set_label(GTK_BUTTON(self->title), title);
+  gtk_label_set_text(GTK_LABEL(self->status), _("Loading calendars…"));
+  Load *load = g_new0(Load, 1); g_weak_ref_init(&load->window, self); load->generation = ++self->generation;
+  g_autoptr(GTimeZone) zone = g_time_zone_new_local();
+  gint64 query_start=g_date_time_to_unix(begin),query_end=g_date_time_to_unix(end);
+  if(query_start==query_end) {query_start-=86400;query_end+=86400;}
+  cwc_snapshot_load_async(query_start, query_end,
+    g_time_zone_get_identifier(zone), self->cancel, loaded, load);
+}
+static void view_changed(GtkToggleButton *button, CwcWindow *self) {
+  if (!gtk_toggle_button_get_active(button)) return;
+  clear_location(self);
+  const guint days[] = {1, 3, 7, 0};
+  self->days = days[GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(button), "view-index"))];
+  refresh(self);
+}
+static void navigate(GtkButton *button, CwcWindow *self) {
+  clear_location(self);
+  gint step = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button), "step"));
+  GDateTime *date = self->days ? g_date_time_add_days(self->date, step * self->days) : g_date_time_add_months(self->date, step);
+  g_date_time_unref(self->date); self->date = date; refresh(self);
+}
+static void today(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) {
+  clear_location(self);
+  g_clear_pointer(&self->date, g_date_time_unref);
+  g_autoptr(GDateTime) now = g_date_time_new_now_local();
+  self->date = calendar_date(now,0); refresh(self);
+}
+static GDateTime *picker_input_date(CwcWindow *self) {
+  const gchar *text=gtk_entry_get_text(GTK_ENTRY(self->date_input));
+  if(strlen(text)!=10 || text[4]!='-' || text[7]!='-') return NULL;
+  for(guint i=0;i<10;i++) if(i!=4 && i!=7 && !g_ascii_isdigit(text[i])) return NULL;
+  gint year=0,month=0,day=0;if(sscanf(text,"%d-%d-%d",&year,&month,&day)!=3 || !g_date_valid_dmy(day,month,year)) return NULL;
+  return g_date_time_new_utc(year,month,day,0,0,0);
+}
+static void fit_picker(CwcWindow *self) {
+  /* Reserve gaps between the rendered date numbers, including large fonts. */
+  gtk_widget_set_size_request(self->picker,-1,-1);gint minimum=0,number_width=0;gtk_widget_get_preferred_width(self->picker,&minimum,NULL);
+  PangoLayout *numbers=gtk_widget_create_pango_layout(self->picker,NULL);
+  for(guint day=1;day<=31;day++) {g_autofree gchar *text=g_strdup_printf("%u",day);gint width=0;pango_layout_set_text(numbers,text,-1);pango_layout_get_pixel_size(numbers,&width,NULL);number_width=MAX(number_width,width);}
+  g_object_unref(numbers);gtk_widget_set_size_request(self->picker,MAX(minimum,7*(number_width+12)+16),-1);
+  gint x=0,y=0,fixed=0;if(!gtk_widget_translate_coordinates(self->title,GTK_WIDGET(self),0,0,&x,&y)) return;
+  gint above=MAX(0,y-16),below=MAX(0,gtk_widget_get_allocated_height(GTK_WIDGET(self))-y-gtk_widget_get_allocated_height(self->title)-16);
+  GtkWidget *box=gtk_bin_get_child(GTK_BIN(self->date_popup));GList *children=gtk_container_get_children(GTK_CONTAINER(box));
+  for(GList *it=children;it;it=it->next) if(it->data!=self->date_scroll && gtk_widget_get_visible(it->data)) {gint minimum=0;gtk_widget_get_preferred_height(it->data,&minimum,NULL);fixed+=minimum+6;}
+  g_list_free(children);gtk_popover_set_position(GTK_POPOVER(self->date_popup),below>=above ? GTK_POS_BOTTOM:GTK_POS_TOP);
+  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(self->date_scroll),MAX(1,MAX(above,below)-fixed-48));
+}
+static void date_input_changed(GtkEntry *entry G_GNUC_UNUSED,CwcWindow *self) {
+  if(self->date_setting) return;
+  g_autoptr(GDateTime) date=picker_input_date(self);if(!date) return;
+  self->date_setting=TRUE;
+  gtk_calendar_select_month(GTK_CALENDAR(self->picker),g_date_time_get_month(date)-1,g_date_time_get_year(date));
+  gtk_calendar_select_day(GTK_CALENDAR(self->picker),g_date_time_get_day_of_month(date));self->date_setting=FALSE;gtk_widget_hide(self->date_error);fit_picker(self);
+}
+static void picker_selected(GtkCalendar *picker,CwcWindow *self) {
+  if(self->date_setting) return;
+  guint year,month,day;gtk_calendar_get_date(picker,&year,&month,&day);
+  if(!g_date_valid_dmy(day,month+1,year)) return;
+  g_autofree gchar *text=g_strdup_printf("%04u-%02u-%02u",year,month+1,day);self->date_setting=TRUE;gtk_entry_set_text(GTK_ENTRY(self->date_input),text);self->date_setting=FALSE;gtk_widget_hide(self->date_error);fit_picker(self);
+}
+static void choose_date(GtkWidget *widget G_GNUC_UNUSED,CwcWindow *self) {
+  g_autoptr(GDateTime) date=picker_input_date(self);
+  if(!date) {gtk_label_set_text(GTK_LABEL(self->date_error),_("Enter a valid date in YYYY-MM-DD format"));gtk_widget_show(self->date_error);fit_picker(self);gtk_widget_grab_focus(self->date_input);return;}
+  g_autofree gchar *text=g_date_time_format(date,"%Y-%m-%d");gtk_popover_popdown(GTK_POPOVER(self->date_popup));cwc_window_set_date(self,text);
+}
+static void show_picker(GtkWidget *popover G_GNUC_UNUSED,CwcWindow *self) {
+  self->date_setting=TRUE;
+  gtk_calendar_select_month(GTK_CALENDAR(self->picker),g_date_time_get_month(self->date)-1,g_date_time_get_year(self->date));
+  gtk_calendar_select_day(GTK_CALENDAR(self->picker),g_date_time_get_day_of_month(self->date));
+  g_autofree gchar *text=g_date_time_format(self->date,"%Y-%m-%d");gtk_entry_set_text(GTK_ENTRY(self->date_input),text);self->date_setting=FALSE;
+  gtk_widget_hide(self->date_error);fit_picker(self);gtk_widget_grab_focus(self->date_input);
+}
+static void locate_search(CwcSearchWindow *search G_GNUC_UNUSED, const gchar *calendar, const gchar *uid, const gchar *rid, gint64 start, CwcWindow *self) {
+  g_autoptr(GDateTime) local = g_date_time_new_from_unix_local(start); g_autofree gchar *date = g_date_time_format(local, "%Y-%m-%d");
+  gtk_entry_set_text(GTK_ENTRY(self->search), ""); cwc_window_set_date(self, date); cwc_window_set_view(self, 0);
+  clear_location(self); self->focus_calendar = g_strdup(calendar); self->focus_uid = g_strdup(uid); self->focus_rid = g_strdup(rid); self->focus_pending = TRUE;
+  self->focus_minute = g_date_time_get_hour(local)*60 + g_date_time_get_minute(local) + 1; gtk_window_present(GTK_WINDOW(self));
+}
+
+static void search_saved(CwcSearchWindow *search G_GNUC_UNUSED, CwcWindow *self) { refresh(self); }
+static void search_closed(GtkWidget *search G_GNUC_UNUSED, CwcWindow *self) { g_weak_ref_set(&self->range_search, NULL); }
+static void search_dates(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) {
+  g_autoptr(CwcSearchWindow) existing = g_weak_ref_get(&self->range_search);
+  if (existing) { cwc_search_window_refresh(existing, gtk_entry_get_text(GTK_ENTRY(self->search))); gtk_window_present(GTK_WINDOW(existing)); return; }
+  GtkWidget *search = cwc_search_window_new(GTK_WINDOW(self), self->date, gtk_entry_get_text(GTK_ENTRY(self->search)));
+  g_weak_ref_set(&self->range_search, search); g_signal_connect_object(search, "destroy", G_CALLBACK(search_closed), self, 0);
+  g_signal_connect_object(search, "show-event", G_CALLBACK(locate_search), self, 0); g_signal_connect_object(search, "calendar-changed", G_CALLBACK(search_saved), self, 0); gtk_widget_show_all(search);
+}
+static void records(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) { cwc_records_open(GTK_WINDOW(self)); }
+static void inbox(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) { cwc_inbox_open(GTK_WINDOW(self),self->snapshot,G_CALLBACK(reload),self); }
+static void export_calendar(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_export_calendar_open(GTK_WINDOW(self), self->snapshot); }
+static void import_file(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_import_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
+static void search_changed(GtkSearchEntry *entry G_GNUC_UNUSED, CwcWindow *self) { render(self); }
+static void accounts_changed(gpointer data) { CwcWindow *self = CWC_WINDOW(data); refresh(self); g_signal_emit_by_name(self, "accounts-changed"); }
+static void accounts(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_accounts_open(GTK_WINDOW(self), G_CALLBACK(accounts_changed), self); }
+static void pending_changes(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_pending_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
+static void destroyed(GtkWidget *widget) {
+  CwcWindow *self = CWC_WINDOW(widget); self->destroyed = TRUE; stop_drag_scroll(self);
+  if(self->interaction_check) { g_source_remove(self->interaction_check); self->interaction_check=0; }
+  if(self->timeline_resize) {g_source_remove(self->timeline_resize);self->timeline_resize=0;}
+  if (self->cancel) g_cancellable_cancel(self->cancel);
+  g_clear_object(&self->watch); if(self->live) g_signal_handlers_disconnect_by_data(self->live,self); g_clear_object(&self->live);
+  GTK_WIDGET_CLASS(cwc_window_parent_class)->destroy(widget);
+}
+static void finalize(GObject *object) {
+  CwcWindow *self = CWC_WINDOW(object);
+  g_clear_pointer(&self->snapshot, cwc_snapshot_free); g_clear_object(&self->cancel);
+  g_clear_pointer(&self->date, g_date_time_unref); g_clear_pointer(&self->range_start, g_date_time_unref);
+  g_clear_pointer(&self->new_event_date, g_date_time_unref);
+  g_weak_ref_clear(&self->range_search); clear_location(self);
+  g_free(self->open_uid); g_free(self->open_rid); g_free(self->open_calendar); g_free(self->open_pending);
+  G_OBJECT_CLASS(cwc_window_parent_class)->finalize(object);
+}
+static void cwc_window_class_init(CwcWindowClass *klass) {
+  GTK_WIDGET_CLASS(klass)->destroy = destroyed; G_OBJECT_CLASS(klass)->finalize = finalize;
+  g_signal_new("accounts-changed", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+  g_signal_new("calendar-loaded", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+}
+static void pending_changed(CwcPendingWatch *watch G_GNUC_UNUSED, CwcWindow *self) { refresh(self); }
+static void live_changed(CwcCalendarWatch *watch G_GNUC_UNUSED,CwcWindow *self) { if(interaction_active(self)) defer_updates(self); else if(gtk_widget_get_mapped(GTK_WIDGET(self))) refresh(self); }
+static void preferences_clicked(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) {
+  GtkApplication *app=gtk_window_get_application(GTK_WINDOW(self));
+  if(app && g_action_group_has_action(G_ACTION_GROUP(app),"preferences"))
+    g_action_group_activate_action(G_ACTION_GROUP(app),"preferences",NULL);
+}
+static GtkWidget *menu_command(GtkWidget *menu,const gchar *label,const gchar *name,GCallback callback,CwcWindow *self) {
+  GtkWidget *item=gtk_menu_item_new_with_label(label);gtk_widget_set_name(item,name);gtk_menu_shell_append(GTK_MENU_SHELL(menu),item);g_signal_connect(item,"activate",callback,self);return item;
+}
+static void search_mode_changed(GtkSearchBar *bar,GParamSpec *spec G_GNUC_UNUSED,CwcWindow *self) {
+  if(self->destroyed) return;
+  if(gtk_search_bar_get_search_mode(bar)) gtk_widget_grab_focus(self->search);
+  else gtk_entry_set_text(GTK_ENTRY(self->search),"");
+}
+static gboolean search_key(GtkWidget *widget G_GNUC_UNUSED,GdkEventKey *event,CwcWindow *self) {
+  if((event->state&gtk_accelerator_get_default_mod_mask())==GDK_CONTROL_MASK && event->keyval>=GDK_KEY_1 && event->keyval<=GDK_KEY_4) {cwc_window_set_view(self,event->keyval-GDK_KEY_1);return TRUE;}
+  if((event->state&GDK_CONTROL_MASK) && (event->keyval==GDK_KEY_f || event->keyval==GDK_KEY_F)) {gtk_search_bar_set_search_mode(GTK_SEARCH_BAR(self->search_bar),TRUE);gtk_widget_grab_focus(self->search);return TRUE;}
+  return gtk_search_bar_handle_event(GTK_SEARCH_BAR(self->search_bar),(GdkEvent *)event);
+}
+static void cwc_window_init(CwcWindow *self) {
+  g_weak_ref_init(&self->range_search, NULL);self->timeline_gutter=56;
+  GtkSettings *settings=gtk_widget_get_settings(GTK_WIDGET(self));
+  g_signal_connect_object(settings,"notify::gtk-font-name",G_CALLBACK(timeline_settings),self,0);
+  g_signal_connect_object(settings,"notify::gtk-theme-name",G_CALLBACK(timeline_settings),self,0);
+  g_signal_connect_object(settings,"notify::gtk-xft-dpi",G_CALLBACK(timeline_settings),self,0);
+  gtk_window_set_title(GTK_WINDOW(self), _("Clock with CalDAV"));
+  gint default_width=1120,default_height=760;GdkDisplay *display=gtk_widget_get_display(GTK_WIDGET(self));GdkSeat *seat=gdk_display_get_default_seat(display);GdkDevice *pointer=seat ? gdk_seat_get_pointer(seat):NULL;
+  gint x=0,y=0;if(pointer) gdk_device_get_position(pointer,NULL,&x,&y);
+  GdkMonitor *monitor=gdk_display_get_monitor_at_point(display,x,y);
+  if(monitor) {GdkRectangle area;gdk_monitor_get_workarea(monitor,&area);default_width=MIN(default_width,MAX(1,area.width-32));default_height=MIN(default_height,MAX(1,area.height-32));}
+  gtk_window_set_default_size(GTK_WINDOW(self),default_width,default_height);
+  GtkAccelGroup *keys=gtk_accel_group_new();gtk_window_add_accel_group(GTK_WINDOW(self),keys);g_object_unref(keys);
+  GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *toolbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_container_set_border_width(GTK_CONTAINER(root), 8); gtk_container_add(GTK_CONTAINER(self), root);
+  GtkWidget *prev = gtk_button_new_with_label("‹"), *next = gtk_button_new_with_label("›"), *now = gtk_button_new_with_label(_("Today"));
+  gtk_widget_set_name(prev,"calendar-previous");gtk_widget_set_name(next,"calendar-next");gtk_widget_set_name(now,"calendar-today");
+  gtk_widget_set_tooltip_text(prev,_("Previous period"));atk_object_set_name(gtk_widget_get_accessible(prev),_("Previous period"));
+  gtk_widget_set_tooltip_text(next,_("Next period"));atk_object_set_name(gtk_widget_get_accessible(next),_("Next period"));
+  gtk_widget_add_accelerator(prev,"clicked",keys,GDK_KEY_Left,GDK_MOD1_MASK,GTK_ACCEL_VISIBLE);
+  gtk_widget_add_accelerator(next,"clicked",keys,GDK_KEY_Right,GDK_MOD1_MASK,GTK_ACCEL_VISIBLE);
+  gtk_widget_add_accelerator(now,"clicked",keys,GDK_KEY_t,GDK_CONTROL_MASK,GTK_ACCEL_VISIBLE);
+  g_object_set_data(G_OBJECT(prev), "step", GINT_TO_POINTER(-1)); g_object_set_data(G_OBJECT(next), "step", GINT_TO_POINTER(1));
+  g_signal_connect(prev, "clicked", G_CALLBACK(navigate), self); g_signal_connect(next, "clicked", G_CALLBACK(navigate), self); g_signal_connect(now, "clicked", G_CALLBACK(today), self);
+  gtk_box_pack_start(GTK_BOX(toolbar), prev, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(toolbar), next, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(toolbar), now, FALSE, FALSE, 0);
+  self->title = gtk_menu_button_new(); gtk_widget_set_name(self->title, "date-picker-button"); gtk_widget_set_tooltip_text(self->title, _("Choose a date"));
+  self->date_popup = gtk_popover_new(self->title); GtkWidget *date_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+  self->date_input=gtk_entry_new();gtk_widget_set_name(self->date_input,"date-picker-entry");gtk_entry_set_placeholder_text(GTK_ENTRY(self->date_input),"YYYY-MM-DD");
+  atk_object_set_name(gtk_widget_get_accessible(self->date_input),_("Date"));g_signal_connect(self->date_input,"changed",G_CALLBACK(date_input_changed),self);g_signal_connect(self->date_input,"activate",G_CALLBACK(choose_date),self);gtk_box_pack_start(GTK_BOX(date_box),self->date_input,FALSE,FALSE,0);
+  self->date_error=gtk_label_new(NULL);gtk_widget_set_name(self->date_error,"date-picker-error");gtk_label_set_line_wrap(GTK_LABEL(self->date_error),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(self->date_error),28);gtk_widget_set_no_show_all(self->date_error,TRUE);gtk_box_pack_start(GTK_BOX(date_box),self->date_error,FALSE,FALSE,0);
+  self->picker = gtk_calendar_new(); gtk_widget_set_name(self->picker, "date-picker-calendar"); self->date_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(self->date_scroll,"date-picker-scroll");gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->date_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(self->date_scroll),TRUE);gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(self->date_scroll),TRUE);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(self->date_scroll),360);
+  gtk_container_add(GTK_CONTAINER(self->date_scroll),self->picker);gtk_box_pack_start(GTK_BOX(date_box),self->date_scroll,TRUE,TRUE,0);
+  g_signal_connect(self->picker,"day-selected",G_CALLBACK(picker_selected),self);g_signal_connect(self->picker,"month-changed",G_CALLBACK(picker_selected),self);
+  GtkWidget *go = gtk_button_new_with_label(_("Go to date")); gtk_widget_set_name(go, "date-picker-go"); g_signal_connect(go, "clicked", G_CALLBACK(choose_date), self);
+  gtk_box_pack_start(GTK_BOX(date_box), go, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(self->date_popup), date_box); gtk_widget_show_all(date_box);
+  gtk_menu_button_set_popover(GTK_MENU_BUTTON(self->title), self->date_popup); g_signal_connect(self->date_popup, "show", G_CALLBACK(show_picker), self);
+  gtk_box_pack_start(GTK_BOX(toolbar), self->title, TRUE, TRUE, 0);
+  self->views = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_set_name(self->views, "calendar-view");
+  gtk_style_context_add_class(gtk_widget_get_style_context(self->views), "linked");
+  const gchar *names[] = {_("Day"), _("Three days"), _("Seven days"), _("Month")};
+  for (guint i = 0; i < G_N_ELEMENTS(names); i++) {
+    GtkWidget *button = gtk_radio_button_new_with_label_from_widget(i ? GTK_RADIO_BUTTON(self->view_buttons[0]) : NULL, names[i]);
+    self->view_buttons[i] = button;
+    gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(button), FALSE);
+    g_autofree gchar *name = g_strdup_printf("calendar-view-%u", i);
+    gtk_widget_set_name(button, name);
+    g_object_set_data(G_OBJECT(button), "view-index", GUINT_TO_POINTER(i));
+    gtk_box_pack_start(GTK_BOX(self->views), button, FALSE, FALSE, 0);
+  }
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(self->view_buttons[3]), TRUE);
+  for (guint i = 0; i < G_N_ELEMENTS(names); i++)
+    g_signal_connect(self->view_buttons[i], "toggled", G_CALLBACK(view_changed), self);
+  gtk_box_pack_start(GTK_BOX(toolbar), self->views, FALSE, FALSE, 0);
+  self->calendar_selector=cwc_calendar_selector_new();
+  g_signal_connect_swapped(self->calendar_selector,"selection-changed",G_CALLBACK(accounts_changed),self);
+  g_signal_connect(self->calendar_selector,"manage-accounts",G_CALLBACK(accounts),self);
+  gtk_box_pack_start(GTK_BOX(toolbar),self->calendar_selector,FALSE,FALSE,0);
+  GtkWidget *search_button=gtk_toggle_button_new();gtk_widget_set_name(search_button,"calendar-search-toggle");gtk_button_set_image(GTK_BUTTON(search_button),gtk_image_new_from_icon_name("edit-find-symbolic",GTK_ICON_SIZE_BUTTON));gtk_widget_set_tooltip_text(search_button,_("Search"));gtk_box_pack_start(GTK_BOX(toolbar),search_button,FALSE,FALSE,0);
+  GtkWidget *add=gtk_button_new_with_label(_("New event"));gtk_widget_set_name(add,"calendar-new-event");gtk_style_context_add_class(gtk_widget_get_style_context(add),"suggested-action");g_signal_connect(add,"clicked",G_CALLBACK(new_date),self);gtk_box_pack_start(GTK_BOX(toolbar),add,FALSE,FALSE,0);
+  gtk_widget_add_accelerator(add,"clicked",keys,GDK_KEY_n,GDK_CONTROL_MASK,GTK_ACCEL_VISIBLE);
+  atk_object_set_name(gtk_widget_get_accessible(search_button),_("Search"));
+  GtkWidget *menu_button=gtk_menu_button_new(),*menu=gtk_menu_new();gtk_widget_set_name(menu_button,"calendar-menu");gtk_button_set_image(GTK_BUTTON(menu_button),gtk_image_new_from_icon_name("open-menu-symbolic",GTK_ICON_SIZE_BUTTON));gtk_widget_set_tooltip_text(menu_button,_("Calendar menu"));gtk_menu_button_set_popup(GTK_MENU_BUTTON(menu_button),menu);
+  atk_object_set_name(gtk_widget_get_accessible(menu_button),_("Calendar menu"));gtk_widget_add_accelerator(menu_button,"clicked",keys,GDK_KEY_F10,0,GTK_ACCEL_VISIBLE);
+  menu_command(menu,_("Accounts"),"calendar-accounts-open",G_CALLBACK(accounts),self);
+  gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
+  menu_command(menu,_("Meeting inbox"),"meeting-inbox-open",G_CALLBACK(inbox),self);
+  menu_command(menu,_("Tasks and journal"),"records-open",G_CALLBACK(records),self);
+  menu_command(menu,_("Pending changes"),"pending-changes-button",G_CALLBACK(pending_changes),self);
+  gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
+  self->import_button=menu_command(menu,_("Import ICS…"),"calendar-import-open",G_CALLBACK(import_file),self);gtk_widget_set_sensitive(self->import_button,FALSE);
+  self->export_button=menu_command(menu,_("Export calendar…"),"calendar-export-open",G_CALLBACK(export_calendar),self);gtk_widget_set_sensitive(self->export_button,FALSE);
+  menu_command(menu,_("Search dates…"),"search-range-open",G_CALLBACK(search_dates),self);
+  gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
+  menu_command(menu,_("Preferences"),"calendar-preferences-open",G_CALLBACK(preferences_clicked),self);
+  gtk_widget_show_all(menu);gtk_box_pack_start(GTK_BOX(toolbar),menu_button,FALSE,FALSE,0);gtk_widget_set_name(toolbar,"calendar-toolbar");gtk_box_pack_start(GTK_BOX(root),toolbar,FALSE,FALSE,0);
+  self->search_bar=gtk_search_bar_new();gtk_search_bar_set_show_close_button(GTK_SEARCH_BAR(self->search_bar),TRUE);
+  self->search=gtk_search_entry_new();gtk_widget_set_name(self->search,"calendar-search");gtk_entry_set_placeholder_text(GTK_ENTRY(self->search),_("Search title, location and description"));gtk_widget_set_hexpand(self->search,TRUE);gtk_container_add(GTK_CONTAINER(self->search_bar),self->search);gtk_search_bar_connect_entry(GTK_SEARCH_BAR(self->search_bar),GTK_ENTRY(self->search));
+  g_signal_connect(self->search,"search-changed",G_CALLBACK(search_changed),self);g_object_bind_property(search_button,"active",self->search_bar,"search-mode-enabled",G_BINDING_BIDIRECTIONAL|G_BINDING_SYNC_CREATE);
+  g_signal_connect(self->search_bar,"notify::search-mode-enabled",G_CALLBACK(search_mode_changed),self);g_signal_connect(self,"key-press-event",G_CALLBACK(search_key),self);gtk_box_pack_start(GTK_BOX(root),self->search_bar,FALSE,FALSE,0);
+  self->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0); gtk_box_pack_start(GTK_BOX(root), self->content, TRUE, TRUE, 0);
+  self->status = gtk_label_new(NULL); gtk_widget_set_name(self->status, "calendar-status"); gtk_label_set_line_wrap(GTK_LABEL(self->status), TRUE); gtk_box_pack_start(GTK_BOX(root), self->status, FALSE, FALSE, 0);
+  self->watch = cwc_pending_watch_new(); g_signal_connect(self->watch, "changed", G_CALLBACK(pending_changed), self);
+  self->live=cwc_calendar_watch_new(); g_signal_connect_object(self->live,"changed",G_CALLBACK(live_changed),self,0);
+  g_signal_connect_swapped(self,"map",G_CALLBACK(refresh),self);
+  today(NULL, self);
+}
+GtkWidget *cwc_window_new(GtkApplication *app) { return g_object_new(CWC_TYPE_WINDOW, "application", app, NULL); }
+void cwc_window_reload(CwcWindow *self) { refresh(self); }
+void cwc_window_set_view(CwcWindow *self, guint index) { gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(self->view_buttons[MIN(index, 3)]), TRUE); }
+void cwc_window_set_date(CwcWindow *self, const gchar *text) {
+  gint y, m, d; char trailing;
+  if (!text || sscanf(text, "%d-%d-%d%c", &y, &m, &d, &trailing) != 3) return;
+  g_autoptr(GDateTime) date = g_date_time_new_utc(y, m, d, 0, 0, 0);
+  if (!date) return;
+  clear_location(self); g_date_time_unref(self->date); self->date = g_date_time_ref(date); self->date_focus_pending=TRUE; refresh(self);
+}
+void cwc_window_open_event(CwcWindow *self, const gchar *calendar, const gchar *uid, const gchar *rid) {
+  self->date_focus_pending=FALSE;
+  g_free(self->open_uid); g_free(self->open_calendar); g_free(self->open_rid);
+  self->open_uid = g_strdup(uid); self->open_calendar = g_strdup(calendar); self->open_rid = g_strdup(rid); refresh(self);
+}
+void cwc_window_open_pending(CwcWindow *self, const gchar *id) { self->date_focus_pending=FALSE; g_free(self->open_pending); self->open_pending = g_strdup(id); refresh(self); }
+void cwc_window_create_event(CwcWindow *self, GDateTime *date) {
+  if(!date) {create_for_day(self,self->date);return;}
+  self->new_event_all_day=FALSE;
+  g_clear_pointer(&self->new_event_date, g_date_time_unref);
+  self->new_event_date = g_date_time_ref(date ?: self->date);
+  refresh(self);
+}

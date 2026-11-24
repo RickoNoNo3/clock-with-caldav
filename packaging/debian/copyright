@@ -1,0 +1,60 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Clock with CalDAV
+Upstream-Contact: Clock with CalDAV contributors
+Source: Distributed Clock with CalDAV source archive
+
+Files: *
+Copyright: 2026 Clock with CalDAV contributors
+License: GPL-3+
+
+Files: src/panel/clock*.[ch] data/clock-dialog.glade
+Copyright: 2007-2010 Nick Schermer <nick@xfce.org>
+           2012 Guido Berhoerster <gber@opensuse.org>
+           2013 Andrzej <ndrwrdck@gmail.com>
+           2022 Christian Henz <chrhenz@gmx.de>
+           Xfce Panel contributors
+License: GPL-2+
+
+Files: common/panel-private.h common/panel-xfconf.[ch]
+Copyright: 2008-2010 Nick Schermer <nick@xfce.org>
+           2026 Clock with CalDAV contributors
+License: LGPL-2.1+
+
+Files: common/panel-utils.c
+Copyright: 2009-2010 Nick Schermer <nick@xfce.org>
+           2026 Clock with CalDAV contributors
+License: GPL-3+
+Comment: The resource builder lifecycle is based on Xfce Panel helpers.
+ The file retains its source attribution and GPL-3.0-or-later SPDX identifier.
+
+Files: po/xfce-panel-zh_CN.po
+Copyright: 2025 Wenbin Lv <wenbin816@gmail.com>
+           2025 玉堂白鹤 <yjwork@qq.com>
+           2025 Xfce Bot <transifex@xfce.org>
+License: GPL-2+
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation, either version 3 of the License, or any later version.
+ .
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/GPL-3. The distributed source includes LICENSE.
+
+License: GPL-2+
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation, either version 2 of the License, or any later version.
+ .
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/GPL-2. The distributed source includes COPYING.GPL-2.
+
+License: LGPL-2.1+
+ This library is free software: you can redistribute it and/or modify it
+ under the terms of the GNU Lesser General Public License as published by the
+ Free Software Foundation, either version 2.1 of the License, or any later
+ version.
+ .
+ On Debian systems the complete license is in
+ /usr/share/common-licenses/LGPL-2.1. The distributed source includes
+ COPYING.LGPL-2.1.
