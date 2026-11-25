@@ -54,7 +54,7 @@ def main():
             catalog = staged / "share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"
             messages = catalog.read_bytes()
             for text in ("时钟与日历帮助", "日历", "账号", "新建日程", "当日日程", "打开日历",
-                         "任务与日志", "修改可用时间前，请先释放已保存的服务器锁"):
+                         "修改可用时间前，请先释放已保存的服务器锁"):
                 assert text.encode() in messages, text
             installed_paths = [Path(line.strip()) for line in install_log.read_text().splitlines()
                                if line.strip() and not line.startswith("#")]

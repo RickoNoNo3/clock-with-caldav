@@ -3,12 +3,10 @@
 #include "app/window.h"
 #include "app/accounts.h"
 #include "app/calendar-selector.h"
-#include "app/records.h"
 #include "app/pending.h"
 #include "app/search.h"
 #include "app/import.h"
 #include "app/export.h"
-#include "app/inbox.h"
 #include "calendar/search.h"
 #include "calendar/layout.h"
 #include "calendar/pending-watch.h"
@@ -22,7 +20,7 @@
 #endif
 struct _CwcWindow {
   GtkApplicationWindow parent;
-  GtkWidget *content, *title, *search, *status, *views, *layout, *picker, *date_popup, *import_button, *export_button, *search_bar;
+  GtkWidget *content, *title, *search, *status, *views, *layout, *picker, *date_popup, *import_button, *export_button, *search_bar, *loading, *spinner, *status_details, *status_accounts;
   GtkWidget *view_buttons[4], *day_headers, *time_gutter, *header_scroll, *calendar_selector, *date_input, *date_error, *date_scroll;
   /* UTC midnight anchors carry calendar fields, not display instants. */
   GDateTime *date, *range_start, *new_event_date;
@@ -855,6 +853,7 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
   g_autoptr(GError) error = NULL;
   CwcSnapshot *snapshot = cwc_snapshot_load_finish(result, &error);
   if (self && !self->destroyed && self->generation == load->generation) {
+    gtk_spinner_stop(GTK_SPINNER(self->spinner)); gtk_widget_hide(self->loading);
     if(snapshot && interaction_active(self)) defer_updates(self);
     else if (snapshot) {
       /* Widget event data stays owned until the replacement is committed. */
@@ -867,6 +866,11 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
       }
       cwc_calendar_selector_set_snapshot(CWC_CALENDAR_SELECTOR(self->calendar_selector),self->snapshot);
       g_autofree gchar *status = cwc_snapshot_status(self->snapshot);
+      if (!*status) {
+        guint selected=0;for(guint i=0;i<self->snapshot->calendars->len;i++) selected+=((CwcCalendar *)self->snapshot->calendars->pdata[i])->selected;
+        const gchar *empty=!self->snapshot->calendars->len ? _("Add an account to display your calendars") : !selected ? _("All calendars are hidden — choose calendars to display") : !self->snapshot->events->len ? _("No events in this date range"):"";
+        g_free(status);status=g_strdup(empty);
+      }
       g_autofree gchar *display_status = self->location_missing ? g_strconcat(status, *status ? "\n" : "", _("Refresh search results to locate this event."), NULL) : g_strdup(status);
       gtk_label_set_text(GTK_LABEL(self->status), display_status);
       if (!self->destroyed && !render(self)) {
@@ -956,6 +960,8 @@ static void refresh(CwcWindow *self) {
   g_autoptr(GDateTime) begin=display_midnight(first_date),end=display_midnight(last_date);
   g_autofree gchar *title = g_date_time_format(self->date, "%B %Y"); gtk_button_set_label(GTK_BUTTON(self->title), title);
   gtk_label_set_text(GTK_LABEL(self->status), _("Loading calendars…"));
+  render(self);
+  gtk_widget_show(self->loading); gtk_spinner_start(GTK_SPINNER(self->spinner));
   Load *load = g_new0(Load, 1); g_weak_ref_init(&load->window, self); load->generation = ++self->generation;
   g_autoptr(GTimeZone) zone = g_time_zone_new_local();
   gint64 query_start=g_date_time_to_unix(begin),query_end=g_date_time_to_unix(end);
@@ -1043,13 +1049,18 @@ static void search_dates(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) {
   g_weak_ref_set(&self->range_search, search); g_signal_connect_object(search, "destroy", G_CALLBACK(search_closed), self, 0);
   g_signal_connect_object(search, "show-event", G_CALLBACK(locate_search), self, 0); g_signal_connect_object(search, "calendar-changed", G_CALLBACK(search_saved), self, 0); gtk_widget_show_all(search);
 }
-static void records(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) { cwc_records_open(GTK_WINDOW(self)); }
-static void inbox(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) { cwc_inbox_open(GTK_WINDOW(self),self->snapshot,G_CALLBACK(reload),self); }
 static void export_calendar(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_export_calendar_open(GTK_WINDOW(self), self->snapshot); }
 static void import_file(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_import_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
 static void search_changed(GtkSearchEntry *entry G_GNUC_UNUSED, CwcWindow *self) { render(self); }
 static void accounts_changed(gpointer data) { CwcWindow *self = CWC_WINDOW(data); refresh(self); g_signal_emit_by_name(self, "accounts-changed"); }
 static void accounts(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_accounts_open(GTK_WINDOW(self), G_CALLBACK(accounts_changed), self); }
+static void status_changed(GtkLabel *label,GParamSpec *param G_GNUC_UNUSED,CwcWindow *self) {
+  const gchar *text=gtk_label_get_text(label);
+  g_autofree gchar *summary=g_strndup(text,strcspn(text,"\n"));
+  gtk_expander_set_label(GTK_EXPANDER(self->status_details),summary);
+  gtk_widget_set_visible(self->status_details,*text!=0);
+  gtk_widget_set_visible(self->status_accounts,self->snapshot && (self->snapshot->state || self->snapshot->errors->len || !self->snapshot->calendars->len));
+}
 static void pending_changes(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_pending_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
 static void destroyed(GtkWidget *widget) {
   CwcWindow *self = CWC_WINDOW(widget); self->destroyed = TRUE; stop_drag_scroll(self);
@@ -1160,8 +1171,6 @@ static void cwc_window_init(CwcWindow *self) {
   atk_object_set_name(gtk_widget_get_accessible(menu_button),_("Calendar menu"));gtk_widget_add_accelerator(menu_button,"clicked",keys,GDK_KEY_F10,0,GTK_ACCEL_VISIBLE);
   menu_command(menu,_("Accounts"),"calendar-accounts-open",G_CALLBACK(accounts),self);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
-  menu_command(menu,_("Meeting inbox"),"meeting-inbox-open",G_CALLBACK(inbox),self);
-  menu_command(menu,_("Tasks and journal"),"records-open",G_CALLBACK(records),self);
   menu_command(menu,_("Pending changes"),"pending-changes-button",G_CALLBACK(pending_changes),self);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
   self->import_button=menu_command(menu,_("Import ICS…"),"calendar-import-open",G_CALLBACK(import_file),self);gtk_widget_set_sensitive(self->import_button,FALSE);
@@ -1174,8 +1183,22 @@ static void cwc_window_init(CwcWindow *self) {
   self->search=gtk_search_entry_new();gtk_widget_set_name(self->search,"calendar-search");gtk_entry_set_placeholder_text(GTK_ENTRY(self->search),_("Search title, location and description"));gtk_widget_set_hexpand(self->search,TRUE);gtk_container_add(GTK_CONTAINER(self->search_bar),self->search);gtk_search_bar_connect_entry(GTK_SEARCH_BAR(self->search_bar),GTK_ENTRY(self->search));
   g_signal_connect(self->search,"search-changed",G_CALLBACK(search_changed),self);g_object_bind_property(search_button,"active",self->search_bar,"search-mode-enabled",G_BINDING_BIDIRECTIONAL|G_BINDING_SYNC_CREATE);
   g_signal_connect(self->search_bar,"notify::search-mode-enabled",G_CALLBACK(search_mode_changed),self);g_signal_connect(self,"key-press-event",G_CALLBACK(search_key),self);gtk_box_pack_start(GTK_BOX(root),self->search_bar,FALSE,FALSE,0);
-  self->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0); gtk_box_pack_start(GTK_BOX(root), self->content, TRUE, TRUE, 0);
-  self->status = gtk_label_new(NULL); gtk_widget_set_name(self->status, "calendar-status"); gtk_label_set_line_wrap(GTK_LABEL(self->status), TRUE); gtk_box_pack_start(GTK_BOX(root), self->status, FALSE, FALSE, 0);
+  GtkWidget *overlay=gtk_overlay_new(); gtk_box_pack_start(GTK_BOX(root),overlay,TRUE,TRUE,0);
+  self->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0); gtk_container_add(GTK_CONTAINER(overlay),self->content);
+  self->loading=gtk_frame_new(NULL); gtk_widget_set_name(self->loading,"calendar-loading");
+  gtk_widget_set_halign(self->loading,GTK_ALIGN_CENTER); gtk_widget_set_valign(self->loading,GTK_ALIGN_START); gtk_widget_set_margin_top(self->loading,12);
+  GtkWidget *progress=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8); gtk_container_set_border_width(GTK_CONTAINER(progress),10);
+  self->spinner=gtk_spinner_new(); gtk_box_pack_start(GTK_BOX(progress),self->spinner,FALSE,FALSE,0);
+  gtk_box_pack_start(GTK_BOX(progress),gtk_label_new(_("Loading calendars…")),FALSE,FALSE,0);
+  gtk_container_add(GTK_CONTAINER(self->loading),progress); gtk_widget_show_all(progress);
+  gtk_widget_set_no_show_all(self->loading,TRUE); gtk_overlay_add_overlay(GTK_OVERLAY(overlay),self->loading);
+  gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(overlay),self->loading,TRUE);
+  GtkWidget *status_row=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8);gtk_box_pack_start(GTK_BOX(root),status_row,FALSE,FALSE,0);
+  self->status_details=gtk_expander_new(NULL);gtk_widget_set_no_show_all(self->status_details,TRUE);gtk_box_pack_start(GTK_BOX(status_row),self->status_details,TRUE,TRUE,0);
+  self->status=gtk_label_new(NULL);gtk_widget_set_name(self->status,"calendar-status");gtk_label_set_line_wrap(GTK_LABEL(self->status),TRUE);gtk_label_set_xalign(GTK_LABEL(self->status),0);
+  GtkWidget *status_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(status_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(status_scroll),140);gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(status_scroll),TRUE);gtk_container_add(GTK_CONTAINER(status_scroll),self->status);gtk_container_add(GTK_CONTAINER(self->status_details),status_scroll);gtk_widget_show_all(status_scroll);
+  self->status_accounts=gtk_button_new_with_label(_("Accounts"));gtk_widget_set_no_show_all(self->status_accounts,TRUE);gtk_box_pack_end(GTK_BOX(status_row),self->status_accounts,FALSE,FALSE,0);g_signal_connect(self->status_accounts,"clicked",G_CALLBACK(accounts),self);
+  g_signal_connect(self->status,"notify::label",G_CALLBACK(status_changed),self);
   self->watch = cwc_pending_watch_new(); g_signal_connect(self->watch, "changed", G_CALLBACK(pending_changed), self);
   self->live=cwc_calendar_watch_new(); g_signal_connect_object(self->live,"changed",G_CALLBACK(live_changed),self,0);
   g_signal_connect_swapped(self,"map",G_CALLBACK(refresh),self);

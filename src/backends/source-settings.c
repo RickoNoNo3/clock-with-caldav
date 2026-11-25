@@ -5,20 +5,16 @@
 #include <glib/gi18n-lib.h>
 
 const gchar *cwc_source_selectable_extension(ESource *source) {
-  const gchar *types[]={E_SOURCE_EXTENSION_CALENDAR,E_SOURCE_EXTENSION_TASK_LIST,E_SOURCE_EXTENSION_MEMO_LIST};
+  const gchar *types[]={E_SOURCE_EXTENSION_CALENDAR};
   for(guint i=0;i<G_N_ELEMENTS(types);i++) if(e_source_has_extension(source,types[i])) return types[i];
   return NULL;
 }
 ESource *cwc_source_ref_default(ESourceRegistry *registry,const gchar *extension) {
   if(!g_strcmp0(extension,E_SOURCE_EXTENSION_CALENDAR)) return e_source_registry_ref_default_calendar(registry);
-  if(!g_strcmp0(extension,E_SOURCE_EXTENSION_TASK_LIST)) return e_source_registry_ref_default_task_list(registry);
-  if(!g_strcmp0(extension,E_SOURCE_EXTENSION_MEMO_LIST)) return e_source_registry_ref_default_memo_list(registry);
   return NULL;
 }
 static void set_default(ESourceRegistry *registry,const gchar *extension,ESource *source) {
   if(!g_strcmp0(extension,E_SOURCE_EXTENSION_CALENDAR)) e_source_registry_set_default_calendar(registry,source);
-  else if(!g_strcmp0(extension,E_SOURCE_EXTENSION_TASK_LIST)) e_source_registry_set_default_task_list(registry,source);
-  else if(!g_strcmp0(extension,E_SOURCE_EXTENSION_MEMO_LIST)) e_source_registry_set_default_memo_list(registry,source);
 }
 void cwc_source_settings_free(CwcSourceSettings *s) {
   if (!s) return;
@@ -67,7 +63,7 @@ CwcSourceSettings *cwc_source_settings_read(ESourceRegistry *registry, ESource *
     ESourceBackend *backend = extension ? e_source_get_extension(source, extension):NULL;
     const gchar *name = backend ? e_source_backend_get_backend_name(backend):NULL;
     /* Collection providers own the connection settings of their child calendars. */
-    s->connection_editable = !g_strcmp0(name, "webdav") ||
+    s->connection_editable = !g_strcmp0(name, "webdav") || !g_strcmp0(name,"webcal") ||
       (!g_strcmp0(name, "caldav") && (!e_source_get_parent(source) || !*e_source_get_parent(source)));
     if (!g_strcmp0(name, "webdav")) {
       ESourceCollection *col = E_SOURCE_COLLECTION(backend);

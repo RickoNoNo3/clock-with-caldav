@@ -46,6 +46,11 @@ ECalClient *cwc_calendar_connect(ESource *source, GCancellable *cancel, GError *
     g_usleep(100000);
   }
 }
+ECalClient *cwc_calendar_connect_cached(ESource *source, GCancellable *cancel, GError **error) {
+  if ((cancel && g_cancellable_set_error_if_cancelled(cancel,error)) || !cwc_oauth_source_check_uri(NULL,source,NULL,error)) return NULL;
+  /* Browsing needs the local backend, independently of remote connectivity. */
+  return E_CAL_CLIENT(e_cal_client_connect_sync(source,E_CAL_CLIENT_SOURCE_TYPE_EVENTS,0,cancel,error));
+}
 static ESource *dav_source(const gchar *name, const gchar *url, const gchar *user, const gchar *extension, GError **error) {
 #if EDS_CHECK_VERSION(3, 46, 0)
   g_autoptr(GUri) uri = g_uri_parse(url, G_URI_FLAGS_NONE, error);
@@ -105,6 +110,17 @@ static ESource *dav_source(const gchar *name, const gchar *url, const gchar *use
 }
 ESource *cwc_dav_source(const gchar *name, const gchar *url, const gchar *user, GError **error) {
   return dav_source(name, url, user, E_SOURCE_EXTENSION_CALENDAR, error);
+}
+ESource *cwc_calendar_create_subscription(ESourceRegistry *registry, const gchar *name, const gchar *url, const CwcProxySettings *proxy, GCancellable *cancel, GError **error) {
+  if(proxy && !cwc_proxy_settings_validate(proxy,error)) return NULL;
+  g_autofree gchar *normalized=!g_ascii_strncasecmp(url,"webcal://",9) ? g_strconcat("https://",url+9,NULL):g_strdup(url);
+  g_autoptr(ESource) source=dav_source(name,normalized,"",E_SOURCE_EXTENSION_CALENDAR,error);
+  if (!source) return NULL;
+  ESourceCalendar *calendar=e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR);
+  e_source_backend_set_backend_name(E_SOURCE_BACKEND(calendar),"webcal");
+  if(proxy) cwc_proxy_settings_apply(registry,source,proxy);
+  if (!e_source_registry_commit_source_sync(registry,source,cancel,error)) return NULL;
+  return g_steal_pointer(&source);
 }
 ESource *cwc_dav_source_for_extension(const gchar *name,const gchar *url,const gchar *user,const gchar *extension,GError **error) {
   g_return_val_if_fail(!g_strcmp0(extension,E_SOURCE_EXTENSION_TASK_LIST) || !g_strcmp0(extension,E_SOURCE_EXTENSION_MEMO_LIST),NULL);
@@ -239,7 +255,7 @@ static GHashTable *query_families(GPtrArray *objects, GError **error) {
   }
   return families;
 }
-GPtrArray *cwc_calendar_query_pending_full(ECalClient *client, gint64 start, gint64 end, const GPtrArray *pending, CwcQueryInfo *info,
+static GPtrArray *query_pending(ECalClient *client, gint64 start, gint64 end, const GPtrArray *pending, CwcQueryInfo *info, gboolean recover,
                                      GCancellable *cancel, GError **error) {
   if (end <= start) {
     g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, _("Choose a positive query interval")); return NULL;
@@ -250,7 +266,16 @@ GPtrArray *cwc_calendar_query_pending_full(ECalClient *client, gint64 start, gin
   g_autoptr(GPtrArray) objects = g_ptr_array_new_with_free_func(g_object_unref);
   for (GSList *it = list; it; it = it->next) g_ptr_array_add(objects, it->data);
   g_slist_free(list);
-  if (!cwc_calendar_recover_cached(client, objects, info, cancel, error)) return NULL;
+  if (recover && !cwc_calendar_recover_cached(client, objects, info, cancel, error)) return NULL;
+  if (!recover) for (guint i=0;i<objects->len;i++) {
+    ICalComponent *component=objects->pdata[i];
+    if (i_cal_component_count_errors(component)) {
+      g_autofree gchar *text=i_cal_component_as_ical_string(component);
+      ICalComponent *clean=cwc_component_parse(text);
+      if (clean) { g_object_unref(component); objects->pdata[i]=clean; }
+    }
+    if (cwc_calendar_is_local(client)) cwc_people_restore_local(objects->pdata[i]);
+  }
   g_autoptr(GHashTable) originals = query_families(objects, error); if (!originals) return NULL;
   g_autoptr(GHashTable) revisions = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
   GHashTableIter iter; gpointer key, value; g_hash_table_iter_init(&iter, originals);
@@ -274,6 +299,12 @@ GPtrArray *cwc_calendar_query_pending_full(ECalClient *client, gint64 start, gin
   }
   if (!ok) { g_ptr_array_unref(events); return NULL; }
   g_ptr_array_sort(events, query_order); return events;
+}
+GPtrArray *cwc_calendar_query_cached(ECalClient *client, gint64 start, gint64 end, const GPtrArray *pending, GCancellable *cancel, GError **error) {
+  return query_pending(client,start,end,pending,NULL,FALSE,cancel,error);
+}
+GPtrArray *cwc_calendar_query_pending_full(ECalClient *client, gint64 start, gint64 end, const GPtrArray *pending, CwcQueryInfo *info, GCancellable *cancel, GError **error) {
+  return query_pending(client,start,end,pending,info,TRUE,cancel,error);
 }
 GPtrArray *cwc_calendar_query_pending(ECalClient *client, gint64 start, gint64 end, const GPtrArray *pending, GCancellable *cancel, GError **error) {
   return cwc_calendar_query_pending_full(client, start, end, pending, NULL, cancel, error);

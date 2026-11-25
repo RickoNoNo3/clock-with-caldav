@@ -41,7 +41,7 @@ static gboolean collect_document(xmlDoc *document,Collection *collection,GError 
       status=response_status(part); if(status!=200) { g_set_error(error,G_IO_ERROR,G_IO_ERROR_FAILED,_("Reading calendar resource %s failed (HTTP %u)"),href,status); return FALSE; }
       xmlNode *prop=e_xml_find_child(part,E_WEBDAV_NS_DAV,"prop");
       const gchar *text=prop ? (const gchar *)e_xml_find_child_and_get_text(prop,E_WEBDAV_NS_CALDAV,"calendar-data") : NULL;
-      ICalComponent *resource=text ? i_cal_component_new_from_string(text) : NULL;
+      ICalComponent *resource=text ? cwc_component_parse(text) : NULL;
       if(found || !resource || i_cal_component_isa(resource)!=I_CAL_VCALENDAR_COMPONENT || i_cal_component_count_errors(resource)) { g_clear_object(&resource); g_set_error(error,G_IO_ERROR,G_IO_ERROR_INVALID_DATA,_("Calendar resource %s contains invalid data"),href); return FALSE; }
       cwc_people_restore_resource(resource,text);
       g_ptr_array_add(collection->resources,resource); found=TRUE;

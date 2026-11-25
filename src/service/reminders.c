@@ -141,6 +141,7 @@ static gboolean supports_actions(void) {
 }
 static gboolean notification_alarm(const EReminderData *reminder) {
   ECalComponent *component=e_reminder_data_get_component(reminder);
+  if(i_cal_component_isa(e_cal_component_get_icalcomponent(component))!=I_CAL_VEVENT_COMPONENT) return FALSE;
   const gchar *uid=e_cal_component_alarm_instance_get_uid(e_reminder_data_get_instance(reminder));
   ECalComponentAlarm *alarm=e_cal_component_get_alarm(component,uid);
   gboolean display=alarm && e_cal_component_alarm_get_action(alarm)==E_CAL_COMPONENT_ALARM_DISPLAY;
@@ -216,7 +217,7 @@ static void validation_free(gpointer data) {
 static gboolean source_enabled(CwcReminders *self,const EReminderData *data) {
   ESourceRegistry *registry=e_reminder_watcher_get_registry(self->watcher);
   g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_reminder_data_get_source_uid(data));
-  return source && e_source_registry_check_enabled(registry,source) &&
+  return source && e_source_has_extension(source,E_SOURCE_EXTENSION_CALENDAR) && e_source_registry_check_enabled(registry,source) &&
     (!e_source_has_extension(source,E_SOURCE_EXTENSION_ALARMS) || e_source_alarms_get_include_me(e_source_get_extension(source,E_SOURCE_EXTENSION_ALARMS)));
 }
 static void deliver(CwcReminders *,const EReminderData *);

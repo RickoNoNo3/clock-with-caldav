@@ -46,6 +46,17 @@ static xmlNode *unique(xmlNode *parent,const gchar *ns,const gchar *name,gboolea
 static gchar *plain(xmlNode *node,gboolean *ok) {
   GString *s=g_string_new(NULL);for(xmlNode *n=node ? node->children:NULL;n;n=n->next) if(n->type==XML_TEXT_NODE || n->type==XML_CDATA_SECTION_NODE) g_string_append(s,(const gchar *)n->content);else if(n->type!=XML_COMMENT_NODE) *ok=FALSE;return g_string_free(s,FALSE);
 }
+/* A server may encode '@' or UTF-8 path bytes differently from the source.
+ * Preserve encoded separators so distinct collection paths cannot alias. */
+static gboolean collection_matches(const gchar *url,const gchar *response) {
+  if(!response) return FALSE;
+  if(!strcmp(url,response)) return TRUE;
+  if(!cwc_attachment_same_origin(url,response)) return FALSE;
+  g_autofree gchar *a=g_uri_unescape_string(url,"/?#"),*b=g_uri_unescape_string(response,"/?#");
+  if(!a || !b) return FALSE;
+  gsize n=strlen(a),m=strlen(b);
+  return !strcmp(a,b) || (n>1 && a[n-1]=='/' && m==n-1 && !strncmp(a,b,m));
+}
 static xmlNode *property(xmlNode *response,const gchar *name,gboolean *ok,guint *status) {
   xmlNode *found=NULL;*status=0;
   for(xmlNode *n=response->children;n;n=n->next) if(e_xml_is_element_name(n,E_WEBDAV_NS_DAV,"propstat")) {
@@ -65,7 +76,7 @@ gboolean cwc_dav_components_read(EWebDAVSession *session,const gchar *url,CwcDav
   if(status!=207) {g_set_error(error,E_SOUP_SESSION_ERROR,status,_("Calendar component query failed: HTTP %u"),status);return FALSE;}
   xmlDoc *doc=data->len ? e_xml_parse_data(data->data,data->len):NULL;if(!doc || doc->intSubset || doc->extSubset || !e_xml_is_element_name(xmlDocGetRootElement(doc),E_WEBDAV_NS_DAV,"multistatus")) {if(doc) xmlFreeDoc(doc);return invalid(error);}
   gboolean ok=TRUE;xmlNode *response=unique(xmlDocGetRootElement(doc),E_WEBDAV_NS_DAV,"response",&ok);g_autofree gchar *href=plain(unique(response,E_WEBDAV_NS_DAV,"href",&ok),&ok);xmlChar *resolved=xmlBuildURI(BAD_CAST href,BAD_CAST url);
-  gsize length=strlen(url);if(!response || !resolved || (strcmp((const gchar *)resolved,url) && !(length>1 && url[length-1]=='/' && strlen((const gchar *)resolved)==length-1 && !strncmp((const gchar *)resolved,url,length-1)))) ok=FALSE;xmlFree(resolved);
+  if(!response || !collection_matches(url,(const gchar *)resolved)) ok=FALSE;xmlFree(resolved);
   xmlNode *kind=ok ? property(response,"resourcetype",&ok,&status):NULL;if(!kind || status!=200) ok=FALSE;
   if(ok) out->calendar=e_xml_find_child(kind,E_WEBDAV_NS_CALDAV,"calendar")!=NULL;
   xmlNode *set=ok ? property(response,"supported-calendar-component-set",&ok,&status):NULL;

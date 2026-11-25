@@ -56,8 +56,8 @@ static GtkWidget *widget(GtkWidget *root, const gchar *name) {
 }
 static void wait_accounts(GtkWidget *dialog) {
   gint64 until = g_get_monotonic_time() + 15*G_USEC_PER_SEC;
-  while (!gtk_widget_get_sensitive(dialog) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
-  g_assert_true(gtk_widget_get_sensitive(dialog));
+  while ((!gtk_widget_get_sensitive(dialog) || !gtk_widget_get_sensitive(widget(dialog,"accounts-controls"))) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
+  g_assert_true(gtk_widget_get_sensitive(dialog));g_assert_true(gtk_widget_get_sensitive(widget(dialog,"accounts-controls")));
 }
 static CwcSnapshot *snapshot;
 static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer data G_GNUC_UNUSED) {
@@ -75,6 +75,18 @@ static void workflow(void) {
   g_autoptr(ESourceRegistry) registry = cwc_registry_open(NULL, &error); g_assert_no_error(error);
   g_autoptr(ESource) source = cwc_calendar_create_local(registry, "Settings fixture", NULL, &error); g_assert_no_error(error);
   GtkWidget *accounts = cwc_accounts_open(NULL, G_CALLBACK(changed), NULL); g_object_ref(accounts); wait_accounts(accounts);
+  gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add-open")));
+  for (guint provider=0;provider<4;provider++) {
+    g_autofree gchar *id=g_strdup_printf("accounts-provider-%u",provider);
+    gtk_button_clicked(GTK_BUTTON(widget(accounts,id)));
+    g_assert_cmpint(gtk_widget_get_visible(widget(accounts,"accounts-url")),==,provider>=2);
+    g_assert_cmpint(gtk_widget_get_visible(widget(accounts,"accounts-user")),==,provider!=3);
+    g_assert_cmpint(gtk_widget_get_visible(widget(accounts,"accounts-password")),==,provider==1 || provider==2);
+    gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-password")),"discard-this-secret");
+  }
+  gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-provider-0")));
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(widget(accounts,"accounts-password"))),==,"");
+  g_assert_true(gtk_widget_get_sensitive(accounts));
   GtkListBox *list = GTK_LIST_BOX(widget(accounts, "accounts-list"));
   GList *rows = gtk_container_get_children(GTK_CONTAINER(list)); GtkListBoxRow *selected = NULL;
   for (GList *it = rows; it; it = it->next) {
@@ -279,12 +291,12 @@ static void remote_account_lifecycle(void) {
   GtkWidget *accounts=cwc_accounts_open(NULL,NULL,NULL);g_object_ref(accounts);wait_accounts(accounts);
   const gchar *names[]={"Account lifecycle root","Account lifecycle collection"};g_autoptr(GPtrArray) added=g_ptr_array_new_with_free_func(g_object_unref);
   for(guint i=0;i<2;i++) {
+    gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add-open")));
+    gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-provider-2")));
     gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-name")),names[i]);
     gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-url")),i ? url:origin);
     gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-user")),g_getenv("CWC_TEST_DAV_USER"));
     gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-password")),g_getenv("CWC_TEST_DAV_PASSWORD"));
-    gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-discover")));wait_accounts(accounts);
-    g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(accounts,"accounts-results"))),!=,"");
     gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add")));wait_accounts(accounts);
     ESource *source=account_named(registry,names[i]);g_assert_nonnull(source);g_ptr_array_add(added,source);
     g_autoptr(ESource) child=account_calendar(registry,e_source_get_uid(source));g_assert_nonnull(child);

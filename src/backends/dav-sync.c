@@ -21,7 +21,10 @@ static gchar *plain(xmlNode *node,gboolean *valid) {
 }
 static gboolean valid_token(const gchar *token) {
   if(!token || !*token || strlen(token)>8192 || !g_utf8_validate(token,-1,NULL) || strpbrk(token," \t\r\n")) return FALSE;
-  xmlURIPtr uri=xmlParseURI(token);gboolean valid=uri && uri->scheme && *uri->scheme;if(uri) xmlFreeURI(uri);return valid;
+  /* Sync tokens are server-owned opaque values. Some implementations return
+   * base64 strings; round-trip them verbatim as XML text. */
+  for(const gchar *p=token;*p;p++) if((guchar)*p<0x20 || (guchar)*p==0x7f) return FALSE;
+  return TRUE;
 }
 static gint port(xmlURIPtr u) {return u->port>0 ? u->port:!g_ascii_strcasecmp(u->scheme,"https") ? 443:80;}
 static gchar *href(const gchar *collection,const gchar *value,gboolean *self) {

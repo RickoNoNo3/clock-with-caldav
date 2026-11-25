@@ -175,24 +175,26 @@ static gboolean atomic_write(gint dir,const gchar *target,const gchar *data,gsiz
   if(!ok) unlinkat(dir,name,0);
   return ok;
 }
+static GKeyFile *read_status(const gchar *,const gchar *,const gchar *);
 gboolean cwc_dav_sync_state_set_error(CwcDavSyncState *s,const GError *failure,GCancellable *cancel,GError **error) {
   if(interrupted(cancel,error) || removed(s,error)) return FALSE;
   g_autofree gchar *name=g_strconcat(s->key,".status.ini",NULL);
-  if(!failure) {
-    if(unlinkat(s->root,name,0) && errno!=ENOENT) return io_error(error);
-    return !fsync(s->root) || io_error(error);
-  }
-  const gchar *domain=g_quark_to_string(failure->domain);
-  if(!domain || strlen(domain)>256 || !failure->message || strlen(failure->message)>16384 || !g_utf8_validate(failure->message,-1,NULL)) return invalid(error);
+  const gchar *domain=failure ? g_quark_to_string(failure->domain):NULL;
+  if(failure && (!domain || strlen(domain)>256 || !failure->message || strlen(failure->message)>16384 || !g_utf8_validate(failure->message,-1,NULL))) return invalid(error);
+  g_autoptr(GKeyFile) previous=read_status(s->source,s->binding,s->collection);
+  gint64 last_success=failure ? (previous ? g_key_file_get_int64(previous,"Status","last-success",NULL):0):g_get_real_time()/G_USEC_PER_SEC;
   g_autoptr(GKeyFile) file=g_key_file_new();
   g_key_file_set_integer(file,"Status","version",1);
   g_key_file_set_string(file,"Status","source",s->source);g_key_file_set_string(file,"Status","binding",s->binding);
-  g_key_file_set_string(file,"Status","collection",s->collection);g_key_file_set_string(file,"Status","domain",domain);
-  g_key_file_set_integer(file,"Status","code",failure->code);g_key_file_set_string(file,"Status","message",failure->message);
+  g_key_file_set_string(file,"Status","collection",s->collection);g_key_file_set_int64(file,"Status","last-success",last_success);
+  if(failure) {
+    g_key_file_set_string(file,"Status","domain",domain);
+    g_key_file_set_integer(file,"Status","code",failure->code);g_key_file_set_string(file,"Status","message",failure->message);
+  }
   gsize size;g_autofree gchar *data=g_key_file_to_data(file,&size,NULL);
   return atomic_write(s->root,name,data,size,cancel,error);
 }
-GError *cwc_dav_sync_state_dup_error(const gchar *source,const gchar *binding,const gchar *collection) {
+static GKeyFile *read_status(const gchar *source,const gchar *binding,const gchar *collection) {
   if(!source || !hash_valid(binding) || !collection) return NULL;
   g_autofree gchar *root=g_build_filename(g_get_user_cache_dir(),"clock-with-caldav","dav-sync-v1",NULL);
   gint dir=open(root,O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW);if(dir<0) return NULL;
@@ -208,6 +210,15 @@ GError *cwc_dav_sync_state_dup_error(const gchar *source,const gchar *binding,co
   g_autoptr(GKeyFile) file=g_key_file_new();if(!g_key_file_load_from_data(file,data,size,G_KEY_FILE_NONE,NULL)) return NULL;
   g_autofree gchar *saved_source=g_key_file_get_string(file,"Status","source",NULL),*saved_binding=g_key_file_get_string(file,"Status","binding",NULL),*saved_collection=g_key_file_get_string(file,"Status","collection",NULL);
   if(g_key_file_get_integer(file,"Status","version",NULL)!=1 || g_strcmp0(source,saved_source) || g_strcmp0(binding,saved_binding) || g_strcmp0(collection,saved_collection)) return NULL;
+  return g_steal_pointer(&file);
+}
+gint64 cwc_dav_sync_state_last_success(const gchar *source,const gchar *binding,const gchar *collection) {
+  g_autoptr(GKeyFile) file=read_status(source,binding,collection);
+  gint64 value=file ? g_key_file_get_int64(file,"Status","last-success",NULL):0;
+  return value>0 && value<=g_get_real_time()/G_USEC_PER_SEC+60 ? value:0;
+}
+GError *cwc_dav_sync_state_dup_error(const gchar *source,const gchar *binding,const gchar *collection) {
+  g_autoptr(GKeyFile) file=read_status(source,binding,collection);if (!file) return NULL;
   g_autofree gchar *domain=g_key_file_get_string(file,"Status","domain",NULL),*message=g_key_file_get_string(file,"Status","message",NULL);
   g_autoptr(GError) parse=NULL;gint code=g_key_file_get_integer(file,"Status","code",&parse);
   if(parse || !domain || !*domain || strlen(domain)>256 || !message || strlen(message)>16384) return NULL;

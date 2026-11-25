@@ -16,6 +16,7 @@ void cwc_proxy_settings_apply(ESourceRegistry *, ESource *, const CwcProxySettin
 void cwc_proxy_settings_restore_policy(ESource *,const CwcProxySettings *);
 GProxyResolver *cwc_proxy_ref_resolver(ESourceRegistry *, ESource *, GError **);
 ESource *cwc_account_create_with_proxy(ESourceRegistry *,const gchar *,const gchar *,const gchar *,const gchar *,const CwcProxySettings *,GCancellable *,GError **);
+ESource *cwc_calendar_create_subscription(ESourceRegistry *,const gchar *,const gchar *,const CwcProxySettings *,GCancellable *,GError **);
 /* Prepare and inspect an unregistered account before committing its credentials and trust. */
 ESource *cwc_account_prepare(ESourceRegistry *,const gchar *,const gchar *,const gchar *,const CwcProxySettings *,GError **);
 ESource *cwc_account_commit(ESourceRegistry *,ESource *,const gchar *,GCancellable *,GError **);

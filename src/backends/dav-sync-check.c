@@ -24,7 +24,7 @@ CwcDavIdentity *cwc_dav_identity_copy(const CwcDavIdentity *i) {
 }
 CwcDavIdentity *cwc_dav_identity_parse(const gchar *text,gsize size,GError **error) {
   if(!text || !size || size>MAX_RESOURCE || memchr(text,0,size) || !g_utf8_validate(text,size,NULL)) {invalid(error);return NULL;}
-  g_autofree gchar *terminated=g_strndup(text,size);g_autoptr(ICalComponent) root=i_cal_component_new_from_string(terminated);
+  g_autofree gchar *terminated=g_strndup(text,size);g_autoptr(ICalComponent) root=cwc_component_parse(terminated);
   if(!root || i_cal_component_isa(root)!=I_CAL_VCALENDAR_COMPONENT || i_cal_component_count_errors(root)) {invalid(error);return NULL;}
   g_autoptr(CwcDavIdentity) identity=g_new0(CwcDavIdentity,1);identity->instances=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,NULL);
   gboolean valid=TRUE;

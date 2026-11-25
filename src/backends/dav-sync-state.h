@@ -19,3 +19,4 @@ gboolean cwc_dav_sync_state_forget(const gchar *source,GCancellable *,GError **)
  * atomic file snapshot without waiting for a network synchronization lease. */
 gboolean cwc_dav_sync_state_set_error(CwcDavSyncState *,const GError *,GCancellable *,GError **);
 GError *cwc_dav_sync_state_dup_error(const gchar *,const gchar *,const gchar *);
+gint64 cwc_dav_sync_state_last_success(const gchar *,const gchar *,const gchar *);

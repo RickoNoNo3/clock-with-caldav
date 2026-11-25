@@ -158,6 +158,7 @@ CwcReplayResult *cwc_replay_batch(ESourceRegistry *registry, const gchar *direct
   for (guint i = 0; i < list->len; i++) {
     if (cancel && g_cancellable_set_error_if_cancelled(cancel, error)) { g_free(result); return NULL; }
     CwcPending *listed = list->pdata[i];
+    if(listed->record_kind || listed->meeting_action) continue;
     g_autofree gchar *key = listed->availability ? g_strconcat("availability:",listed->availability->target,NULL):g_strdup_printf("%zu:%s%s", strlen(listed->calendar_uid), listed->calendar_uid, i_cal_component_get_uid(listed->draft));
     if (g_hash_table_contains(waiting, key)) continue;
     g_autoptr(GError) local = NULL;

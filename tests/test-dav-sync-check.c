@@ -13,6 +13,15 @@ static void identities(void) {
   const gchar *bad[]={"BEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:b\r\nEND:VEVENT\r\n","BEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nBEGIN:VTODO\r\nUID:a\r\nEND:VTODO\r\n","BEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\n","BEGIN:VEVENT\r\nDTSTART:20260301T090000Z\r\nEND:VEVENT\r\n"};
   for(guint n=0;n<G_N_ELEMENTS(bad);n++) {g_autofree gchar *text=calendar(bad[n]);g_autoptr(GError) error=NULL;g_autoptr(CwcDavIdentity) rejected=cwc_dav_identity_parse(text,strlen(text),&error);g_assert_null(rejected);g_assert_error(error,G_IO_ERROR,G_IO_ERROR_INVALID_DATA);}
 }
+static void empty_text_fields(void) {
+  const gchar *data="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:empty-text\r\nDTSTART:20261125T090000Z\r\nDTEND:20261125T100000Z\r\nDESCRIPTION:\r\nLOCATION:\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+  g_autoptr(GError) error=NULL;
+  g_autoptr(CwcDavIdentity) parsed=cwc_dav_identity_parse(data,strlen(data),&error);
+  g_assert_no_error(error);g_assert_nonnull(parsed);g_assert_cmpstr(parsed->uid,==,"empty-text");
+  g_autoptr(ICalComponent) valid=cwc_component_parse(data);g_assert_cmpint(i_cal_component_count_errors(valid),==,0);
+  g_autoptr(ICalComponent) invalid=cwc_component_parse("BEGIN:VEVENT\r\nUID:bad-date\r\nDTSTART:not-a-date\r\nEND:VEVENT\r\n");
+  g_assert_nonnull(invalid);g_assert_cmpint(i_cal_component_count_errors(invalid),>,0);
+}
 static void cache_match(void) {
   g_autoptr(CwcDavDelta) d=inventory();g_autofree gchar *wire=calendar(family);g_autoptr(ICalComponent) root=i_cal_component_new_from_string(wire);GSList *objects=NULL;
   for(ICalComponent *c=i_cal_component_get_first_component(root,I_CAL_VEVENT_COMPONENT);c;c=i_cal_component_get_next_component(root,I_CAL_VEVENT_COMPONENT)) {e_cal_util_component_set_x_property(c,"X-EVOLUTION-CALDAV-ETAG","version");objects=g_slist_append(objects,c);}
@@ -66,4 +75,4 @@ static void network(void) {
     g_cancellable_cancel(s.cancel);g_thread_join(s.thread);g_object_unref(s.listener);g_object_unref(s.cancel);g_free(s.url);
   }
 }
-int main(int argc,char **argv) {g_test_init(&argc,&argv,NULL);g_test_add_func("/dav-sync-check/identities",identities);g_test_add_func("/dav-sync-check/cache",cache_match);g_test_add_func("/dav-sync-check/retention-and-storage",retention);g_test_add_func("/dav-sync-check/network",network);return g_test_run();}
+int main(int argc,char **argv) {g_test_init(&argc,&argv,NULL);g_test_add_func("/dav-sync-check/identities",identities);g_test_add_func("/dav-sync-check/empty-text-fields",empty_text_fields);g_test_add_func("/dav-sync-check/cache",cache_match);g_test_add_func("/dav-sync-check/retention-and-storage",retention);g_test_add_func("/dav-sync-check/network",network);return g_test_run();}

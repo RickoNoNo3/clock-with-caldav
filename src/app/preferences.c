@@ -38,7 +38,7 @@ GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences
   self->background=gtk_check_button_new_with_label(_("Continue running after closing calendar windows")); gtk_widget_set_name(self->background,"preferences-background");
   self->reminders=gtk_check_button_new_with_label(_("Enable calendar reminders")); gtk_widget_set_name(self->reminders,"preferences-reminders");
   self->autostart=gtk_check_button_new_with_label(_("Start in the background when I log in")); gtk_widget_set_name(self->autostart,"preferences-autostart");
-  GtkWidget *description=gtk_label_new(_("Background operation keeps pending changes, meeting invitations and reminders up to date. Turning it off also disables login startup. Changes take effect immediately."));
+  GtkWidget *description=gtk_label_new(_("Background operation keeps calendars, pending changes and reminders up to date. Turning it off also disables login startup. Changes take effect immediately."));
   gtk_label_set_line_wrap(GTK_LABEL(description),TRUE); gtk_label_set_max_width_chars(GTK_LABEL(description),55); gtk_label_set_xalign(GTK_LABEL(description),0);
   self->error=gtk_label_new(NULL); gtk_widget_set_name(self->error,"preferences-error"); gtk_label_set_line_wrap(GTK_LABEL(self->error),TRUE); gtk_label_set_line_wrap_mode(GTK_LABEL(self->error),PANGO_WRAP_WORD_CHAR); gtk_label_set_max_width_chars(GTK_LABEL(self->error),55); gtk_label_set_xalign(GTK_LABEL(self->error),0); gtk_style_context_add_class(gtk_widget_get_style_context(self->error),"error");
   gtk_box_pack_start(GTK_BOX(box),description,FALSE,FALSE,0);

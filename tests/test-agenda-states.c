@@ -21,10 +21,10 @@ void __wrap_cwc_snapshot_load_async(gint64 start,gint64 end,const gchar *zone,GC
   /* Deliver stale replies even after cancellation to exercise the generation guard. */
   g_task_set_check_cancellable(task,FALSE);g_ptr_array_add(requests,task);
 }
-extern GPtrArray *__real_cwc_calendar_query_pending_full(ECalClient *,gint64,gint64,const GPtrArray *,CwcQueryInfo *,GCancellable *,GError **);
-GPtrArray *__wrap_cwc_calendar_query_pending_full(ECalClient *client,gint64 start,gint64 end,const GPtrArray *pending,CwcQueryInfo *info,GCancellable *cancel,GError **error) {
+extern GPtrArray *__real_cwc_calendar_query_cached(ECalClient *,gint64,gint64,const GPtrArray *,GCancellable *,GError **);
+GPtrArray *__wrap_cwc_calendar_query_cached(ECalClient *client,gint64 start,gint64 end,const GPtrArray *pending,GCancellable *cancel,GError **error) {
   if(query_domain && !g_strcmp0(e_source_get_uid(e_client_get_source(E_CLIENT(client))),query_uid)) {g_set_error_literal(error,query_domain,query_code,"Fixture backend diagnostic");return NULL;}
-  return __real_cwc_calendar_query_pending_full(client,start,end,pending,info,cancel,error);
+  return __real_cwc_calendar_query_cached(client,start,end,pending,cancel,error);
 }
 static void pump(void) {while(g_main_context_iteration(NULL,FALSE));}
 static GtkWidget *named(GtkWidget *root,const gchar *name) {

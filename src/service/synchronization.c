@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "service/synchronization.h"
-#include "backends/inbox-actions.h"
 #include "service/collection-monitor.h"
 #include <glib/gi18n-lib.h>
 struct _CwcSynchronization {
@@ -28,18 +27,11 @@ static void emit_safe_error(CwcSynchronization *self, const GError *error) {
   g_signal_emit_by_name(self, "sync-error", summary);
 }
 static void run(GTask *task, gpointer source G_GNUC_UNUSED, gpointer data, GCancellable *cancel) {
-  Work *work = data; g_autoptr(GError) error = NULL, ack_error=NULL;
+  Work *work = data; g_autoptr(GError) error = NULL;
   CwcReplayResult *events=cwc_replay_batch(work->registry,NULL,cancel,&error);
-  CwcReplayResult *acks=g_cancellable_is_cancelled(cancel) ? NULL:cwc_inbox_acks_replay(work->registry,cancel,&ack_error);
   CwcReplayResult *total=g_new0(CwcReplayResult,1);
   if(events) { *total=*events; g_free(events); }
-  if(acks) { total->completed+=acks->completed; total->failed+=acks->failed; total->blocked+=acks->blocked; total->busy+=acks->busy; g_free(acks); }
   if(error) work->warning=cwc_synchronization_error_summary(error);
-  if(ack_error) {
-    g_autofree gchar *summary=cwc_synchronization_error_summary(ack_error);
-    if(work->warning) { gchar *combined=g_strconcat(work->warning,"; ",summary,NULL); g_free(work->warning); work->warning=combined; }
-    else work->warning=g_strdup(summary);
-  }
   g_task_return_pointer(task,total,g_free);
 }
 static gboolean tick(gpointer);

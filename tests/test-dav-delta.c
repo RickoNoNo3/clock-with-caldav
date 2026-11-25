@@ -13,6 +13,9 @@ static void valid(void) {
   g_assert_cmpstr(d->token,==,"urn:sync:1");g_assert_cmpuint(g_hash_table_size(d->changes),==,2);
   g_assert_cmpstr(g_hash_table_lookup(d->changes,COLLECTION "a.ics"),==,"\"a\"");
   g_assert_true(g_hash_table_contains(d->changes,COLLECTION "b.ics"));g_assert_null(g_hash_table_lookup(d->changes,COLLECTION "b.ics"));g_assert_false(d->truncated);
+  g_autofree gchar *opaque=response("","CiABCD_opaque-sync-token==");
+  g_autoptr(CwcDavDelta) other=cwc_dav_delta_parse(COLLECTION,opaque,strlen(opaque),&error);
+  g_assert_no_error(error);g_assert_nonnull(other);g_assert_cmpstr(other->token,==,"CiABCD_opaque-sync-token==");
 }
 static void truncated(void) {
   for(guint i=0;i<2;i++) {
@@ -33,7 +36,7 @@ static void invalid(void) {
     "<D:response><D:href>/cal/a.ics</D:href><D:propstat><D:prop><D:getetag>unquoted</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
     "<D:response><D:href>/cal/a.ics</D:href><D:status>HTTP/1.1 404 Not Found</D:status></D:response><D:response><D:href>/cal/a.ics</D:href><D:status>HTTP/1.1 404 Not Found</D:status></D:response>"};
   for(guint i=0;i<G_N_ELEMENTS(items);i++) {g_autofree gchar *xml=response(items[i],"urn:sync:1");reject(xml);}
-  const gchar *tokens[]={"","not-a-uri","urn:has space","<D:child/>","urn:sync:1</D:sync-token><D:sync-token>urn:sync:2"};
+  const gchar *tokens[]={"","urn:has space","<D:child/>","urn:sync:1</D:sync-token><D:sync-token>urn:sync:2"};
   for(guint i=0;i<G_N_ELEMENTS(tokens);i++) {g_autofree gchar *xml=response("",tokens[i]);reject(xml);}
   reject("<!DOCTYPE x [<!ENTITY secret SYSTEM 'file:///etc/passwd'>]><D:multistatus xmlns:D='DAV:'><D:sync-token>urn:sync:1</D:sync-token></D:multistatus>");
   reject("<wrong/>");reject("<");

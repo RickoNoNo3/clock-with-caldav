@@ -70,7 +70,7 @@ CwcResourceCache *cwc_resource_cache_open(const gchar *uid, const gchar *url, co
 }
 static gboolean valid_text(const gchar *text, const gchar *uid, gboolean deleted) {
   if (!text || !g_utf8_validate(text, -1, NULL)) return FALSE;
-  g_autoptr(ICalComponent) calendar = i_cal_component_new_from_string(text);
+  g_autoptr(ICalComponent) calendar = cwc_component_parse(text);
   if (!calendar || i_cal_component_count_errors(calendar)) return FALSE;
   ICalComponentKind kind = i_cal_component_isa(calendar);
   if (kind != I_CAL_VCALENDAR_COMPONENT && kind != I_CAL_VEVENT_COMPONENT) return FALSE;

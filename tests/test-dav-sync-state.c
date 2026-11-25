@@ -39,7 +39,10 @@ static void status_records(void) {
   g_assert_false(cwc_dav_sync_state_set_error(state,NULL,cancel,&error));g_assert_error(error,G_IO_ERROR,G_IO_ERROR_CANCELLED);g_clear_error(&error);
   g_clear_error(&copy);copy=cwc_dav_sync_state_dup_error(source,hash,COLLECTION);g_assert_error(copy,G_IO_ERROR,G_IO_ERROR_CONNECTION_REFUSED);
   g_assert_true(cwc_dav_sync_state_set_error(state,NULL,NULL,&error));g_assert_no_error(error);g_assert_null(cwc_dav_sync_state_dup_error(source,hash,COLLECTION));
+  gint64 last=cwc_dav_sync_state_last_success(source,hash,COLLECTION);g_assert_cmpint(last,>,0);
+  g_assert_cmpint(cwc_dav_sync_state_last_success(source,other,COLLECTION),==,0);
   g_assert_true(cwc_dav_sync_state_set_error(state,failure,NULL,&error));g_assert_no_error(error);
+  g_assert_cmpint(cwc_dav_sync_state_last_success(source,hash,COLLECTION),==,last);
   g_assert_true(g_file_set_contents(path,"[Status]\nversion=1\n",-1,&error));g_assert_no_error(error);g_assert_null(cwc_dav_sync_state_dup_error(source,hash,COLLECTION));
   g_assert_true(cwc_dav_sync_state_set_error(state,failure,NULL,&error));g_assert_no_error(error);
   g_clear_pointer(&state,cwc_dav_sync_state_free);g_assert_true(cwc_dav_sync_state_forget(source,NULL,&error));g_assert_no_error(error);

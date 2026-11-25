@@ -7,7 +7,6 @@
 #include "service/reminders.h"
 #include "service/authentication.h"
 #include "service/synchronization.h"
-#include "service/inbox-monitor.h"
 #include <glib/gi18n-lib.h>
 #include <locale.h>
 #include <stdio.h>
@@ -77,7 +76,6 @@ static int command_line(GApplication *app, GApplicationCommandLine *command, gpo
 static void sync_changed(CwcSynchronization *service G_GNUC_UNUSED, GtkApplication *app) {
   for (GList *it = gtk_application_get_windows(app); it; it = it->next) if (CWC_IS_WINDOW(it->data)) cwc_window_reload(CWC_WINDOW(it->data));
 }
-static void inbox_updated(CwcInboxMonitor *monitor G_GNUC_UNUSED,const gchar *uid G_GNUC_UNUSED,gboolean changed,GtkApplication *app) { if(changed) sync_changed(NULL,app); }
 static void preferences_changed(CwcPreferences *preferences,GApplication *app) {
   if(g_object_get_data(G_OBJECT(app),"stopping")) return;
   gboolean held=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(app),"background-held"));
@@ -111,9 +109,6 @@ static void registry_ready(GObject *source G_GNUC_UNUSED, GAsyncResult *result, 
     CwcSynchronization *sync = cwc_synchronization_new(registry);
     g_signal_connect(sync, "changed", G_CALLBACK(sync_changed), app);
     g_object_set_data_full(G_OBJECT(app), "synchronization", sync, g_object_unref);
-    CwcInboxMonitor *inbox=cwc_inbox_monitor_new(registry);
-    g_signal_connect(inbox,"updated",G_CALLBACK(inbox_updated),app);
-    g_object_set_data_full(G_OBJECT(app),"inbox-monitor",inbox,g_object_unref);
     preferences_changed(g_object_get_data(G_OBJECT(app),"preferences"),app);
   }
   else if(!g_error_matches(error,G_IO_ERROR,G_IO_ERROR_CANCELLED)) g_warning("Calendar service: %s", error->message);
@@ -135,8 +130,6 @@ static void app_shutdown(GApplication *app, gpointer data G_GNUC_UNUSED) {
   CwcPreferences *preferences=g_object_get_data(G_OBJECT(app),"preferences");
   g_signal_handlers_disconnect_by_data(preferences,app);
   g_cancellable_cancel(g_object_get_data(G_OBJECT(app),"startup-cancel"));
-  CwcInboxMonitor *inbox=g_object_steal_data(G_OBJECT(app),"inbox-monitor");
-  if(inbox) { cwc_inbox_monitor_stop(inbox); g_object_unref(inbox); }
   CwcSynchronization *sync = g_object_steal_data(G_OBJECT(app), "synchronization");
   if (sync) { cwc_synchronization_stop(sync); g_object_unref(sync); }
   g_object_set_data(G_OBJECT(app),"reminders",NULL);

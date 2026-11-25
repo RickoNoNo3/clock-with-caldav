@@ -5,6 +5,26 @@
 #include <glib/gi18n-lib.h>
 #include <stdio.h>
 
+static void clear_empty_text_errors(ICalComponent *component) {
+  g_autoptr(GPtrArray) remove=g_ptr_array_new_with_free_func(g_object_unref);
+  const gchar *fields[]={"DESCRIPTION","LOCATION","SUMMARY","COMMENT","CONTACT","CATEGORIES","RESOURCES","URL"};
+  for(ICalProperty *p=i_cal_component_get_first_property(component,I_CAL_XLICERROR_PROPERTY);p;p=i_cal_component_get_next_property(component,I_CAL_XLICERROR_PROPERTY)) {
+    const gchar *message=i_cal_property_get_xlicerror(p);
+    for(guint i=0;i<G_N_ELEMENTS(fields);i++) {
+      g_autofree gchar *prefix=g_strdup_printf("No value for %s property. Removing entire property:",fields[i]);
+      if(message && g_str_has_prefix(message,prefix)) {g_ptr_array_add(remove,g_object_ref(p));break;}
+    }
+    g_object_unref(p);
+  }
+  for(guint i=0;i<remove->len;i++) i_cal_component_remove_property(component,remove->pdata[i]);
+  for(ICalComponent *child=i_cal_component_get_first_component(component,I_CAL_ANY_COMPONENT);child;child=i_cal_component_get_next_component(component,I_CAL_ANY_COMPONENT)) {clear_empty_text_errors(child);g_object_unref(child);}
+}
+ICalComponent *cwc_component_parse(const gchar *text) {
+  ICalComponent *component=i_cal_component_new_from_string(text);
+  if(component) clear_empty_text_errors(component);
+  return component;
+}
+
 ICalProperty *cwc_property_clone(ICalProperty *source) {
   ICalProperty *copy = i_cal_property_clone(source);
   if (i_cal_property_isa(source) == I_CAL_CATEGORIES_PROPERTY && i_cal_property_get_categories(source)) {

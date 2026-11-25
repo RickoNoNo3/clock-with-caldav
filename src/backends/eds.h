@@ -9,6 +9,8 @@ ESource *cwc_calendar_create_dav(ESourceRegistry *, const gchar *, const gchar *
 ESource *cwc_account_create(ESourceRegistry *, const gchar *, const gchar *, const gchar *, const gchar *, GCancellable *, GError **);
 GPtrArray *cwc_account_discover(const gchar *, const gchar *, const gchar *, GCancellable *, GError **);
 ECalClient *cwc_calendar_connect(ESource *, GCancellable *, GError **);
+ECalClient *cwc_calendar_connect_cached(ESource *, GCancellable *, GError **);
+GPtrArray *cwc_calendar_query_cached(ECalClient *, gint64, gint64, const GPtrArray *, GCancellable *, GError **);
 GPtrArray *cwc_calendar_query(ECalClient *, gint64, gint64, GCancellable *, GError **);
 typedef struct { gboolean saved_copy; gchar *message; GQuark error_domain; gint error_code; } CwcQueryInfo;
 GPtrArray *cwc_calendar_query_pending_full(ECalClient *, gint64, gint64, const GPtrArray *, CwcQueryInfo *, GCancellable *, GError **);

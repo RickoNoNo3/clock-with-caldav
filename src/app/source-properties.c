@@ -82,7 +82,7 @@ static GtkWidget *check(GtkGrid *grid, guint row, const gchar *label, const gcha
 GtkWidget *cwc_source_properties_open(GtkWindow *parent, ESource *source, CwcSourceSettings *s, GCallback callback, gpointer data) {
   Properties *p = g_new0(Properties, 1); p->uid = e_source_dup_uid(source); p->cancel = g_cancellable_new();
   p->changed = callback; p->changed_data = data;
-  p->dialog = gtk_dialog_new_with_buttons(s->calendar ? _("Calendar settings") : !g_strcmp0(s->extension,E_SOURCE_EXTENSION_TASK_LIST) ? _("Task list settings") : s->extension ? _("Journal list settings") : _("Account settings"), parent,
+  p->dialog = gtk_dialog_new_with_buttons(s->calendar ? _("Calendar settings") : _("Account settings"), parent,
     GTK_DIALOG_DESTROY_WITH_PARENT | GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"), GTK_RESPONSE_ACCEPT, NULL);
   gtk_widget_set_name(p->dialog, "source-properties");
   gtk_window_set_default_size(GTK_WINDOW(p->dialog), 560, -1);
@@ -96,7 +96,7 @@ GtkWidget *cwc_source_properties_open(GtkWindow *parent, ESource *source, CwcSou
     GdkRGBA color; if (!gdk_rgba_parse(&color, s->color ?: "")) gdk_rgba_parse(&color, "#3584e4");
     gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(p->color), &color);
     p->selected = check(grid, row++, s->calendar ? _("_Show events") : _("_Show entries"), "source-selected", s->selected);
-    p->default_calendar = check(grid, row++, s->calendar ? _("Default calendar for _new events") : !g_strcmp0(s->extension,E_SOURCE_EXTENSION_TASK_LIST) ? _("Default list for _new tasks") : _("Default list for _new journal entries"), "source-default", s->default_calendar);
+    p->default_calendar = check(grid, row++, _("Default calendar for _new events"), "source-default", s->default_calendar);
   }
   if (s->remote) {
     GtkWidget *authentication = gtk_label_new(s->auth_name ?: s->auth_method);

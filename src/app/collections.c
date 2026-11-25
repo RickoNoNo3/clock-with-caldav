@@ -21,7 +21,7 @@ typedef struct {
   guint32 supports;
 } Work;
 typedef struct { CwcDavCatalog *catalog; gchar *created, *notice, *uid; } Result;
-static const guint32 types[] = {E_WEBDAV_RESOURCE_SUPPORTS_EVENTS, E_WEBDAV_RESOURCE_SUPPORTS_TASKS, E_WEBDAV_RESOURCE_SUPPORTS_MEMOS,CWC_DAV_SUPPORTS_AVAILABILITY};
+static const guint32 types[] = {E_WEBDAV_RESOURCE_SUPPORTS_EVENTS,CWC_DAV_SUPPORTS_AVAILABILITY};
 static void start(Manager *, Action);
 static void free_manager(gpointer data) {
   Manager *m = data; g_free(m->uid); g_free(m->selected); g_free(m->notice); cwc_dav_catalog_free(m->catalog); g_clear_object(&m->cancel); g_free(m);
@@ -174,7 +174,7 @@ GtkWidget *cwc_collections_open(GtkWindow *parent, ESource *source, GCallback ca
   GtkWidget *home_entry = gtk_bin_get_child(GTK_BIN(m->home)); gtk_widget_set_name(home_entry, "collection-home"); gtk_entry_set_placeholder_text(GTK_ENTRY(home_entry), "https://calendar.example.org/user/");
   m->name = attach(grid, 1, _("_Name"), "collection-name", gtk_entry_new());
   m->color = attach(grid, 2, _("_Color"), "collection-color", gtk_color_button_new()); gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(m->color), TRUE);
-  GtkWidget *components = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6); const gchar *labels[] = {_("Events"), _("Tasks"), _("Journals"), _("Availability")};
+  GtkWidget *components = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6); const gchar *labels[] = {_("Events"), _("Availability")};
   for (guint i = 0; i < G_N_ELEMENTS(types); i++) { m->components[i] = gtk_check_button_new_with_label(labels[i]);g_autofree gchar *id=g_strdup_printf("collection-component-%u",i);gtk_widget_set_name(m->components[i],id); gtk_box_pack_start(GTK_BOX(components), m->components[i], FALSE, FALSE, 0); }
   attach(grid, 3, _("Components"), "collection-components", components);
   m->description = gtk_text_view_new(); gtk_widget_set_name(m->description, "collection-description"); gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(m->description), GTK_WRAP_WORD_CHAR);

@@ -56,6 +56,8 @@ ICalTimezone *cwc_display_timezone(const gchar *);
 ICalTimezone *cwc_timezone_copy(ICalTimezone *);
 ICalProperty *cwc_property_clone(ICalProperty *);
 ICalComponent *cwc_component_clone(ICalComponent *);
+/* Empty optional text fields are valid server data on common CalDAV servers. */
+ICalComponent *cwc_component_parse(const gchar *);
 
 /* RFC 5545 text output preserving individual CATEGORIES values. */
 gchar *cwc_component_serialize(ICalComponent *);

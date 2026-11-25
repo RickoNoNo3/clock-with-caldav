@@ -29,7 +29,7 @@ static gboolean drive(gpointer data G_GNUC_UNUSED) {
     if(!g_object_get_data(G_OBJECT(app),"registry")) return G_SOURCE_CONTINUE;
     GtkWidget *window=NULL;
     for(GList *it=gtk_application_get_windows(app);it;it=it->next) if(CWC_IS_WINDOW(it->data)) window=it->data;
-    g_assert_nonnull(window); g_assert_nonnull(g_object_get_data(G_OBJECT(app),"synchronization")); g_assert_nonnull(g_object_get_data(G_OBJECT(app),"inbox-monitor"));
+    g_assert_nonnull(window); g_assert_nonnull(g_object_get_data(G_OBJECT(app),"synchronization")); g_assert_null(g_object_get_data(G_OBJECT(app),"inbox-monitor"));
     g_signal_emit_by_name(named(window,"calendar-preferences-open"),"activate");
     GtkWidget *dialog=preferences_window(app);
     g_action_group_activate_action(G_ACTION_GROUP(app),"preferences",NULL); g_assert_true(preferences_window(app)==dialog);
@@ -40,7 +40,7 @@ static gboolean drive(gpointer data G_GNUC_UNUSED) {
     gtk_widget_destroy(window); g_assert_null(gtk_application_get_windows(app)); phase=1;
   } else if(phase==1) {
     g_assert_null(gtk_application_get_windows(app)); g_assert_true(cwc_preferences_background(p));
-    g_assert_nonnull(g_object_get_data(G_OBJECT(app),"synchronization")); g_assert_nonnull(g_object_get_data(G_OBJECT(app),"inbox-monitor"));
+    g_assert_nonnull(g_object_get_data(G_OBJECT(app),"synchronization")); g_assert_null(g_object_get_data(G_OBJECT(app),"inbox-monitor"));
     GtkWidget *window=cwc_window_new(app); gtk_widget_show_all(window);
     g_action_group_activate_action(G_ACTION_GROUP(app),"preferences",NULL);
     GtkWidget *dialog=preferences_window(app);

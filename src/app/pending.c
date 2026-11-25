@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
-#include "app/meeting.h"
 #include "app/pending.h"
-#include "app/record-review.h"
 #include "app/availability-review.h"
 #include "backends/availability-pending.h"
 #include "app/managed-pending.h"
@@ -57,8 +55,8 @@ static void loaded(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_U
     gtk_container_foreach(GTK_CONTAINER(window->list), clear, NULL);
     g_clear_pointer(&window->operations, g_ptr_array_unref); window->operations = items;
     for (guint i = 0; i < items->len; i++) {
-      CwcPending *pending = items->pdata[i]; CwcCalendar *cal = cwc_snapshot_calendar(window->snapshot, pending->calendar_uid);
-      const gchar *kind = pending->availability ? _("Availability"):pending->record_kind ? (pending->remove ? _("Delete"):pending->create ? _("Create"):_("Edit entry")):pending->meeting_action ? cwc_meeting_action_name(pending->meeting_action) : pending->move_calendar ? _("Move series") : pending->copy ? _("Copy series") : pending->resource ? _("Import series") : pending->remove ? _("Delete") : pending->create ? _("Create") : _("Edit event");
+      CwcPending *pending = items->pdata[i]; if(pending->record_kind || pending->meeting_action) continue; CwcCalendar *cal = cwc_snapshot_calendar(window->snapshot, pending->calendar_uid);
+      const gchar *kind = pending->availability ? _("Availability") : pending->move_calendar ? _("Move series") : pending->copy ? _("Copy series") : pending->resource ? _("Import series") : pending->remove ? _("Delete") : pending->create ? _("Create") : _("Edit event");
       g_autofree gchar *summary=pending->availability ? cwc_availability_pending_summary(pending):g_strdup(i_cal_component_get_summary(pending->draft) ?: _("Untitled event"));
       g_autofree gchar *text = g_strdup_printf("%s · %s\n%s · %s\n%s", kind, summary,
         cal ? cal->name : pending->availability ? pending->availability->collection:pending->record_kind ? (pending->record_kind==I_CAL_VTODO_COMPONENT ? _("Task list"):_("Journal list")) : _("Calendar unavailable"), pending->blocked ? _("Needs review") : _("Waiting to retry"), pending->last_error ?: "");
@@ -96,7 +94,7 @@ static void response(GtkDialog *dialog, gint id, PendingWindow *window) {
   if (window->busy) return;
   CwcPending *pending = selection(window);
   if (id == 1001) refresh(window, NULL);
-  else if (id == 1002 && pending) {if(pending->availability) cwc_availability_review_open(GTK_WINDOW(dialog),pending->id,pending->generation);else if(pending->record_kind) cwc_record_review_open(GTK_WINDOW(dialog),pending->id,pending->generation);else cwc_editor_recover(GTK_WINDOW(dialog), window->snapshot, pending, G_CALLBACK(retry_saved), window);}
+  else if (id == 1002 && pending) {if(pending->availability) cwc_availability_review_open(GTK_WINDOW(dialog),pending->id,pending->generation);else cwc_editor_recover(GTK_WINDOW(dialog), window->snapshot, pending, G_CALLBACK(retry_saved), window);}
   else if (id == 1003 && pending) {
     GtkWidget *confirm = gtk_message_dialog_new(GTK_WINDOW(dialog), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
       GTK_MESSAGE_QUESTION, GTK_BUTTONS_OK_CANCEL, "%s", _("Discard this local pending operation? Calendar data on the server is preserved."));

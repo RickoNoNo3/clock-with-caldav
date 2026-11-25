@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "calendar/people.h"
 #include "app/managed-attachments.h"
 #include "app/editor.h"
 #include "app/availability-review.h"
@@ -9,10 +10,7 @@
 #include "app/alarm-editor.h"
 #include "app/repeat-editor.h"
 #include "app/details-editor.h"
-#include "app/people-editor.h"
 #include "app/attachment-editor.h"
-#include "app/meeting.h"
-#include "app/free-busy.h"
 #include "calendar/placement.h"
 #include "backends/edit.h"
 #include "backends/replay.h"
@@ -38,9 +36,8 @@ static void fit_dialog(GtkWidget *dialog,GtkWindow *parent,gint width,gint heigh
 
 typedef struct {
   GtkWidget *dialog, *notebook, *title, *start, *end, *zone, *end_zone_entry, *all_day, *export_button;
-  GtkWidget *location, *description, *url, *repeat, *repeat_button, *calendars, *scope, *error, *alarms, *details, *people, *attachments;
-  GtkWidget *copy_button,*move_button,*managed_button,*meeting_button,*meeting_hint;
-  gchar *meeting_identity, *schedule_tag; CwcMeetingAction meeting_action;
+  GtkWidget *location, *description, *url, *repeat, *repeat_button, *calendars, *scope, *error, *alarms, *details, *attachments;
+  GtkWidget *copy_button,*move_button,*managed_button;
   CwcSnapshot *transfer_calendars;
   GtkTextBuffer *raw;
   ICalComponent *draft, *base, *occurrence;
@@ -60,7 +57,6 @@ static void export_saved(GtkButton *, Editor *);
 static const ECalObjModType scopes[] = {E_CAL_OBJ_MOD_THIS, E_CAL_OBJ_MOD_ALL, E_CAL_OBJ_MOD_THIS_AND_FUTURE};
 static void editor_free(gpointer data) {
   Editor *e = data;
-  g_free(e->meeting_identity); g_free(e->schedule_tag);
   cwc_snapshot_free(e->transfer_calendars);
   g_clear_object(&e->draft); g_clear_object(&e->base); g_clear_object(&e->occurrence);
   g_clear_object(&e->end_zone); g_clear_object(&e->repeat_zone); g_free(e->repeat_zone_id);
@@ -123,7 +119,6 @@ static void fill(Editor *e) {
   date_type_changed(GTK_TOGGLE_BUTTON(e->all_day),e);
   cwc_alarm_editor_set_component(CWC_ALARM_EDITOR(e->alarms), e->draft); gtk_widget_set_sensitive(e->alarms, e->writable);
   cwc_details_editor_set_component(CWC_DETAILS_EDITOR(e->details), e->draft); gtk_widget_set_sensitive(e->details, e->writable);
-  cwc_people_editor_set_component(CWC_PEOPLE_EDITOR(e->people),e->draft); gtk_widget_set_sensitive(e->people,e->writable);
   cwc_attachment_editor_set_component(CWC_ATTACHMENT_EDITOR(e->attachments),e->draft); cwc_attachment_editor_set_writable(CWC_ATTACHMENT_EDITOR(e->attachments),e->writable); cwc_attachment_editor_set_source(CWC_ATTACHMENT_EDITOR(e->attachments),gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars)));
   g_autofree gchar *raw = cwc_component_serialize(e->draft);
   gtk_text_buffer_set_text(e->raw, raw, -1);
@@ -162,7 +157,6 @@ static ICalComponent *form_draft(Editor *e, GError **error) {
   }
   cwc_alarm_editor_apply(CWC_ALARM_EDITOR(e->alarms), comp);
   if (!cwc_details_editor_apply(CWC_DETAILS_EDITOR(e->details), comp, error)) return NULL;
-  if (!cwc_people_editor_apply(CWC_PEOPLE_EDITOR(e->people),comp,error)) return NULL;
   if(!cwc_attachment_editor_apply(CWC_ATTACHMENT_EDITOR(e->attachments),comp,error)) return NULL;
   if (!cwc_component_validate_with_zones(comp,e->repeat_zone,e->end_zone,error)) return NULL;
   return g_steal_pointer(&comp);
@@ -184,49 +178,7 @@ static ICalComponent *raw_draft(Editor *e, GError **error) {
   return g_steal_pointer(&comp);
 }
 static ICalComponent *current_draft(Editor *e, GError **error) { return e->page ? raw_draft(e, error) : form_draft(e, error); }
-static void meeting_clear(Editor *);
-static ICalTimezone *selection_zone(Editor *e,ICalComponent *current,ICalPropertyKind kind,GError **error) {
-  g_autoptr(ICalProperty) p=i_cal_component_get_first_property(current,kind),original=i_cal_component_get_first_property(e->occurrence,kind);
-  if(!p && kind==I_CAL_DTEND_PROPERTY) return selection_zone(e,current,I_CAL_DTSTART_PROPERTY,error);
-  g_autoptr(ICalParameter) tz=p ? i_cal_property_get_first_parameter(p,I_CAL_TZID_PARAMETER):NULL,old=original ? i_cal_property_get_first_parameter(original,I_CAL_TZID_PARAMETER):NULL;
-  if(!tz) return NULL;
-  const gchar *id=i_cal_parameter_get_tzid(tz);ICalTimezone *known=kind==I_CAL_DTSTART_PROPERTY ? e->repeat_zone:e->end_zone;
-  if(known && old && !g_strcmp0(id,i_cal_parameter_get_tzid(old))) return known;
-  known=i_cal_timezone_get_builtin_timezone(id);if(!known) g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_DATA,_("The event time zone is unavailable. Reload the event before choosing a time."));return known;
-}
-static gboolean availability_selected(GtkWidget *dialog,ICalComponent *opened,gint64 start,gint64 end,GtkWidget *parent,GError **error) {
-  Editor *e=g_object_get_data(G_OBJECT(parent),"editor");if(!e || e->destroyed || e->busy || !e->writable || GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog),"editing-scope"))!=e->scope_index+1 || g_strcmp0(g_object_get_data(G_OBJECT(dialog),"editing-calendar"),gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars)))) return FALSE;
-  g_autoptr(ICalComponent) current=current_draft(e,error);if(!current || !cwc_component_content_equal(current,opened) || i_cal_component_get_sequence(current)!=i_cal_component_get_sequence(opened)) return FALSE;
-  g_autoptr(GDateTime) from=g_date_time_new_from_unix_utc(start),to=g_date_time_new_from_unix_utc(end);g_autoptr(ICalTime) dt=i_cal_component_get_dtstart(current);g_autoptr(ICalComponent) proposal=NULL;
-  if(i_cal_time_is_date(dt)) {
-    if(g_date_time_get_hour(from) || g_date_time_get_minute(from) || g_date_time_get_second(from) || g_date_time_get_hour(to) || g_date_time_get_minute(to) || g_date_time_get_second(to)) {g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT,_("For an all-day event, choose whole UTC days"));return FALSE;}
-    proposal=cwc_component_clone(current);g_autofree gchar *a=g_date_time_format(from,"%Y-%m-%d"),*b=g_date_time_format(to,"%Y-%m-%d");if(!cwc_component_set_times(proposal,a,b,"UTC",TRUE,error)) return FALSE;
-  } else {
-    CwcEvent event={.component=current,.start=start,.end=end};event.start_zone=selection_zone(e,current,I_CAL_DTSTART_PROPERTY,error);if(error && *error) return FALSE;event.end_zone=selection_zone(e,current,I_CAL_DTEND_PROPERTY,error);if(error && *error) return FALSE;proposal=cwc_event_place(&event,from,CWC_PLACE_MOVE,error);if(!proposal) return FALSE;
-  }
-  g_set_object(&e->draft,proposal);meeting_clear(e);fill(e);gtk_label_set_text(GTK_LABEL(e->error),_("Time applied to the draft. Save the event to keep this change."));return TRUE;
-}
-static void check_availability(GtkButton *button G_GNUC_UNUSED,Editor *e) {
-  if(e->busy || e->destroyed) return;
-  g_autoptr(GError) error=NULL; g_autoptr(ICalComponent) current=current_draft(e,&error);
-  const gchar *calendar=gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars));
-  if(!current || !calendar) { gtk_label_set_text(GTK_LABEL(e->error),error ? error->message : _("Calendar is unavailable")); return; }
-  GtkWidget *dialog=cwc_free_busy_open_select(GTK_WINDOW(e->dialog),calendar,current,e->writable ? availability_selected:NULL);g_object_set_data(G_OBJECT(dialog),"editing-scope",GINT_TO_POINTER(e->scope_index+1));g_object_set_data_full(G_OBJECT(dialog),"editing-calendar",g_strdup(calendar),g_free);
-}
-static void meeting_clear(Editor *e) { g_clear_pointer(&e->meeting_identity,g_free); e->meeting_action=CWC_MEETING_NONE; gtk_label_set_text(GTK_LABEL(e->meeting_hint),""); }
-static gboolean meeting_prepared(GtkWidget *dialog,ICalComponent *proposal,const gchar *identity,CwcMeetingAction action,GtkWidget *parent) {
-  Editor *e=g_object_get_data(G_OBJECT(parent),"editor"); if(!e || e->destroyed || e->busy || !e->writable || GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog),"editing-scope"))!=e->scope_index+1) return FALSE;
-  g_autoptr(GError) error=NULL; g_autoptr(ICalComponent) current=current_draft(e,&error); if(!current || !cwc_component_content_equal(current,cwc_meeting_opened(dialog)) || i_cal_component_get_sequence(current)!=i_cal_component_get_sequence(cwc_meeting_opened(dialog))) return FALSE;
-  g_free(e->schedule_tag); e->schedule_tag=g_strdup(cwc_meeting_schedule_tag(dialog));
-  g_set_object(&e->draft,proposal); g_free(e->meeting_identity); e->meeting_identity=g_strdup(identity); e->meeting_action=action; fill(e);
-  g_autofree gchar *hint=g_strdup_printf(_("Prepared: %s — %s. Save to request server delivery."),cwc_meeting_action_name(action),identity); gtk_label_set_text(GTK_LABEL(e->meeting_hint),hint); return TRUE;
-}
-static void meeting_actions(GtkButton *button G_GNUC_UNUSED,Editor *e) {
-  if(e->busy || !e->writable) return;
-  g_autoptr(GError) error=NULL; g_autoptr(ICalComponent) current=current_draft(e,&error); const gchar *calendar=gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars));
-  if(!current || !calendar) { gtk_label_set_text(GTK_LABEL(e->error),error ? error->message : _("Calendar is unavailable")); return; }
-  GtkWidget *dialog=cwc_meeting_open(GTK_WINDOW(e->dialog),calendar,current,e->create ? NULL:e->base,e->revision,e->meeting_identity,e->meeting_action,scopes[e->scope_index],meeting_prepared); g_object_set_data(G_OBJECT(dialog),"editing-scope",GINT_TO_POINTER(e->scope_index+1));
-}
+
 static gboolean repeat_applied(CwcRepeatEditor *dialog, ICalComponent *proposal, GtkWidget *parent) {
   Editor *e = g_object_get_data(G_OBJECT(parent), "editor"); if (!e || e->destroyed || e->busy || !e->writable || e->scope_index == 0) return FALSE;
   g_autoptr(GError) error = NULL; g_autoptr(ICalComponent) current = current_draft(e, &error);
@@ -252,7 +204,7 @@ static void page_changed(GtkNotebook *notebook, GtkWidget *page G_GNUC_UNUSED, g
   gtk_label_set_text(GTK_LABEL(e->error), "");
 }
 static void busy(Editor *e, gboolean state) {
-  e->busy = state; gtk_widget_set_sensitive(e->notebook, !state); gtk_widget_set_sensitive(e->meeting_button,!state && e->writable);
+  e->busy = state; gtk_widget_set_sensitive(e->notebook, !state);
   gtk_widget_set_sensitive(e->export_button, !state && !e->create);
   gtk_widget_set_sensitive(e->copy_button,!state && !e->create && !e->pending_id);
   gtk_widget_set_sensitive(e->move_button,!state && !e->create && !e->pending_id && e->writable);
@@ -291,7 +243,7 @@ static void mutate(GTask *task, gpointer source G_GNUC_UNUSED, gpointer data, GC
     if (m->load) {
       if (cwc_calendar_refresh_for_edit(client, cancel, &error)) m->latest = cwc_calendar_edit_version(client, m->comp, m->scope, cancel, &error);
       if (m->latest && m->latest->component) loaded = cwc_component_clone(m->latest->component);
-    } else if(m->pending && m->pending->meeting_action) cwc_pending_apply(client,m->pending,cancel,&error);
+    }
     else if (m->remove) cwc_calendar_remove_revision(client, m->comp, m->scope, m->revision, cancel, &error);
     else if (m->scope == E_CAL_OBJ_MOD_THIS_AND_FUTURE && !m->create) cwc_future_apply(client, m->pending, NULL, cancel, &error);
     else {
@@ -349,8 +301,6 @@ static void saved(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UN
     g_autoptr(ICalComponent) proposal=m->merge_loaded ? cwc_component_merge_changes(e->base,m->proposal,loaded):cwc_component_clone(loaded);
     g_set_object(&e->base,loaded); g_set_object(&e->draft,proposal);
     g_free(e->revision); e->revision = g_strdup(m->latest->revision);
-    g_free(e->schedule_tag); e->schedule_tag = g_strdup(m->latest->schedule_tag);
-    if(!m->merge_loaded) meeting_clear(e);
     e->scope_index = m->scope_index;
     gtk_widget_set_sensitive(e->repeat, e->scope_index != 0);
     fill(e); gtk_label_set_text(GTK_LABEL(e->error), ""); return;
@@ -369,7 +319,6 @@ static void submit(Editor *e, Mutation *m) {
     if (!copy_split) m->pending->split_plan = g_strdup(e->split_plan);
     m->pending->calendar_uid = g_strdup(m->calendar); m->pending->revision = g_strdup(m->revision);
     m->pending->base = m->create ? NULL : cwc_component_clone(e->base); m->pending->draft = cwc_component_clone(m->comp);
-    if(!m->remove) { m->pending->meeting_identity=g_strdup(e->meeting_identity); m->pending->meeting_action=e->meeting_action; if(e->meeting_action && !m->create) m->pending->schedule_tag=g_strdup(e->schedule_tag); }
     m->pending->create = m->create; m->pending->remove = m->remove; m->pending->scope = m->scope;
   }
   busy(e, TRUE);
@@ -381,7 +330,6 @@ static void conflict_destroyed(GtkWidget *widget G_GNUC_UNUSED, Editor *e) {
   e->conflict = NULL; g_clear_object(&e->pending); g_clear_pointer(&e->latest, cwc_edit_version_free);
 }
 static void set_version(Editor *e, ICalComponent *comp, const gchar *revision, gboolean create) {
-  meeting_clear(e); g_clear_pointer(&e->schedule_tag, g_free);
   g_clear_object(&e->base); e->base = cwc_component_clone(comp);
   g_clear_object(&e->draft); e->draft = cwc_component_clone(comp);
   g_clear_object(&e->occurrence); e->occurrence = cwc_component_clone(comp);
@@ -634,8 +582,6 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   GtkWidget *reminders = gtk_frame_new(_("Reminders")); gtk_container_add(GTK_CONTAINER(reminders), e->alarms); gtk_grid_attach(GTK_GRID(grid), reminders, 0, 11, 2, 1);
   e->details = cwc_details_editor_new();
   GtkWidget *details = gtk_expander_new(_("Details")); gtk_widget_set_name(details, "event-details"); gtk_container_add(GTK_CONTAINER(details), e->details); gtk_grid_attach(GTK_GRID(grid), details, 0, 12, 2, 1);
-  e->people=cwc_people_editor_new(); gtk_widget_set_name(e->people,"event-people");
-  GtkWidget *people=gtk_expander_new(_("Participants")); gtk_widget_set_name(people,"event-participants"); GtkWidget *people_box=gtk_box_new(GTK_ORIENTATION_VERTICAL,6),*availability=gtk_button_new_with_label(_("Check availability")); gtk_widget_set_name(availability,"event-check-availability"); g_signal_connect(availability,"clicked",G_CALLBACK(check_availability),e); gtk_box_pack_start(GTK_BOX(people_box),e->people,FALSE,FALSE,0); gtk_box_pack_start(GTK_BOX(people_box),availability,FALSE,FALSE,0); e->meeting_button=gtk_button_new_with_label(_("Meeting actions…")); gtk_widget_set_name(e->meeting_button,"event-meeting-actions"); g_signal_connect(e->meeting_button,"clicked",G_CALLBACK(meeting_actions),e); gtk_box_pack_start(GTK_BOX(people_box),e->meeting_button,FALSE,FALSE,0); e->meeting_hint=gtk_label_new(NULL); gtk_widget_set_name(e->meeting_hint,"event-meeting-hint"); gtk_label_set_line_wrap(GTK_LABEL(e->meeting_hint),TRUE); gtk_label_set_line_wrap_mode(GTK_LABEL(e->meeting_hint),PANGO_WRAP_WORD_CHAR); gtk_label_set_max_width_chars(GTK_LABEL(e->meeting_hint),65); gtk_box_pack_start(GTK_BOX(people_box),e->meeting_hint,FALSE,FALSE,0); gtk_container_add(GTK_CONTAINER(people),people_box); gtk_grid_attach(GTK_GRID(grid),people,0,13,2,1);
   e->attachments=cwc_attachment_editor_new(); GtkWidget *attachments=gtk_expander_new(_("Attachments")); gtk_widget_set_name(attachments,"event-attachments"); gtk_container_add(GTK_CONTAINER(attachments),e->attachments); gtk_grid_attach(GTK_GRID(grid),attachments,0,14,2,1);
   GtkWidget *form_scroll = gtk_scrolled_window_new(NULL, NULL); gtk_container_add(GTK_CONTAINER(form_scroll), grid);
   gtk_notebook_append_page(GTK_NOTEBOOK(e->notebook), form_scroll, gtk_label_new(_("Event")));
@@ -675,9 +621,6 @@ GtkWidget *cwc_editor_recover(GtkWindow *parent, CwcSnapshot *snapshot, const Cw
   e->scope_index = pending->scope == E_CAL_OBJ_MOD_THIS ? 0 : pending->scope == E_CAL_OBJ_MOD_ALL ? 1 : 2;
   scope_set(e, e->scope_index); set_version(e, pending->base ?: pending->draft, pending->revision, pending->create);
   g_clear_object(&e->draft); e->draft = cwc_component_clone(pending->draft); fill(e);
-  e->schedule_tag=g_strdup(pending->schedule_tag);
-  e->meeting_identity=g_strdup(pending->meeting_identity); e->meeting_action=pending->meeting_action;
-  if(e->meeting_action) { g_autofree gchar *hint=g_strdup_printf(_("Prepared: %s — %s. Save to request server delivery."),cwc_meeting_action_name(e->meeting_action),e->meeting_identity); gtk_label_set_text(GTK_LABEL(e->meeting_hint),hint); }
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(e->calendars), pending->calendar_uid);
   gtk_label_set_text(GTK_LABEL(e->error), e->split_plan && *e->split_plan ? _("A series change is pending. Save to resume it before changing the editing scope or deleting the series.") :
     pending->remove ? _("Pending deletion. Review the event and choose Delete to retry, or Save to retain an edited event.") : _("Recovered draft. Save to retry synchronization."));

@@ -118,7 +118,9 @@ static void load(GTask *task, gpointer source G_GNUC_UNUSED, gpointer data, GCan
       g_autoptr(GError) sync=context ? cwc_dav_sync_state_dup_error(context->source,context->binding,context->collection):NULL;
       if(sync) {snapshot->state|=failure_state(sync);g_string_append_printf(snapshot->errors,"%s: %s\n",cal->name,sync->message);}
     }
-    g_autoptr(ECalClient) client = cwc_calendar_connect(src, cancel, &error);
+    /* The hidden default still supplies the editor's writable destination. */
+    if (!cal->selected && !cal->default_calendar) continue;
+    g_autoptr(ECalClient) client = cwc_calendar_connect_cached(src, cancel, &error);
     g_log(GETTEXT_PACKAGE, G_LOG_LEVEL_DEBUG, "Snapshot %p: calendar connection %s", r, client ? "ready" : "failed");
     if (client) {
       cal->writable = !e_client_is_readonly(E_CLIENT(client));
@@ -127,12 +129,8 @@ static void load(GTask *task, gpointer source G_GNUC_UNUSED, gpointer data, GCan
       for (guint i = 0; pending && i < pending->len; i++) if (!g_strcmp0(((CwcPending *)pending->pdata[i])->calendar_uid, cal->uid)) snapshot->pending_count++;
       ICalTimezone *zone = cwc_display_timezone(r->zone);
       if (zone) e_cal_client_set_default_timezone(client, zone);
-      CwcQueryInfo info = {0};
-      GPtrArray *events = cwc_calendar_query_pending_full(client, r->start, r->end, pending, &info, cancel, &error);
+      GPtrArray *events = cwc_calendar_query_cached(client, r->start, r->end, pending, cancel, &error);
       cal->writable = !e_client_is_readonly(E_CLIENT(client));
-      if (info.saved_copy || info.message) g_string_append_printf(snapshot->errors, "%s: %s%s%s\n", cal->name, info.saved_copy ? _("Using saved calendar data") : "", info.saved_copy && info.message ? " · " : "", info.message ?: "");
-      if(info.error_domain) { GError detail={info.error_domain,info.error_code,info.message}; snapshot->state|=failure_state(&detail); }
-      g_free(info.message);
       g_log(GETTEXT_PACKAGE, G_LOG_LEVEL_DEBUG, "Snapshot %p: query %s", r, events ? "ready" : "failed");
       if (events) {
         while (events->len) g_ptr_array_add(snapshot->events, g_ptr_array_steal_index(events, events->len - 1));

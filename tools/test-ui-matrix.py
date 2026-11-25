@@ -13,9 +13,6 @@ THEMES = (("light", "Adwaita"), ("dark", "Adwaita:dark"), ("high-contrast", "Hig
 VARIANTS = (("en-ltr", False, False), ("zh-rtl-large", True, True))
 TARGETS = (
     ("reminders", "test-editor", ("-p", "/editor/reminder-form-raw-and-preservation"), False),
-    ("meeting", "test-meeting-ui", (), True),
-    ("free-busy", "test-free-busy-ui", (), True),
-    ("participants", "test-people-ui", (), False),
     ("import", "test-import-ui", (), False),
     ("export", "test-export", (), False),
     ("search", "test-search", (), False),

@@ -119,7 +119,7 @@ static gboolean resource(EWebDAVSession *session, xmlNode *node,
   xmlNode *overall=e_xml_find_child(response,E_WEBDAV_NS_DAV,"status"); if(overall && !resource_status(overall,href,&remote->error)) return FALSE;
   g_autofree gchar *text=resource_property(response,E_WEBDAV_NS_CALDAV,"calendar-data",href,&remote->error); if(!text) return FALSE;
   g_autofree gchar *etag=resource_property(response,E_WEBDAV_NS_DAV,"getetag",href,&remote->error); if(!etag) return FALSE;
-  g_autoptr(ICalComponent) calendar = i_cal_component_new_from_string(text);
+  g_autoptr(ICalComponent) calendar = cwc_component_parse(text);
   if (!calendar || i_cal_component_count_errors(calendar)) {
     g_set_error_literal(&remote->error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, _("The server returned invalid calendar data")); return FALSE;
   }
@@ -280,7 +280,7 @@ static GPtrArray *check(ECalClient *client, ICalComponent *comp, const gchar *ex
 }
 static Remote *saved_remote(ECalClient *client, const gchar *uid, CwcSavedResource *saved, GError **error) {
   g_autoptr(Remote) remote = g_new0(Remote, 1); remote->objects = g_ptr_array_new_with_free_func(g_object_unref);
-  remote->calendar = i_cal_component_new_from_string(saved->text); remote->uid = uid; remote->client = client;
+  remote->calendar = cwc_component_parse(saved->text); remote->uid = uid; remote->client = client;
   cwc_people_restore_resource(remote->calendar,saved->text);
   if (!register_zones(client, remote->calendar, error)) return NULL;
   remote->etag = g_strdup(saved->etag); remote->text = g_strdup(saved->text);
