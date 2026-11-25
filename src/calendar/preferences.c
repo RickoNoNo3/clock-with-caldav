@@ -5,9 +5,10 @@
 #include <glib/gstdio.h>
 #include <errno.h>
 #include <string.h>
+#include <locale.h>
 struct _CwcPreferences {
   GObject parent;
-  gchar *path, *autostart_path, *executable;
+  gchar *path, *autostart_path, *executable, *language;
   gboolean background, reminders;
   GError *load_error;
 };
@@ -15,7 +16,7 @@ G_DEFINE_TYPE(CwcPreferences, cwc_preferences, G_TYPE_OBJECT)
 static void finalize(GObject *object) {
   CwcPreferences *self=CWC_PREFERENCES(object);
   g_clear_error(&self->load_error);
-  g_free(self->path); g_free(self->autostart_path); g_free(self->executable);
+  g_free(self->language);g_free(self->path); g_free(self->autostart_path); g_free(self->executable);
   G_OBJECT_CLASS(cwc_preferences_parent_class)->finalize(object);
 }
 static void cwc_preferences_class_init(CwcPreferencesClass *klass) {
@@ -61,6 +62,7 @@ CwcPreferences *cwc_preferences_new(const gchar *executable) {
     if(g_key_file_has_key(file,"Background","KeepRunning",NULL)) self->background=g_key_file_get_boolean(file,"Background","KeepRunning",NULL);
     if(g_key_file_has_key(file,"Background","Reminders",NULL)) self->reminders=g_key_file_get_boolean(file,"Background","Reminders",NULL);
   }
+  self->language=g_key_file_get_string(file,"General","Language",NULL);
   return self;
 }
 const GError *cwc_preferences_load_error(CwcPreferences *self) { return self->load_error; }
@@ -138,4 +140,31 @@ gboolean cwc_preferences_set_autostart(CwcPreferences *self,gboolean value,GErro
   g_key_file_set_string(file,"Desktop Entry","TryExec",self->executable);
   if(!write_file(file,self->autostart_path,error)) return FALSE;
   g_signal_emit_by_name(self,"changed"); return TRUE;
+}
+
+const gchar *cwc_preferences_language(CwcPreferences *self) {return self->language ?: "";}
+gboolean cwc_preferences_set_language(CwcPreferences *self,const gchar *language,GError **error) {
+  g_return_val_if_fail(language!=NULL,FALSE);
+  if(*language && strcmp(language,"en") && strcmp(language,"zh_CN")) {
+    g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT,_("Choose a supported language"));return FALSE;
+  }
+  g_autoptr(GKeyFile) file=g_key_file_new();if(!load(file,self->path,error)) return FALSE;
+  g_key_file_set_integer(file,"General","Version",1);g_key_file_set_string(file,"General","Language",language);
+  if(!write_file(file,self->path,error)) return FALSE;
+  g_free(self->language);self->language=g_strdup(language);g_signal_emit_by_name(self,"changed");return TRUE;
+}
+void cwc_preferences_apply_language(void) {
+  g_autofree gchar *path=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  if(!g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL)) return;
+  g_autofree gchar *language=g_key_file_get_string(file,"General","Language",NULL);
+  if(g_strcmp0(language,"en") && g_strcmp0(language,"zh_CN")) return;
+  g_setenv("LANGUAGE",language,TRUE);
+  /* GNU gettext suppresses catalogs in the C locale, including C.UTF-8.
+   * An available UTF-8 locale activates LANGUAGE without requiring zh_CN. */
+  const gchar *messages=setlocale(LC_MESSAGES,NULL);
+  if(!messages || g_str_has_prefix(messages,"C.") || !strcmp(messages,"C") || !strcmp(messages,"POSIX")) {
+    const gchar *locales[]={"zh_CN.UTF-8","en_US.UTF-8","en_GB.UTF-8","de_DE.UTF-8","fr_FR.UTF-8"};
+    for(guint i=0;i<G_N_ELEMENTS(locales);i++) if(setlocale(LC_MESSAGES,locales[i])) break;
+  }
 }

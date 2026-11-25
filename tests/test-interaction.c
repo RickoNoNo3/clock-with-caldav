@@ -1016,6 +1016,10 @@ static void timeline_short(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
     gboolean saved=cwc_calendar_save(f->client,event,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error);g_assert_no_error(error);g_assert_true(saved);g_ptr_array_add(seeded,event);
   }
   f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-04");wait_load(f);
+  guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
+  g_assert_true(initial_timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,initial_loads);
+  gtk_dialog_response(GTK_DIALOG(initial_editor),GTK_RESPONSE_CANCEL);g_object_unref(initial_timeline);
   for(guint view=0;view<3;view++) {
     if(view) switch_view(f,view,view==1 ? 3:7);
     g_autoptr(GtkWidget) layout_owner=stable_timeline(f);GtkWidget *timeline=layout_owner;timeline_rectangles(timeline);timeline_headers(f,timeline);
@@ -1101,6 +1105,10 @@ static void all_day_overflow(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   }
   g_autofree gchar *last_uid=NULL;
   f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-04");wait_load(f);pump(500);
+  guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
+  g_assert_true(initial_timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,initial_loads);
+  gtk_dialog_response(GTK_DIALOG(initial_editor),GTK_RESPONSE_CANCEL);g_object_unref(initial_timeline);
   for(guint view=0;view<3;view++) {
     if(view) switch_view(f,view,view==1 ? 3:7);
     GtkWidget *column=march_target(f->window,4),*timeline=named(f->window,"calendar-timeline");g_assert_nonnull(column);g_assert_nonnull(timeline);
@@ -1141,6 +1149,10 @@ static void timeline_dense(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   }
   g_autofree gchar *last_uid=NULL;
   f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-04");wait_load(f);pump(300);
+  guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
+  g_assert_true(initial_timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,initial_loads);
+  gtk_dialog_response(GTK_DIALOG(initial_editor),GTK_RESPONSE_CANCEL);g_object_unref(initial_timeline);
   for(guint view=0;view<3;view++) {
     if(view) switch_view(f,view,view==1 ? 3:7);
     g_autoptr(GtkWidget) layout_owner=stable_timeline(f);GtkWidget *timeline=layout_owner;timeline_rectangles(timeline);timeline_headers(f,timeline);
@@ -1222,6 +1234,10 @@ static void timeline_clock_changes(Fixture *f,gconstpointer data G_GNUC_UNUSED) 
   if(g_strcmp0(g_time_zone_get_identifier(zone),"America/New_York")) {g_test_skip("Run with TZ=America/New_York");return;}
   g_autoptr(GError) error=NULL;g_autoptr(CwcFamily) original=cwc_calendar_family_read(f->client,f->uid,NULL,&error);g_assert_no_error(error);g_assert_true(cwc_calendar_remove(f->client,original->family->pdata[0],E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
   clock_update(f,"2026-11-01T05:30:00Z","2026-11-01T06:15:00Z","2026-11-01",TRUE);
+  guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
+  g_assert_true(initial_timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,initial_loads);
+  gtk_dialog_response(GTK_DIALOG(initial_editor),GTK_RESPONSE_CANCEL);g_object_unref(initial_timeline);
   for(guint view=0;view<3;view++) {
     if(view) switch_view(f,view,view==1 ? 3:7);
     GtkWidget *timeline=named(f->window,"calendar-timeline");gtk_adjustment_set_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(timeline)),0);pump(200);g_autoptr(GPtrArray) buttons=clock_buttons(f);g_assert_cmpuint(buttons->len,==,2);
@@ -1293,6 +1309,90 @@ static void civil_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   gtk_button_clicked(GTK_BUTTON(date_action(f->window,selected)));dialog=editor(f);g_assert_cmpint(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))),==,apia);gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
   g_test_message("Civil dates: day navigation, picker, four views, 42 distinct month cells, DATE tooltip and toolbar/header creation passed");
 }
+static void wheel(guint number) {
+  fake_button(gdk_x11_display_get_xdisplay(gdk_display_get_default()),number,TRUE,CurrentTime);
+  fake_button(gdk_x11_display_get_xdisplay(gdk_display_get_default()),number,FALSE,CurrentTime);
+  gdk_display_flush(gdk_display_get_default());pump(200);
+}
+static void direct_operations(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
+  g_assert_true(initial_timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,initial_loads);
+  gtk_dialog_response(GTK_DIALOG(initial_editor),GTK_RESPONSE_CANCEL);g_object_unref(initial_timeline);
+  for(guint view=0;view<3;view++) {
+    if(view) switch_view(f,view,view==1 ? 3:7);
+    GtkWidget *timeline=named(f->window,"calendar-timeline");g_object_ref(timeline);
+    GtkAdjustment *vertical=gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(timeline));
+    gint x=0,y=0;point(timeline,15,200,&x,&y);motion(x,y);
+    double before=gtk_adjustment_get_value(vertical),scale=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(timeline),"timeline-scale"))/1000.;
+    double minute=(before+200)/scale;wheel(4);
+    double after_scale=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(timeline),"timeline-scale"))/1000.;
+    g_assert_cmpfloat(after_scale,>,scale);
+    g_assert_cmpfloat_with_epsilon((gtk_adjustment_get_value(vertical)+200)/after_scale,minute,2);
+    /* The event area retains ordinary scroll, with the same zoom. */
+    point(timeline,timeline_gutter(timeline)+60,200,&x,&y);motion(x,y);double scroll=gtk_adjustment_get_value(vertical);wheel(5);
+    g_assert_cmpfloat(gtk_adjustment_get_value(vertical),>,scroll);
+    g_assert_cmpint(GPOINTER_TO_INT(g_object_get_data(G_OBJECT(timeline),"timeline-scale")),==,(gint)(after_scale*1000));
+    gint click_y=260,minute_clicked=((gint)((click_y+gtk_adjustment_get_value(vertical))/after_scale)+7)/15*15;
+    point(timeline,timeline_gutter(timeline)+50,click_y,&x,&y);motion(x,y);guint loads=f->loads;
+    button(TRUE);button(FALSE);GtkWidget *dialog=editor(f);
+    const gchar *start=gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start")));
+    g_autofree gchar *clock=g_strdup_printf("%02d:%02d:00",minute_clicked/60,minute_clicked%60);g_assert_true(g_str_has_suffix(start,clock));
+    g_assert_true(timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,loads);
+    gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(80);
+    screenshot(f->window,"timeline-zoom.png");g_object_unref(timeline);
+  }
+  switch_view(f,0,1);reveal_point(stable_event(f,1),20,15);gint x=0,y=0;GtkWidget *source=aim_event(f,1,15,&x,&y);motion(x,y);wheel(3);
+  gboolean menu=FALSE;GList *menus=gtk_menu_get_for_attach_widget(source);
+  for(GList *it=menus;it;it=it->next) {GtkWidget *edit=named(it->data,"event-menu-edit"),*remove=named(it->data,"event-menu-delete");if(edit && remove) {menu=TRUE;g_assert_true(gtk_widget_is_sensitive(remove));gtk_menu_shell_activate_item(GTK_MENU_SHELL(it->data),edit,TRUE);break;}}
+  g_assert_true(menu);GtkWidget *dialog=editor(f);gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);g_object_unref(source);
+  pump(80);
+  GtkWidget *zoomed=named(f->window,"calendar-timeline");
+  double zoom=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(zoomed),"timeline-scale"))/1000.;
+  reveal_point(stable_event(f,1),20,15);
+  double offset=gtk_adjustment_get_value(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(zoomed)));
+  dialog=drag_to(f,NULL,15,zoomed,timeline_gutter(zoomed)+90,12*60*zoom+15-offset);
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,"2026-03-01 12:00:00");
+  gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
+
+  g_autoptr(GDateTime) now=g_date_time_new_now_local();g_autofree gchar *date=g_date_time_format(now,"%Y-%m-%d");
+  f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),date);wait_load(f);
+  GtkWidget *timeline=named(f->window,"calendar-timeline");g_object_ref(timeline);guint before=f->loads;
+  gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-today")));pump(250);
+  g_assert_true(timeline==named(f->window,"calendar-timeline"));g_assert_cmpuint(f->loads,==,before);g_object_unref(timeline);
+}
+static void cross_period(Fixture *f,gconstpointer data) {
+  guint view=GPOINTER_TO_UINT(data)&3,days=view==0 ? 1:view==1 ? 3:7;gboolean left=(GPOINTER_TO_UINT(data)&8)!=0;if(view) switch_view(f,view,days);
+  gint sx=0,sy=0;GtkWidget *source=aim_event(f,days,15,&sx,&sy),*timeline=named(f->window,"calendar-timeline");
+  gint x=0,y=0;point(timeline,left ? timeline_gutter(timeline)+8:gtk_widget_get_allocated_width(timeline)-8,240,&x,&y);
+  button(TRUE);motion(sx+16,sy+8);pump(100);motion(x,y);pump(950);
+  g_assert_true(gtk_widget_get_mapped(source));g_assert_true(timeline==named(f->window,"calendar-timeline"));
+  g_autoptr(GDateTime) original=g_date_time_new_utc(2026,3,1,0,0,0),next=g_date_time_add_days(original,left ? -(gint)days:(gint)days);
+  g_autofree gchar *prefix=g_date_time_format(next,"%Y-%m-%d");g_assert_nonnull(date_action(f->window,prefix));
+  point(timeline,timeline_gutter(timeline)+60,280,&x,&y);motion(x,y);pump(100);button(FALSE);
+  GtkWidget *dialog=editor(f);const gchar *start=gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start")));
+  g_assert_true(g_str_has_prefix(start,prefix));
+  gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);g_object_unref(source);pump(100);
+}
+static gboolean choose_drag_scope(gpointer data) {
+  GList *windows=gtk_window_list_toplevels();GtkWidget *choice=NULL;
+  for(GList *it=windows;it;it=it->next) if(!g_strcmp0(gtk_widget_get_name(it->data),"event-drag-scope")) choice=it->data;
+  g_list_free(windows);if(!choice) return G_SOURCE_CONTINUE;
+  g_assert_nonnull(gtk_dialog_get_widget_for_response(GTK_DIALOG(choice),0));g_assert_nonnull(gtk_dialog_get_widget_for_response(GTK_DIALOG(choice),1));g_assert_nonnull(gtk_dialog_get_widget_for_response(GTK_DIALOG(choice),2));
+  gtk_dialog_response(GTK_DIALOG(choice),GPOINTER_TO_INT(data));return G_SOURCE_REMOVE;
+}
+static void dragged_recurrence(Fixture *f,gconstpointer data) {
+  gint scope=GPOINTER_TO_INT(data);g_autoptr(GError) error=NULL;
+  g_autoptr(ICalComponent) comp=NULL;g_assert_true(e_cal_client_get_object_sync(f->client,f->uid,NULL,&comp,NULL,&error));g_assert_no_error(error);
+  g_autoptr(ICalProperty) rule=i_cal_property_new_from_string("RRULE:FREQ=DAILY;COUNT=4");i_cal_component_add_property(comp,rule);
+  g_assert_true(cwc_calendar_save(f->client,comp,FALSE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-02");wait_load(f);
+  g_timeout_add(30,choose_drag_scope,GINT_TO_POINTER(scope));GtkWidget *dialog=drag_timeline(f,15,0,10*60+45);
+  response_ready(dialog,GTK_RESPONSE_ACCEPT);
+  g_assert_cmpint(gtk_combo_box_get_active(GTK_COMBO_BOX(named(dialog,"event-scope"))),==,scope);
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,scope==1 ? "2026-03-01 10:30:00":"2026-03-02 10:30:00");
+  screenshot(dialog,"drag-recurrence.png");gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(80);
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
@@ -1303,6 +1403,14 @@ int main(int argc, char **argv) {
   g_assert_true(g_module_symbol(xtest, "XTestFakeKeyEvent", (gpointer *)&fake_key));
   application = gtk_application_new("org.xfce.ClockWithCalDAV.InteractionTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(application), NULL, &error)); g_assert_no_error(error);
+  g_test_add("/interaction/direct-operations",Fixture,NULL,setup,direct_operations,teardown);
+  g_test_add("/interaction/cross-period-left",Fixture,GUINT_TO_POINTER(8),setup,cross_period,teardown);
+  g_test_add("/interaction/cross-period-day",Fixture,GUINT_TO_POINTER(0),setup,cross_period,teardown);
+  g_test_add("/interaction/cross-period-three-days",Fixture,GUINT_TO_POINTER(1),setup,cross_period,teardown);
+  g_test_add("/interaction/cross-period-week",Fixture,GUINT_TO_POINTER(2),setup,cross_period,teardown);
+  g_test_add("/interaction/drag-scope-this",Fixture,GINT_TO_POINTER(0),setup,dragged_recurrence,teardown);
+  g_test_add("/interaction/drag-scope-series",Fixture,GINT_TO_POINTER(1),setup,dragged_recurrence,teardown);
+  g_test_add("/interaction/drag-scope-future",Fixture,GINT_TO_POINTER(2),setup,dragged_recurrence,teardown);
   g_test_add("/interaction/timeline-clock-changes",Fixture,NULL,setup,timeline_clock_changes,teardown);
   g_test_add("/interaction/drag-move-resize-month", Fixture, NULL, setup, drag_workflow, teardown);
   g_test_add("/interaction/four-view-crud",Fixture,NULL,setup,four_view_crud,teardown);

@@ -20,6 +20,7 @@
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
+#include "calendar/preferences.h"
 #endif
 
 #include "clock-analog.h"
@@ -304,6 +305,7 @@ cwc_clock_plugin_class_init (CwcClockPluginClass *klass)
 static void
 cwc_clock_plugin_init (CwcClockPlugin *plugin)
 {
+  cwc_preferences_apply_language ();
   bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
   plugin->mode = CLOCK_PLUGIN_MODE_DEFAULT;

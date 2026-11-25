@@ -11,3 +11,8 @@ gboolean cwc_preferences_autostart(CwcPreferences *);
 gboolean cwc_preferences_set_background(CwcPreferences *, gboolean, GError **);
 gboolean cwc_preferences_set_reminders(CwcPreferences *, gboolean, GError **);
 gboolean cwc_preferences_set_autostart(CwcPreferences *, gboolean, GError **);
+
+const gchar *cwc_preferences_language(CwcPreferences *);
+gboolean cwc_preferences_set_language(CwcPreferences *, const gchar *, GError **);
+/* Apply before constructing translated GTK widgets. */
+void cwc_preferences_apply_language(void);

@@ -138,7 +138,7 @@ static void app_shutdown(GApplication *app, gpointer data G_GNUC_UNUSED) {
   g_object_set_data(G_OBJECT(app),"registry",NULL);
 }
 int main(int argc, char **argv) {
-  setlocale(LC_ALL, ""); bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR); bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8"); textdomain(GETTEXT_PACKAGE);
+  setlocale(LC_ALL, ""); gtk_disable_setlocale(); cwc_preferences_apply_language(); bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR); bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8"); textdomain(GETTEXT_PACKAGE);
   if(argc==3 && !strcmp(argv[1],"--oauth-response")) return cwc_oauth_response_forward(argv[2]);
   g_autoptr(GtkApplication) app = gtk_application_new("org.xfce.ClockWithCalDAV", G_APPLICATION_HANDLES_COMMAND_LINE);
   g_autofree gchar *executable=g_find_program_in_path(argv[0]);

@@ -56,7 +56,7 @@ static GtkWidget *result_row(CwcSearchWindow *self, CwcEvent *event) {
   CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
   g_autoptr(GDateTime) start = g_date_time_new_from_unix_local(event->start), end = g_date_time_new_from_unix_local(event->all_day ? MAX(event->start, event->end-1) : event->end);
   g_autofree gchar *start_text = g_date_time_format(start, event->all_day ? "%x" : "%x %H:%M"), *end_text = g_date_time_format(end, event->all_day ? "%x" : "%x %H:%M");
-  g_autofree gchar *detail = g_strdup_printf("%s — %s%s%s · %s", start_text, end_text, event->all_day ? " · " : "", event->all_day ? _("All day") : "", calendar ? calendar->name : "");
+  g_autofree gchar *detail = g_strdup_printf("%s — %s · %s", start_text, end_text, calendar ? calendar->name : "");
   GtkWidget *label = gtk_label_new(detail); gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
   gtk_style_context_add_class(gtk_widget_get_style_context(label), "dim-label");
   gtk_box_pack_start(GTK_BOX(box), summary, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(open), box);

@@ -48,6 +48,18 @@ static void invalid(void) {
   }
   g_assert_true(g_file_set_contents(config,original,-1,NULL));
 }
+static void language(void) {
+  reset();g_autoptr(GError) error=NULL;
+  g_autoptr(CwcPreferences) p=cwc_preferences_new(executable);
+  g_assert_cmpstr(cwc_preferences_language(p),==,"");
+  g_assert_true(cwc_preferences_set_language(p,"zh_CN",&error));g_assert_no_error(error);
+  g_assert_true(cwc_preferences_set_reminders(p,FALSE,&error));g_assert_no_error(error);
+  g_autoptr(CwcPreferences) restored=cwc_preferences_new(executable);
+  g_assert_cmpstr(cwc_preferences_language(restored),==,"zh_CN");g_assert_false(cwc_preferences_reminders(restored));
+  g_assert_false(cwc_preferences_set_language(p,"unsupported",&error));g_assert_error(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT);g_clear_error(&error);
+  g_assert_cmpstr(cwc_preferences_language(p),==,"zh_CN");
+
+}
 static void startup(void) {
   reset();
   g_autoptr(CwcPreferences) p=cwc_preferences_new(executable); g_autoptr(GError) error=NULL;
@@ -92,6 +104,12 @@ static void ui(void) {
   g_assert_true(g_application_register(G_APPLICATION(app),NULL,&error)); g_assert_no_error(error);
   GtkWidget *dialog=cwc_preferences_dialog_new(app,p); g_object_ref_sink(dialog); gtk_widget_show_all(dialog); pump();
   if(g_getenv("CWC_TEST_LOCALEDIR")) g_assert_cmpstr(gtk_window_get_title(GTK_WINDOW(dialog)),==,"偏好设置");
+  GtkWidget *combo=named(dialog,"preferences-language");
+  g_assert_cmpstr(gtk_combo_box_get_active_id(GTK_COMBO_BOX(combo)),==,"");
+  gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"zh_CN");g_assert_cmpstr(cwc_preferences_language(p),==,"zh_CN");
+  gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"en");g_assert_cmpstr(cwc_preferences_language(p),==,"en");
+  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),==,"");
+  gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"");g_assert_cmpstr(cwc_preferences_language(p),==,"");
   GtkWidget *reminders=named(dialog,"preferences-reminders"),*background=named(dialog,"preferences-background"),*start=named(dialog,"preferences-autostart");
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(reminders),FALSE); g_assert_false(cwc_preferences_reminders(p));
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(start),TRUE); g_assert_true(cwc_preferences_autostart(p));
@@ -128,6 +146,7 @@ int main(int argc,char **argv) {
   g_autofree gchar *marker=g_build_filename(g_get_user_runtime_dir(),"startup-arguments",NULL),*quoted=g_shell_quote(marker);
   g_autofree gchar *script=g_strdup_printf("#!/bin/sh\nprintf '%%s\\n' \"$@\" > %s\n",quoted);
   g_assert_true(g_file_set_contents(executable,script,-1,NULL)); g_assert_cmpint(g_chmod(executable,0700),==,0);
+  g_test_add_func("/preferences/language",language);
   g_test_add_func("/preferences/persistence",persistence); g_test_add_func("/preferences/invalid-file",invalid);
   g_test_add_func("/preferences/autostart",startup); g_test_add_func("/preferences/dialog",ui);
   int result=g_test_run(); g_free(executable); g_free(config); g_free(autostart); g_free(system_autostart); return result;

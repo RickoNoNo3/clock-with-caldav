@@ -149,7 +149,7 @@ static gchar *event_text(const CwcEvent *event,const GDate *date,GTimeZone *zone
   if(after) {if(notes->len) g_string_append(notes," · ");g_string_append(notes,_("Continues tomorrow"));}
   if(repeating) {if(notes->len) g_string_append(notes," · ");g_string_append(notes,_("Repeating"));}
   gchar *time=NULL;
-  if(event->all_day) time=g_strdup(_("All day"));
+  if(event->all_day) time=g_strdup("");
   else if(before) {
     GDate end_date=date_fields(end);
     if(after) time=g_strdup(_("Continues"));
@@ -160,7 +160,7 @@ static gchar *event_text(const CwcEvent *event,const GDate *date,GTimeZone *zone
   g_autofree gchar *from=g_date_time_format(start,event->all_day ? "%x":"%x %X %Z"),*to=g_date_time_format(end,event->all_day ? "%x":"%x %X %Z");
   gboolean range=g_strcmp0(from,to)!=0;
   *tooltip=g_strdup_printf("%s\n%s\n%s%s%s%s%s",summary,calendar ?: "",from,range ? " – ":"",range ? to:"",notes->len ? "\n":"",notes->str);
-  return g_strdup_printf("%s  %s%s%s",caption,summary,notes->len ? "\n":"",notes->str);
+  return g_strdup_printf("%s%s%s%s%s",caption,*caption ? "  ":"",summary,notes->len ? "\n":"",notes->str);
 }
 static gboolean same_row(const CwcEvent *a,const CwcEvent *b) {
   if(g_strcmp0(a->calendar_uid,b->calendar_uid) ||
@@ -264,7 +264,7 @@ static gboolean calendar_dots(GtkWidget *widget,cairo_t *cr,gpointer data G_GNUC
   for(guint day=1;day<=g_date_get_days_in_month(month+1,year);day++) if(gtk_calendar_get_day_is_marked(calendar,day)) {
     guint cell=offset+day-1,column=cell%7;if(rtl) column=6-column;
     GdkRGBA color;gtk_style_context_get_color(gtk_widget_get_style_context(widget),day==selected ? GTK_STATE_FLAG_SELECTED:GTK_STATE_FLAG_NORMAL,&color);
-    gdk_cairo_set_source_rgba(cr,&color);cairo_arc(cr,(rtl ? 0:area.x)+gap+(column+.5)*width,area.y+(cell/7+1)*height-2.5,1.5,0,2*G_PI);cairo_fill(cr);
+    gdk_cairo_set_source_rgba(cr,&color);cairo_arc(cr,(rtl ? 0:area.x)+gap+(column+.5)*width,area.y+(cell/7+1)*height-3.5,2.7,0,2*G_PI);cairo_fill(cr);
   }
   return FALSE;
 }

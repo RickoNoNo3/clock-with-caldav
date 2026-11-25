@@ -219,7 +219,7 @@ typedef struct {
   gchar *calendar, *revision; ICalComponent *comp; gboolean create, remove, load, conflict;
   CwcEditVersion *latest; ICalComponent *proposal; gboolean merge_loaded;
   CwcPending *pending;
-  gboolean retained, stored;
+  gboolean retained, stored, placement;
   CwcOutboxLease *lease;
   ECalObjModType scope; gint scope_index;
 } Mutation;
@@ -279,6 +279,30 @@ static void mutate(GTask *task, gpointer source G_GNUC_UNUSED, gpointer data, GC
 static void scope_set(Editor *e, gint index) {
   e->setting_scope = TRUE; gtk_combo_box_set_active(GTK_COMBO_BOX(e->scope), index); e->setting_scope = FALSE;
 }
+/* Copy the wall-clock displacement of an occurrence onto the loaded scope.
+ * The series start stays anchored to its own date; recurrence and exceptions
+ * come from the revision fetched for that scope. */
+static ICalComponent *placed_scope(ICalComponent *scope,ICalComponent *occurrence,ICalComponent *proposal) {
+  ICalComponent *result=cwc_component_clone(scope);
+  const ICalPropertyKind kinds[]={I_CAL_DTSTART_PROPERTY,I_CAL_DTEND_PROPERTY};
+  for(guint i=0;i<G_N_ELEMENTS(kinds);i++) {
+    g_autoptr(ICalProperty) property=i_cal_component_get_first_property(proposal,kinds[i]);if(!property) continue;
+    g_autoptr(ICalProperty) copy=cwc_property_clone(property);
+    g_autoptr(ICalTime) value=i ? i_cal_property_get_dtend(copy):i_cal_property_get_dtstart(copy);
+    g_autoptr(ICalTime) origin=i ? i_cal_component_get_dtend(occurrence):i_cal_component_get_dtstart(occurrence);
+    g_autoptr(ICalTime) anchor=i ? i_cal_component_get_dtend(scope):i_cal_component_get_dtstart(scope);
+    if(!origin || i_cal_time_is_null_time(origin) || !anchor || i_cal_time_is_null_time(anchor)) {
+      g_clear_object(&origin);g_clear_object(&anchor);origin=i_cal_component_get_dtstart(occurrence);anchor=i_cal_component_get_dtstart(scope);
+    }
+    g_autoptr(GDateTime) a=g_date_time_new_utc(i_cal_time_get_year(origin),i_cal_time_get_month(origin),i_cal_time_get_day(origin),0,0,0);
+    g_autoptr(GDateTime) b=g_date_time_new_utc(i_cal_time_get_year(anchor),i_cal_time_get_month(anchor),i_cal_time_get_day(anchor),0,0,0);
+    gint days=g_date_time_difference(b,a)/G_TIME_SPAN_DAY;
+    i_cal_time_adjust(value,days,i_cal_time_get_hour(anchor)-i_cal_time_get_hour(origin),i_cal_time_get_minute(anchor)-i_cal_time_get_minute(origin),i_cal_time_get_second(anchor)-i_cal_time_get_second(origin));
+    if(i) i_cal_property_set_dtend(copy,value);else i_cal_property_set_dtstart(copy,value);
+    cwc_component_remove_properties(result,kinds[i]);i_cal_component_add_property(result,copy);
+  }
+  cwc_component_remove_properties(result,I_CAL_DURATION_PROPERTY);return result;
+}
 static void saved(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UNUSED) {
   Editor *e = g_object_get_data(dialog, "editor"); Mutation *m = g_task_get_task_data(G_TASK(result));
   g_autoptr(GError) error = NULL;
@@ -300,10 +324,10 @@ static void saved(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UN
   if (m->conflict) { show_conflict(e, m); return; }
   if (m->load) {
     if(m->merge_loaded && cwc_component_changes_conflict(e->base,m->proposal,loaded)) { g_set_object(&m->comp,m->proposal); show_conflict(e,m); return; }
-    g_autoptr(ICalComponent) proposal=m->merge_loaded ? cwc_component_merge_changes(e->base,m->proposal,loaded):cwc_component_clone(loaded);
+    g_autoptr(ICalComponent) proposal=m->placement ? placed_scope(loaded,m->comp,m->proposal):m->merge_loaded ? cwc_component_merge_changes(e->base,m->proposal,loaded):cwc_component_clone(loaded);
     g_set_object(&e->base,loaded); g_set_object(&e->draft,proposal);
     g_free(e->revision); e->revision = g_strdup(m->latest->revision);
-    e->scope_index = m->scope_index;
+    e->scope_index = m->scope_index;scope_set(e,e->scope_index);
     gtk_widget_set_sensitive(e->repeat, e->scope_index != 0);
     fill(e); gtk_label_set_text(GTK_LABEL(e->error), ""); return;
   }
@@ -610,6 +634,14 @@ gboolean cwc_editor_propose_times(GtkWidget *dialog, ICalComponent *proposal, GE
     if (property) { g_autoptr(ICalProperty) copy = cwc_property_clone(property); i_cal_component_add_property(e->draft, copy); }
   }
   fill(e); return TRUE;
+}
+void cwc_editor_propose_scoped_times(GtkWidget *dialog,ICalComponent *proposal,guint scope) {
+  Editor *e=g_object_get_data(G_OBJECT(dialog),"editor");
+  if(!e || e->busy || !e->writable || scope>=G_N_ELEMENTS(scopes)) return;
+  if(scope==(guint)e->scope_index) {cwc_editor_propose_times(dialog,proposal,NULL);return;}
+  Mutation *m=g_new0(Mutation,1);m->load=TRUE;m->placement=TRUE;
+  m->scope_index=scope;m->scope=scopes[scope];m->proposal=cwc_component_clone(proposal);
+  m->calendar=g_strdup(e->saved_calendar);m->comp=cwc_component_clone(e->occurrence);submit(e,m);
 }
 GtkWidget *cwc_editor_recover(GtkWindow *parent, CwcSnapshot *snapshot, const CwcPending *pending, GCallback callback, gpointer data) {
   if (pending->availability) return cwc_availability_review_open(parent,pending->id,pending->generation);

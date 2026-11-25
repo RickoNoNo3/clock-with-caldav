@@ -4,7 +4,7 @@
 #include <glib/gi18n-lib.h>
 typedef struct {
   CwcPreferences *preferences;
-  GtkWidget *background,*reminders,*autostart,*error;
+  GtkWidget *background,*reminders,*autostart,*error,*language;
   gboolean updating;
 } Dialog;
 static void disconnected(GtkWidget *window G_GNUC_UNUSED,Dialog *self) { g_signal_handlers_disconnect_by_data(self->preferences,self); }
@@ -15,6 +15,7 @@ static void update(CwcPreferences *preferences,Dialog *self) {
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(self->reminders),cwc_preferences_reminders(preferences));
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(self->autostart),cwc_preferences_autostart(preferences));
   gtk_widget_set_sensitive(self->autostart,cwc_preferences_background(preferences));
+  gtk_combo_box_set_active_id(GTK_COMBO_BOX(self->language),cwc_preferences_language(preferences));
   self->updating=FALSE;
 }
 static void toggled(GtkToggleButton *button,Dialog *self) {
@@ -27,6 +28,13 @@ static void toggled(GtkToggleButton *button,Dialog *self) {
   g_autofree gchar *message=ok ? NULL : g_strdup_printf(_("Could not save preferences: %s"),error->message);
   gtk_label_set_text(GTK_LABEL(self->error),message ?: "");
 }
+static void language_changed(GtkComboBox *combo,Dialog *self) {
+  if(self->updating) return;
+  const gchar *language=gtk_combo_box_get_active_id(combo);g_autoptr(GError) error=NULL;
+  gboolean ok=language && cwc_preferences_set_language(self->preferences,language,&error);
+  update(self->preferences,self);
+  gtk_label_set_text(GTK_LABEL(self->error),ok ? "" : error ? error->message:"");
+}
 GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences *preferences) {
   GtkWindow *parent=gtk_application_get_active_window(application);
   if(!parent && gtk_application_get_windows(application)) parent=gtk_application_get_windows(application)->data;
@@ -35,6 +43,18 @@ GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences
   gtk_window_set_default_size(GTK_WINDOW(window),480,-1);
   GtkWidget *box=gtk_dialog_get_content_area(GTK_DIALOG(window)); gtk_container_set_border_width(GTK_CONTAINER(box),18); gtk_box_set_spacing(GTK_BOX(box),12);
   Dialog *self=g_new0(Dialog,1); self->preferences=g_object_ref(preferences);
+  GtkWidget *language_row=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,12);
+  gtk_box_pack_start(GTK_BOX(language_row),gtk_label_new(_("Language")),FALSE,FALSE,0);
+  self->language=gtk_combo_box_text_new();gtk_widget_set_name(self->language,"preferences-language");
+  atk_object_set_name(gtk_widget_get_accessible(self->language),_("Language"));
+  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"",_("System language"));
+  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"zh_CN","简体中文");
+  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"en","English");
+  gtk_box_pack_end(GTK_BOX(language_row),self->language,TRUE,TRUE,0);gtk_box_pack_start(GTK_BOX(box),language_row,FALSE,FALSE,0);
+  g_signal_connect(self->language,"changed",G_CALLBACK(language_changed),self);
+  GtkWidget *hint=gtk_label_new(_("Language applies when the calendar and panel clock restart."));
+  gtk_label_set_line_wrap(GTK_LABEL(hint),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(hint),55);gtk_label_set_xalign(GTK_LABEL(hint),0);
+  gtk_style_context_add_class(gtk_widget_get_style_context(hint),"dim-label");gtk_box_pack_start(GTK_BOX(box),hint,FALSE,FALSE,0);
   self->background=gtk_check_button_new_with_label(_("Continue running after closing calendar windows")); gtk_widget_set_name(self->background,"preferences-background");
   self->reminders=gtk_check_button_new_with_label(_("Enable calendar reminders")); gtk_widget_set_name(self->reminders,"preferences-reminders");
   self->autostart=gtk_check_button_new_with_label(_("Start in the background when I log in")); gtk_widget_set_name(self->autostart,"preferences-autostart");
