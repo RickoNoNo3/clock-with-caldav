@@ -39,7 +39,7 @@ static void help(GtkWidget *button G_GNUC_UNUSED, gpointer dialog) {
   g_autofree gchar *content=g_strjoin("\n\n",
     _("Clock settings\nOpen Properties to select Analog, Binary, Digital, Fuzzy or LCD. Digital has separate date and time formats and fonts. Leave Timezone empty to follow the system timezone. Settings are saved separately for each panel instance."),
     _("Calendar popup\nClick the clock to open the month calendar and daily agenda. Select a day to read its events, use Today to return to today, or choose New event. Open Calendar opens the main window. Escape, an outside click or another clock click closes the popup."),
-    _("Main calendar\nChoose Day, Three days, Seven days or Month to browse events. Click an event to view or edit it. The menu starts with Accounts for CalDAV account management. Ctrl+N creates an event, Ctrl+F searches, and Ctrl+1 through Ctrl+4 select the four views."),
+    _("Main calendar\nChoose Day, Three days, Week or Month to browse events. Click an event to view or edit it. The menu starts with Accounts for CalDAV account management. Ctrl+N creates an event, Ctrl+F searches, and Ctrl+1 through Ctrl+4 select the four views."),
     _("Calendar command\nA nonempty Command in Properties runs that command when the clock is clicked. Clear it to use the integrated popup. Open Calendar remains available in the clock context menu. Time and Date Settings opens the configured system tool."),NULL);
   gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(text)),content,-1);
   gtk_container_add(GTK_CONTAINER(scroll),text);gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(window))),scroll,TRUE,TRUE,0);gtk_widget_show_all(window);

@@ -78,6 +78,12 @@ static void sync_changed(CwcSynchronization *service G_GNUC_UNUSED, GtkApplicati
 }
 static void preferences_changed(CwcPreferences *preferences,GApplication *app) {
   if(g_object_get_data(G_OBJECT(app),"stopping")) return;
+  const gchar *language=cwc_preferences_language(preferences);
+  if(g_strcmp0(language,g_object_get_data(G_OBJECT(app),"ui-language"))) {
+    g_object_set_data_full(G_OBJECT(app),"ui-language",g_strdup(language),g_free);
+    for(GList *it=gtk_application_get_windows(GTK_APPLICATION(app));it;it=it->next)
+      if(CWC_IS_WINDOW(it->data)) cwc_window_language_changed(CWC_WINDOW(it->data));
+  }
   gboolean held=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(app),"background-held"));
   gboolean background=cwc_preferences_background(preferences);
   if(background!=held) {

@@ -58,7 +58,7 @@ static void language(void) {
   g_assert_cmpstr(cwc_preferences_language(restored),==,"zh_CN");g_assert_false(cwc_preferences_reminders(restored));
   g_assert_false(cwc_preferences_set_language(p,"unsupported",&error));g_assert_error(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT);g_clear_error(&error);
   g_assert_cmpstr(cwc_preferences_language(p),==,"zh_CN");
-
+  g_assert_true(cwc_preferences_set_language(p,"",&error));g_assert_no_error(error);
 }
 static void startup(void) {
   reset();
@@ -107,7 +107,11 @@ static void ui(void) {
   GtkWidget *combo=named(dialog,"preferences-language");
   g_assert_cmpstr(gtk_combo_box_get_active_id(GTK_COMBO_BOX(combo)),==,"");
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"zh_CN");g_assert_cmpstr(cwc_preferences_language(p),==,"zh_CN");
+  g_assert_cmpstr(gtk_window_get_title(GTK_WINDOW(dialog)),==,"偏好设置");
+  g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(named(dialog,"preferences-reminders"))),==,"启用日程提醒");
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"en");g_assert_cmpstr(cwc_preferences_language(p),==,"en");
+  g_assert_cmpstr(gtk_window_get_title(GTK_WINDOW(dialog)),==,"Preferences");
+  g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(named(dialog,"preferences-reminders"))),==,"Enable calendar reminders");
   g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),==,"");
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"");g_assert_cmpstr(cwc_preferences_language(p),==,"");
   GtkWidget *reminders=named(dialog,"preferences-reminders"),*background=named(dialog,"preferences-background"),*start=named(dialog,"preferences-autostart");
@@ -132,6 +136,7 @@ int main(int argc,char **argv) {
   g_autofree gchar *system_directory=g_build_filename(g_getenv("XDG_CONFIG_HOME"),"system",NULL);
   g_setenv("XDG_CONFIG_DIRS",system_directory,TRUE);
   gtk_test_init(&argc,&argv,NULL);
+  bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_RUNTIME_LOCALEDIR") ?: LOCALEDIR);bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");
   const gchar *locale=g_getenv("CWC_TEST_LOCALEDIR");
   if(locale) {
     g_assert_nonnull(setlocale(LC_ALL,""));

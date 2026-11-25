@@ -158,6 +158,8 @@ struct _CwcClockPlugin
   GtkWidget *clock;
   GtkWidget *button;
 
+  GFileMonitor *language_monitor;
+  guint language_reload;
   GtkWidget *calendar_window;
   GtkWidget *calendar;
 
@@ -640,6 +642,32 @@ cwc_clock_plugin_monitors_changed (GdkScreen *screen G_GNUC_UNUSED,
 }
 
 
+static gboolean
+cwc_clock_language_reload (gpointer data)
+{
+  CwcClockPlugin *plugin = data;
+  plugin->language_reload = 0;
+  cwc_preferences_apply_language ();
+  atk_object_set_name (gtk_widget_get_accessible (plugin->button), _("Clock"));
+  if (plugin->calendar_window != NULL)
+    cwc_agenda_language_changed (CWC_AGENDA (gtk_bin_get_child (GTK_BIN (plugin->calendar_window))));
+  if (plugin->time != NULL)
+    g_signal_emit_by_name (plugin->time, "time-changed");
+  if (plugin->clock != NULL)
+    gtk_widget_queue_draw (plugin->clock);
+  cwc_clock_plugin_tooltip (plugin);
+  return G_SOURCE_REMOVE;
+}
+static void
+cwc_clock_language_file (GFileMonitor *monitor G_GNUC_UNUSED, GFile *file,
+                         GFile *other, GFileMonitorEvent event G_GNUC_UNUSED, CwcClockPlugin *plugin)
+{
+  g_autofree gchar *name = g_file_get_basename (file);
+  g_autofree gchar *target = other ? g_file_get_basename (other) : NULL;
+  if (g_strcmp0 (name, "preferences.ini") && g_strcmp0 (target, "preferences.ini")) return;
+  if (plugin->language_reload != 0) g_source_remove (plugin->language_reload);
+  plugin->language_reload = g_timeout_add (100, cwc_clock_language_reload, plugin);
+}
 static void
 cwc_clock_plugin_construct (XfcePanelPlugin *panel_plugin)
 {
@@ -686,6 +714,13 @@ cwc_clock_plugin_construct (XfcePanelPlugin *panel_plugin)
   g_signal_connect_object (plugin->time, "notify::timezone",
                            G_CALLBACK (cwc_clock_plugin_timezone_changed), plugin, 0);
 
+  g_autofree gchar *language_directory = g_build_filename (g_get_user_config_dir (), "clock-with-caldav", NULL);
+  g_mkdir_with_parents (language_directory, 0700);
+  g_autoptr(GFile) language_file = g_file_new_for_path (language_directory);
+  plugin->language_monitor = g_file_monitor_directory (language_file, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+  if (plugin->language_monitor != NULL)
+    g_signal_connect (plugin->language_monitor, "changed", G_CALLBACK (cwc_clock_language_file), plugin);
+
   /* make sure a mode is set */
   if (plugin->mode == CLOCK_PLUGIN_MODE_DEFAULT)
     cwc_clock_plugin_set_mode (plugin);
@@ -698,6 +733,8 @@ cwc_clock_plugin_free_data (XfcePanelPlugin *panel_plugin)
 {
   CwcClockPlugin *plugin = CLOCK_PLUGIN (panel_plugin);
 
+  if (plugin->language_reload != 0) { g_source_remove (plugin->language_reload); plugin->language_reload = 0; }
+  if (plugin->language_monitor != NULL) { g_file_monitor_cancel (plugin->language_monitor); g_clear_object (&plugin->language_monitor); }
   if (plugin->tooltip_timeout != NULL)
     cwc_clock_time_timeout_free (plugin->tooltip_timeout);
 

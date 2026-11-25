@@ -11,3 +11,5 @@ void cwc_launch_calendar(const gchar *, const gchar *, const gchar *, const gcha
 void cwc_agenda_set_max_height(CwcAgenda *, gint);
 /* Month uses the GtkCalendar range 0–11. */
 void cwc_agenda_select_date(CwcAgenda *, guint year, guint month, guint day);
+
+void cwc_agenda_language_changed(CwcAgenda *);

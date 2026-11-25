@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: clock-with-caldav 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 17:13+0800\n"
+"POT-Creation-Date: 2026-11-25 17:38+0800\n"
 "PO-Revision-Date: 2026-11-21 00:00+0800\n"
 "Last-Translator: Clock with CalDAV contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -22,8 +22,8 @@ msgstr "时钟与日历帮助"
 #: src/app/availability-review.c:62 src/app/availability.c:507
 #: src/app/collections.c:159 src/app/editor.c:209 src/app/import-review.c:74
 #: src/app/import.c:127 src/app/managed-attachments.c:164
-#: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:41
-#: src/app/transfer.c:54
+#: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:15
+#: src/app/preferences.c:51 src/app/transfer.c:54
 msgid "Close"
 msgstr "关闭"
 
@@ -54,15 +54,14 @@ msgstr ""
 #: common/panel-utils.c:42
 msgid ""
 "Main calendar\n"
-"Choose Day, Three days, Seven days or Month to browse events. Click an event "
-"to view or edit it. The menu starts with Accounts for CalDAV account "
+"Choose Day, Three days, Week or Month to browse events. Click an event to "
+"view or edit it. The menu starts with Accounts for CalDAV account "
 "management. Ctrl+N creates an event, Ctrl+F searches, and Ctrl+1 through "
 "Ctrl+4 select the four views."
 msgstr ""
 "主日历\n"
-"选择日、三日、七日或月视图浏览日程，点击日程可查看或编辑。菜单首项“账号”用于"
-"管理 CalDAV 账号。Ctrl+N 新建日程，Ctrl+F 搜索，Ctrl+1 至 Ctrl+4 切换四种视"
-"图。"
+"选择日、三日、周或月视图浏览日程，点击日程可查看或编辑。菜单首项“账号”用于管"
+"理 CalDAV 账号。Ctrl+N 新建日程，Ctrl+F 搜索，Ctrl+1 至 Ctrl+4 切换四种视图。"
 
 #: common/panel-utils.c:43
 msgid ""
@@ -121,8 +120,8 @@ msgid "Account"
 msgstr "账号"
 
 #: src/app/accounts.c:64 src/app/accounts.c:290 src/app/accounts.c:439
-#: src/app/agenda.c:183 src/app/collections.c:106 src/app/editor.c:589
-#: src/app/editor.c:599 src/app/window.c:955 src/app/window.c:960
+#: src/app/agenda.c:181 src/app/collections.c:106 src/app/editor.c:589
+#: src/app/editor.c:599 src/app/window.c:990 src/app/window.c:995
 #: data/clock-dialog.glade:295
 msgid "Calendar"
 msgstr "日历"
@@ -402,88 +401,85 @@ msgstr "名称"
 msgid "Optional"
 msgstr "可选"
 
-#: src/app/agenda.c:148
+#: src/app/agenda.c:147
 msgid "From previous day"
 msgstr "从前日延续"
 
-#: src/app/agenda.c:149
+#: src/app/agenda.c:148
 msgid "Continues tomorrow"
 msgstr "延续至明日"
 
-#: src/app/agenda.c:150
-msgid "Repeating"
-msgstr "重复日程"
-
-#: src/app/agenda.c:155
+#: src/app/agenda.c:153
 msgid "Continues"
 msgstr "持续日程"
 
-#: src/app/agenda.c:156
+#: src/app/agenda.c:154
 msgid "Until end of day"
 msgstr "至当日结束"
 
-#: src/app/agenda.c:157
+#: src/app/agenda.c:155
 #, c-format
 msgid "Until %s"
 msgstr "至 %s"
 
-#: src/app/agenda.c:186 src/app/agenda.c:237
+#: src/app/agenda.c:184 src/app/agenda.c:235
 msgid "Arrow keys select a date; Page Up and Page Down change month."
 msgstr "方向键选择日期；Page Up 和 Page Down 切换月份。"
 
-#: src/app/agenda.c:206 src/app/pending.c:66 src/app/search.c:52
-#: src/app/window.c:396
+#: src/app/agenda.c:204 src/app/pending.c:66 src/app/search.c:52
+#: src/app/window.c:402
 msgid "Needs review"
 msgstr "需要检查"
 
-#: src/app/agenda.c:206 src/app/search.c:52 src/app/window.c:396
+#: src/app/agenda.c:204 src/app/search.c:52 src/app/window.c:402
 msgid "Pending"
 msgstr "待同步"
 
-#: src/app/agenda.c:206 src/app/agenda.c:209 src/app/import.c:74
+#: src/app/agenda.c:204 src/app/agenda.c:207 src/app/import.c:74
 #: src/app/managed-pending.c:25 src/app/managed-pending.c:49
-#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:395
-#: src/app/window.c:505 src/app/window.c:704
+#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:401
+#: src/app/window.c:518 src/app/window.c:734
 msgid "Untitled event"
 msgstr "无标题日程"
 
-#: src/app/agenda.c:231
+#: src/app/agenda.c:229
 msgid "No events available for this day"
 msgstr "暂无可显示的当日日程"
 
-#: src/app/agenda.c:231 src/app/agenda.c:314 src/app/calendar-selector.c:79
-#: src/app/search.c:123 src/app/window.c:1359
+#: src/app/agenda.c:229 src/app/agenda.c:312 src/app/calendar-selector.c:79
+#: src/app/search.c:123 src/app/window.c:1435 src/app/window.c:1506
 msgid "Loading calendars…"
 msgstr "正在加载日历……"
 
-#: src/app/agenda.c:231
+#: src/app/agenda.c:229
 msgid "No events on this day"
 msgstr "当日暂无日程"
 
-#: src/app/agenda.c:236
+#: src/app/agenda.c:234
 #, c-format
 msgid "%u event on this day"
 msgid_plural "%u events on this day"
 msgstr[0] "当日有 %u 条日程"
 
-#: src/app/agenda.c:294 src/calendar/snapshot.c:13
+#: src/app/agenda.c:292 src/calendar/snapshot.c:13
 msgid "Calendar synchronization failed"
 msgstr "日历同步失败"
 
-#: src/app/agenda.c:425 src/app/window.c:1289
+#: src/app/agenda.c:423 src/app/agenda.c:502 src/app/window.c:1361
+#: src/app/window.c:1494
 msgid "Today"
 msgstr "今天"
 
-#: src/app/agenda.c:425 src/app/editor.c:365 src/app/editor.c:550
-#: src/app/window.c:1334
+#: src/app/agenda.c:423 src/app/agenda.c:503 src/app/editor.c:365
+#: src/app/editor.c:550 src/app/window.c:1406 src/app/window.c:1494
 msgid "New event"
 msgstr "新建日程"
 
-#: src/app/agenda.c:439
+#: src/app/agenda.c:438 src/app/agenda.c:504
 msgid "Daily agenda"
 msgstr "当日日程"
 
-#: src/app/agenda.c:448 src/panel/clock.c:672
+#: src/app/agenda.c:447 src/app/agenda.c:504 src/panel/clock.c:700
 msgid "Open Calendar"
 msgstr "打开日历"
 
@@ -509,7 +505,7 @@ msgstr "添加提醒"
 #: src/app/editor.c:209 src/app/editor.c:551 src/app/export.c:58
 #: src/app/managed-attachments.c:151 src/app/managed-pending.c:78
 #: src/app/oauth-login.c:139 src/app/repeat-editor.c:63
-#: src/app/source-properties.c:89 src/app/window.c:366
+#: src/app/source-properties.c:89 src/app/window.c:372
 msgid "Cancel"
 msgstr "取消"
 
@@ -672,7 +668,7 @@ msgstr[0] "另重复 %u 次"
 msgid "%s; %s, every %s"
 msgstr "%s；%s，间隔 %s"
 
-#: src/app/alarm-editor.c:116 src/app/window.c:208
+#: src/app/alarm-editor.c:116 src/app/window.c:214
 msgid "Edit"
 msgstr "编辑"
 
@@ -991,7 +987,7 @@ msgstr "替换所示服务器版本前，请比较各份完整的可用时间内
 
 #: src/app/availability-review.c:36 src/app/availability.c:507
 #: src/app/editor.c:369 src/app/editor.c:557 src/app/pending.c:63
-#: src/app/window.c:208
+#: src/app/window.c:214
 msgid "Delete"
 msgstr "删除"
 
@@ -1406,15 +1402,18 @@ msgstr "取消查询"
 msgid "No calendars available"
 msgstr "没有可用的日历"
 
-#: src/app/calendar-selector.c:108 src/app/export.c:76 src/app/search.c:176
+#: src/app/calendar-selector.c:108 src/app/calendar-selector.c:123
+#: src/app/export.c:76 src/app/search.c:176
 msgid "Calendars"
 msgstr "日历"
 
-#: src/app/calendar-selector.c:110
+#: src/app/calendar-selector.c:110 src/app/calendar-selector.c:124
 msgid "Visible calendars"
 msgstr "显示的日历"
 
-#: src/app/calendar-selector.c:117 src/app/window.c:1339 src/app/window.c:1367
+#: src/app/calendar-selector.c:117 src/app/calendar-selector.c:124
+#: src/app/window.c:1411 src/app/window.c:1443 src/app/window.c:1502
+#: src/app/window.c:1506
 msgid "Accounts"
 msgstr "账号"
 
@@ -1742,15 +1741,15 @@ msgstr "配置…"
 msgid "Apply to"
 msgstr "应用范围"
 
-#: src/app/editor.c:601 src/app/window.c:366
+#: src/app/editor.c:601 src/app/window.c:372
 msgid "This occurrence"
 msgstr "本次日程"
 
-#: src/app/editor.c:602 src/app/window.c:366
+#: src/app/editor.c:602 src/app/window.c:372
 msgid "Entire series"
 msgstr "整个系列"
 
-#: src/app/editor.c:603 src/app/window.c:366
+#: src/app/editor.c:603 src/app/window.c:372
 msgid "This and future occurrences"
 msgstr "本次及以后的日程"
 
@@ -1968,43 +1967,43 @@ msgstr "无效时区：%s\n"
 msgid "Invalid date: %s\n"
 msgstr "无效日期：%s\n"
 
-#: src/app/main.c:147
+#: src/app/main.c:153
 msgid "Open background and reminder preferences"
 msgstr "打开后台运行与提醒偏好设置"
 
-#: src/app/main.c:148
+#: src/app/main.c:154
 msgid "Open a date"
 msgstr "打开指定日期"
 
-#: src/app/main.c:149
+#: src/app/main.c:155
 msgid "Create an event on the selected date"
 msgstr "在所选日期创建日程"
 
-#: src/app/main.c:150
+#: src/app/main.c:156
 msgid "Time zone for a new event"
 msgstr "新建日程的时区"
 
-#: src/app/main.c:151
+#: src/app/main.c:157
 msgid "Open an event"
 msgstr "打开日程"
 
-#: src/app/main.c:152
+#: src/app/main.c:158
 msgid "Calendar identifier"
 msgstr "日历标识"
 
-#: src/app/main.c:153
+#: src/app/main.c:159
 msgid "Recurrence identifier"
 msgstr "重复实例标识"
 
-#: src/app/main.c:154
+#: src/app/main.c:160
 msgid "Open a pending draft"
 msgstr "打开待同步草稿"
 
-#: src/app/main.c:155
+#: src/app/main.c:161
 msgid "Run background synchronization and reminders"
 msgstr "在后台同步日历并提醒"
 
-#: src/app/main.c:156
+#: src/app/main.c:162
 msgid "Quit the calendar and reminder service"
 msgstr "退出日历与提醒服务"
 
@@ -2330,7 +2329,8 @@ msgstr "回调地址(_A)："
 msgid "Could not configure the OAuth callback handler"
 msgstr "无法配置 OAuth 回调处理器"
 
-#: src/app/oauth-response.c:23 src/app/window.c:1280 src/panel/clock.c:602
+#: src/app/oauth-response.c:23 src/app/window.c:1352 src/app/window.c:1493
+#: src/panel/clock.c:604
 msgid "Clock with CalDAV"
 msgstr "时钟与日历"
 
@@ -2394,7 +2394,7 @@ msgid ""
 "preserved."
 msgstr "丢弃此本地待处理操作？服务器上的日历数据将保留。"
 
-#: src/app/pending.c:135 src/app/window.c:1341
+#: src/app/pending.c:135 src/app/window.c:1413 src/app/window.c:1502
 msgid "Pending changes"
 msgstr "待处理变更"
 
@@ -2410,40 +2410,36 @@ msgstr "丢弃待处理变更"
 msgid "Attachment operations…"
 msgstr "附件操作记录…"
 
-#: src/app/preferences.c:28
-#, c-format
-msgid "Could not save preferences: %s"
-msgstr "无法保存偏好设置：%s"
-
-#: src/app/preferences.c:41 src/app/window.c:1347
+#: src/app/preferences.c:14 src/app/preferences.c:51 src/app/window.c:1419
+#: src/app/window.c:1502
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: src/app/preferences.c:47 src/app/preferences.c:49
+#: src/app/preferences.c:16 src/app/preferences.c:57 src/app/preferences.c:59
 msgid "Language"
 msgstr "语言"
 
-#: src/app/preferences.c:50
+#: src/app/preferences.c:18 src/app/preferences.c:60
 msgid "System language"
 msgstr "系统语言"
 
-#: src/app/preferences.c:55
-msgid "Language applies when the calendar and panel clock restart."
-msgstr "语言将在日历和面板时钟重启后生效。"
-
-#: src/app/preferences.c:58
+#: src/app/preferences.c:20 src/app/preferences.c:68
 msgid "Continue running after closing calendar windows"
 msgstr "关闭日历窗口后继续运行"
 
-#: src/app/preferences.c:59
+#: src/app/preferences.c:21 src/app/preferences.c:69
 msgid "Enable calendar reminders"
 msgstr "启用日程提醒"
 
-#: src/app/preferences.c:60
+#: src/app/preferences.c:21 src/app/preferences.c:70
 msgid "Start in the background when I log in"
 msgstr "登录时在后台启动"
 
-#: src/app/preferences.c:61
+#: src/app/preferences.c:22 src/app/preferences.c:65
+msgid "Language changes apply immediately to the calendar and panel popup."
+msgstr "语言立即应用于日历和面板浮窗。"
+
+#: src/app/preferences.c:23 src/app/preferences.c:71
 msgid ""
 "Background operation keeps calendars, pending changes and reminders up to "
 "date. Turning it off also disables login startup. Changes take effect "
@@ -2452,7 +2448,12 @@ msgstr ""
 "后台运行会更新日历、待处理变更与提醒。关闭后台运行也会关闭登录自启。更改立即"
 "生效。"
 
-#: src/app/preferences.c:71
+#: src/app/preferences.c:38
+#, c-format
+msgid "Could not save preferences: %s"
+msgstr "无法保存偏好设置：%s"
+
+#: src/app/preferences.c:81
 #, c-format
 msgid "Could not load preferences: %s"
 msgstr "无法读取偏好设置：%s"
@@ -2685,7 +2686,7 @@ msgstr "搜索已取消"
 msgid "Press Search to load this date range"
 msgstr "点击“搜索”加载此日期范围"
 
-#: src/app/search.c:144 src/app/window.c:1299
+#: src/app/search.c:144 src/app/window.c:1371 src/app/window.c:1498
 msgid "Choose a date"
 msgstr "选择日期"
 
@@ -2697,7 +2698,7 @@ msgstr "搜索日程"
 msgid "Search text"
 msgstr "搜索内容"
 
-#: src/app/search.c:172 src/app/window.c:1350
+#: src/app/search.c:172 src/app/window.c:1422 src/app/window.c:1504
 msgid "Search title, location and description"
 msgstr "搜索标题、地点和描述"
 
@@ -2709,7 +2710,8 @@ msgstr "开始日期"
 msgid "Through (inclusive)"
 msgstr "结束日期（含当天）"
 
-#: src/app/search.c:178 src/app/window.c:1333 src/app/window.c:1336
+#: src/app/search.c:178 src/app/window.c:1405 src/app/window.c:1408
+#: src/app/window.c:1498
 msgid "Search"
 msgstr "搜索"
 
@@ -2847,109 +2849,109 @@ msgstr ""
 msgid "Keep calendars"
 msgstr "保留两端日历"
 
-#: src/app/window.c:353
+#: src/app/window.c:359
 msgid "Choose another date for a timed event; this date has no local time."
 msgstr "此日期没有本地时刻，请为定时日程选择其他日期。"
 
-#: src/app/window.c:365
+#: src/app/window.c:371
 msgid "Apply change to"
 msgstr "修改范围"
 
-#: src/app/window.c:368
+#: src/app/window.c:374
 msgid "Choose which occurrences to move. Review the change before saving."
 msgstr "选择要移动的重复范围，核对后保存。"
 
-#: src/app/window.c:524
+#: src/app/window.c:537
 #, c-format
 msgid "+%u more event"
 msgid_plural "+%u more events"
 msgstr[0] "另有 %u 个日程"
 
-#: src/app/window.c:626 src/app/window.c:1315
+#: src/app/window.c:656 src/app/window.c:1387 src/app/window.c:1495
 msgid "Month"
 msgstr "月"
 
-#: src/app/window.c:700
+#: src/app/window.c:730
 msgid "Drag to move. Review and save in the editor."
 msgstr "拖动可移动日程。请在编辑器中检查并保存。"
 
-#: src/app/window.c:701
+#: src/app/window.c:731
 msgid ""
 "Drag to move. Drag the bottom edge to resize. Review and save in the editor."
 msgstr "拖动可移动日程，拖动下边缘可调整结束时间。请在编辑器中检查并保存。"
 
-#: src/app/window.c:702
+#: src/app/window.c:732
 msgid ""
 "Drag to move. Drag the top edge to resize. Review and save in the editor."
 msgstr "拖动可移动日程，拖动上边缘可调整开始时间。请在编辑器中检查并保存。"
 
-#: src/app/window.c:703
+#: src/app/window.c:733
 msgid ""
 "Drag to move. Drag the top or bottom edge to resize. Review and save in the "
 "editor."
 msgstr "拖动以改期，拖动上边缘或下边缘以调整时长。在编辑器中核对并保存。"
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "Add an account to display your calendars"
 msgstr "添加账号以显示日历"
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "All calendars are hidden — choose calendars to display"
 msgstr "所有日历已隐藏，请选择要显示的日历"
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "No events in this date range"
 msgstr "此日期范围内没有日程"
 
-#: src/app/window.c:1022 src/app/window.c:1038
+#: src/app/window.c:1062 src/app/window.c:1078
 msgid "Refresh search results to locate this event."
 msgstr "请刷新搜索结果以定位此日程。"
 
-#: src/app/window.c:1191
+#: src/app/window.c:1261
 msgid "Enter a valid date in YYYY-MM-DD format"
 msgstr "请输入有效日期，格式为 YYYY-MM-DD"
 
-#: src/app/window.c:1291
+#: src/app/window.c:1363 src/app/window.c:1498
 msgid "Previous period"
 msgstr "上一时段"
 
-#: src/app/window.c:1292
+#: src/app/window.c:1364 src/app/window.c:1498
 msgid "Next period"
 msgstr "下一时段"
 
-#: src/app/window.c:1302 data/clock-dialog.glade:700
+#: src/app/window.c:1374 src/app/window.c:1505 data/clock-dialog.glade:700
 msgid "Date"
 msgstr "日期"
 
-#: src/app/window.c:1308
+#: src/app/window.c:1380 src/app/window.c:1505
 msgid "Go to date"
 msgstr "转到日期"
 
-#: src/app/window.c:1315
+#: src/app/window.c:1387 src/app/window.c:1495
 msgid "Day"
 msgstr "日"
 
-#: src/app/window.c:1315
+#: src/app/window.c:1387 src/app/window.c:1495
 msgid "Three days"
 msgstr "三日"
 
-#: src/app/window.c:1315
-msgid "Seven days"
-msgstr "七日"
+#: src/app/window.c:1387 src/app/window.c:1495
+msgid "Week"
+msgstr "周"
 
-#: src/app/window.c:1337 src/app/window.c:1338
+#: src/app/window.c:1409 src/app/window.c:1410 src/app/window.c:1498
 msgid "Calendar menu"
 msgstr "日历菜单"
 
-#: src/app/window.c:1343
+#: src/app/window.c:1415 src/app/window.c:1502
 msgid "Import ICS…"
 msgstr "导入 ICS…"
 
-#: src/app/window.c:1344
+#: src/app/window.c:1416 src/app/window.c:1502
 msgid "Export calendar…"
 msgstr "导出日历…"
 
-#: src/app/window.c:1345
+#: src/app/window.c:1417 src/app/window.c:1502
 msgid "Search dates…"
 msgstr "按日期范围搜索…"
 
@@ -4746,37 +4748,37 @@ msgctxt "Date"
 msgid "%A %d %B %Y"
 msgstr "%Y年%m月%d日 %A"
 
-#: src/panel/clock.c:189
+#: src/panel/clock.c:191
 msgid "Week %V"
 msgstr "第 %V 周"
 
-#: src/panel/clock.c:327 data/clock-dialog.glade:90
+#: src/panel/clock.c:329 src/panel/clock.c:651 data/clock-dialog.glade:90
 msgid "Clock"
 msgstr "时钟"
 
-#: src/panel/clock.c:530
+#: src/panel/clock.c:532
 msgid "Failed to execute clock command"
 msgstr "无法执行时钟命令"
 
-#: src/panel/clock.c:606
+#: src/panel/clock.c:608
 msgid "Clock, calendars and daily agenda"
 msgstr "时钟、日历与当日日程"
 
-#: src/panel/clock.c:1062
+#: src/panel/clock.c:1099
 msgid "Enter a valid date and time format with valid Pango markup."
 msgstr "请输入有效的日期时间格式，并使用正确的 Pango 标记。"
 
-#: src/panel/clock.c:1087
+#: src/panel/clock.c:1124
 msgid ""
 "Enter a valid timezone name, UTC offset, POSIX expression, or timezone file "
 "path."
 msgstr "请输入有效的时区名称、UTC 偏移、POSIX 表达式或时区文件路径。"
 
-#: src/panel/clock.c:1200
+#: src/panel/clock.c:1237
 msgid "Custom Format"
 msgstr "自定义格式"
 
-#: src/panel/clock.c:1263
+#: src/panel/clock.c:1300
 #, c-format
 msgid "Failed to execute command \"%s\"."
 msgstr "无法执行命令 “%s”。"

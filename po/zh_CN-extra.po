@@ -33,8 +33,8 @@ msgstr "日"
 msgid "Three days"
 msgstr "三日"
 
-msgid "Seven days"
-msgstr "七日"
+msgid "Week"
+msgstr "周"
 
 msgid "Month"
 msgstr "月"

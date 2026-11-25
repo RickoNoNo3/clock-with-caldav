@@ -10,3 +10,5 @@ void cwc_window_reload(CwcWindow *);
 void cwc_window_open_event(CwcWindow *, const gchar *, const gchar *, const gchar *);
 void cwc_window_open_pending(CwcWindow *, const gchar *);
 void cwc_window_create_event(CwcWindow *, GDateTime *);
+
+void cwc_window_language_changed(CwcWindow *);

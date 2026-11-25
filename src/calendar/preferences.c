@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
 #include "calendar/preferences.h"
-#include <glib/gi18n-lib.h>
+#include "i18n.h"
 #include <glib/gstdio.h>
 #include <errno.h>
 #include <string.h>
@@ -151,19 +151,25 @@ gboolean cwc_preferences_set_language(CwcPreferences *self,const gchar *language
   g_autoptr(GKeyFile) file=g_key_file_new();if(!load(file,self->path,error)) return FALSE;
   g_key_file_set_integer(file,"General","Version",1);g_key_file_set_string(file,"General","Language",language);
   if(!write_file(file,self->path,error)) return FALSE;
-  g_free(self->language);self->language=g_strdup(language);g_signal_emit_by_name(self,"changed");return TRUE;
+  g_free(self->language);self->language=g_strdup(language);cwc_preferences_apply_language();g_signal_emit_by_name(self,"changed");return TRUE;
 }
 void cwc_preferences_apply_language(void) {
+  static gboolean initialized;
+  static gchar *system_language,*system_messages;
+  if(!initialized) {system_language=g_strdup(g_getenv("LANGUAGE"));system_messages=g_strdup(setlocale(LC_MESSAGES,NULL));initialized=TRUE;}
   g_autofree gchar *path=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
   g_autoptr(GKeyFile) file=g_key_file_new();
-  if(!g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL)) return;
+  g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL);
   g_autofree gchar *language=g_key_file_get_string(file,"General","Language",NULL);
-  if(g_strcmp0(language,"en") && g_strcmp0(language,"zh_CN")) return;
-  g_setenv("LANGUAGE",language,TRUE);
-  /* GNU gettext suppresses catalogs in the C locale, including C.UTF-8.
-   * An available UTF-8 locale activates LANGUAGE without requiring zh_CN. */
+  gboolean explicit=!g_strcmp0(language,"en") || !g_strcmp0(language,"zh_CN");
+  /* Changing LC_MESSAGES invalidates gettext's catalog cache. */
+  setlocale(LC_MESSAGES,"C");
+  if(explicit) g_setenv("LANGUAGE",language,TRUE);
+  else if(system_language) g_setenv("LANGUAGE",system_language,TRUE);
+  else g_unsetenv("LANGUAGE");
+  setlocale(LC_MESSAGES,system_messages ?: "");
   const gchar *messages=setlocale(LC_MESSAGES,NULL);
-  if(!messages || g_str_has_prefix(messages,"C.") || !strcmp(messages,"C") || !strcmp(messages,"POSIX")) {
+  if(explicit && (!messages || g_str_has_prefix(messages,"C.") || !strcmp(messages,"C") || !strcmp(messages,"POSIX"))) {
     const gchar *locales[]={"zh_CN.UTF-8","en_US.UTF-8","en_GB.UTF-8","de_DE.UTF-8","fr_FR.UTF-8"};
     for(guint i=0;i<G_N_ELEMENTS(locales);i++) if(setlocale(LC_MESSAGES,locales[i])) break;
   }

@@ -14,5 +14,5 @@ gboolean cwc_preferences_set_autostart(CwcPreferences *, gboolean, GError **);
 
 const gchar *cwc_preferences_language(CwcPreferences *);
 gboolean cwc_preferences_set_language(CwcPreferences *, const gchar *, GError **);
-/* Apply before constructing translated GTK widgets. */
+/* Apply the saved message language to the current process. */
 void cwc_preferences_apply_language(void);

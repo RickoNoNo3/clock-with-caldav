@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: clock-with-caldav 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 17:13+0800\n"
+"POT-Creation-Date: 2026-11-25 17:38+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,8 +26,8 @@ msgstr ""
 #: src/app/availability-review.c:62 src/app/availability.c:507
 #: src/app/collections.c:159 src/app/editor.c:209 src/app/import-review.c:74
 #: src/app/import.c:127 src/app/managed-attachments.c:164
-#: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:41
-#: src/app/transfer.c:54
+#: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:15
+#: src/app/preferences.c:51 src/app/transfer.c:54
 msgid "Close"
 msgstr ""
 
@@ -51,8 +51,8 @@ msgstr ""
 #: common/panel-utils.c:42
 msgid ""
 "Main calendar\n"
-"Choose Day, Three days, Seven days or Month to browse events. Click an event "
-"to view or edit it. The menu starts with Accounts for CalDAV account "
+"Choose Day, Three days, Week or Month to browse events. Click an event to "
+"view or edit it. The menu starts with Accounts for CalDAV account "
 "management. Ctrl+N creates an event, Ctrl+F searches, and Ctrl+1 through "
 "Ctrl+4 select the four views."
 msgstr ""
@@ -111,8 +111,8 @@ msgid "Account"
 msgstr ""
 
 #: src/app/accounts.c:64 src/app/accounts.c:290 src/app/accounts.c:439
-#: src/app/agenda.c:183 src/app/collections.c:106 src/app/editor.c:589
-#: src/app/editor.c:599 src/app/window.c:955 src/app/window.c:960
+#: src/app/agenda.c:181 src/app/collections.c:106 src/app/editor.c:589
+#: src/app/editor.c:599 src/app/window.c:990 src/app/window.c:995
 #: data/clock-dialog.glade:295
 msgid "Calendar"
 msgstr ""
@@ -387,89 +387,86 @@ msgstr ""
 msgid "Optional"
 msgstr ""
 
-#: src/app/agenda.c:148
+#: src/app/agenda.c:147
 msgid "From previous day"
 msgstr ""
 
-#: src/app/agenda.c:149
+#: src/app/agenda.c:148
 msgid "Continues tomorrow"
 msgstr ""
 
-#: src/app/agenda.c:150
-msgid "Repeating"
-msgstr ""
-
-#: src/app/agenda.c:155
+#: src/app/agenda.c:153
 msgid "Continues"
 msgstr ""
 
-#: src/app/agenda.c:156
+#: src/app/agenda.c:154
 msgid "Until end of day"
 msgstr ""
 
-#: src/app/agenda.c:157
+#: src/app/agenda.c:155
 #, c-format
 msgid "Until %s"
 msgstr ""
 
-#: src/app/agenda.c:186 src/app/agenda.c:237
+#: src/app/agenda.c:184 src/app/agenda.c:235
 msgid "Arrow keys select a date; Page Up and Page Down change month."
 msgstr ""
 
-#: src/app/agenda.c:206 src/app/pending.c:66 src/app/search.c:52
-#: src/app/window.c:396
+#: src/app/agenda.c:204 src/app/pending.c:66 src/app/search.c:52
+#: src/app/window.c:402
 msgid "Needs review"
 msgstr ""
 
-#: src/app/agenda.c:206 src/app/search.c:52 src/app/window.c:396
+#: src/app/agenda.c:204 src/app/search.c:52 src/app/window.c:402
 msgid "Pending"
 msgstr ""
 
-#: src/app/agenda.c:206 src/app/agenda.c:209 src/app/import.c:74
+#: src/app/agenda.c:204 src/app/agenda.c:207 src/app/import.c:74
 #: src/app/managed-pending.c:25 src/app/managed-pending.c:49
-#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:395
-#: src/app/window.c:505 src/app/window.c:704
+#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:401
+#: src/app/window.c:518 src/app/window.c:734
 msgid "Untitled event"
 msgstr ""
 
-#: src/app/agenda.c:231
+#: src/app/agenda.c:229
 msgid "No events available for this day"
 msgstr ""
 
-#: src/app/agenda.c:231 src/app/agenda.c:314 src/app/calendar-selector.c:79
-#: src/app/search.c:123 src/app/window.c:1359
+#: src/app/agenda.c:229 src/app/agenda.c:312 src/app/calendar-selector.c:79
+#: src/app/search.c:123 src/app/window.c:1435 src/app/window.c:1506
 msgid "Loading calendars…"
 msgstr ""
 
-#: src/app/agenda.c:231
+#: src/app/agenda.c:229
 msgid "No events on this day"
 msgstr ""
 
-#: src/app/agenda.c:236
+#: src/app/agenda.c:234
 #, c-format
 msgid "%u event on this day"
 msgid_plural "%u events on this day"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/agenda.c:294 src/calendar/snapshot.c:13
+#: src/app/agenda.c:292 src/calendar/snapshot.c:13
 msgid "Calendar synchronization failed"
 msgstr ""
 
-#: src/app/agenda.c:425 src/app/window.c:1289
+#: src/app/agenda.c:423 src/app/agenda.c:502 src/app/window.c:1361
+#: src/app/window.c:1494
 msgid "Today"
 msgstr ""
 
-#: src/app/agenda.c:425 src/app/editor.c:365 src/app/editor.c:550
-#: src/app/window.c:1334
+#: src/app/agenda.c:423 src/app/agenda.c:503 src/app/editor.c:365
+#: src/app/editor.c:550 src/app/window.c:1406 src/app/window.c:1494
 msgid "New event"
 msgstr ""
 
-#: src/app/agenda.c:439
+#: src/app/agenda.c:438 src/app/agenda.c:504
 msgid "Daily agenda"
 msgstr ""
 
-#: src/app/agenda.c:448 src/panel/clock.c:672
+#: src/app/agenda.c:447 src/app/agenda.c:504 src/panel/clock.c:700
 msgid "Open Calendar"
 msgstr ""
 
@@ -495,7 +492,7 @@ msgstr ""
 #: src/app/editor.c:209 src/app/editor.c:551 src/app/export.c:58
 #: src/app/managed-attachments.c:151 src/app/managed-pending.c:78
 #: src/app/oauth-login.c:139 src/app/repeat-editor.c:63
-#: src/app/source-properties.c:89 src/app/window.c:366
+#: src/app/source-properties.c:89 src/app/window.c:372
 msgid "Cancel"
 msgstr ""
 
@@ -663,7 +660,7 @@ msgstr[1] ""
 msgid "%s; %s, every %s"
 msgstr ""
 
-#: src/app/alarm-editor.c:116 src/app/window.c:208
+#: src/app/alarm-editor.c:116 src/app/window.c:214
 msgid "Edit"
 msgstr ""
 
@@ -982,7 +979,7 @@ msgstr ""
 
 #: src/app/availability-review.c:36 src/app/availability.c:507
 #: src/app/editor.c:369 src/app/editor.c:557 src/app/pending.c:63
-#: src/app/window.c:208
+#: src/app/window.c:214
 msgid "Delete"
 msgstr ""
 
@@ -1395,15 +1392,18 @@ msgstr ""
 msgid "No calendars available"
 msgstr ""
 
-#: src/app/calendar-selector.c:108 src/app/export.c:76 src/app/search.c:176
+#: src/app/calendar-selector.c:108 src/app/calendar-selector.c:123
+#: src/app/export.c:76 src/app/search.c:176
 msgid "Calendars"
 msgstr ""
 
-#: src/app/calendar-selector.c:110
+#: src/app/calendar-selector.c:110 src/app/calendar-selector.c:124
 msgid "Visible calendars"
 msgstr ""
 
-#: src/app/calendar-selector.c:117 src/app/window.c:1339 src/app/window.c:1367
+#: src/app/calendar-selector.c:117 src/app/calendar-selector.c:124
+#: src/app/window.c:1411 src/app/window.c:1443 src/app/window.c:1502
+#: src/app/window.c:1506
 msgid "Accounts"
 msgstr ""
 
@@ -1729,15 +1729,15 @@ msgstr ""
 msgid "Apply to"
 msgstr ""
 
-#: src/app/editor.c:601 src/app/window.c:366
+#: src/app/editor.c:601 src/app/window.c:372
 msgid "This occurrence"
 msgstr ""
 
-#: src/app/editor.c:602 src/app/window.c:366
+#: src/app/editor.c:602 src/app/window.c:372
 msgid "Entire series"
 msgstr ""
 
-#: src/app/editor.c:603 src/app/window.c:366
+#: src/app/editor.c:603 src/app/window.c:372
 msgid "This and future occurrences"
 msgstr ""
 
@@ -1950,43 +1950,43 @@ msgstr ""
 msgid "Invalid date: %s\n"
 msgstr ""
 
-#: src/app/main.c:147
+#: src/app/main.c:153
 msgid "Open background and reminder preferences"
 msgstr ""
 
-#: src/app/main.c:148
+#: src/app/main.c:154
 msgid "Open a date"
 msgstr ""
 
-#: src/app/main.c:149
+#: src/app/main.c:155
 msgid "Create an event on the selected date"
 msgstr ""
 
-#: src/app/main.c:150
+#: src/app/main.c:156
 msgid "Time zone for a new event"
 msgstr ""
 
-#: src/app/main.c:151
+#: src/app/main.c:157
 msgid "Open an event"
 msgstr ""
 
-#: src/app/main.c:152
+#: src/app/main.c:158
 msgid "Calendar identifier"
 msgstr ""
 
-#: src/app/main.c:153
+#: src/app/main.c:159
 msgid "Recurrence identifier"
 msgstr ""
 
-#: src/app/main.c:154
+#: src/app/main.c:160
 msgid "Open a pending draft"
 msgstr ""
 
-#: src/app/main.c:155
+#: src/app/main.c:161
 msgid "Run background synchronization and reminders"
 msgstr ""
 
-#: src/app/main.c:156
+#: src/app/main.c:162
 msgid "Quit the calendar and reminder service"
 msgstr ""
 
@@ -2289,7 +2289,8 @@ msgstr ""
 msgid "Could not configure the OAuth callback handler"
 msgstr ""
 
-#: src/app/oauth-response.c:23 src/app/window.c:1280 src/panel/clock.c:602
+#: src/app/oauth-response.c:23 src/app/window.c:1352 src/app/window.c:1493
+#: src/panel/clock.c:604
 msgid "Clock with CalDAV"
 msgstr ""
 
@@ -2353,7 +2354,7 @@ msgid ""
 "preserved."
 msgstr ""
 
-#: src/app/pending.c:135 src/app/window.c:1341
+#: src/app/pending.c:135 src/app/window.c:1413 src/app/window.c:1502
 msgid "Pending changes"
 msgstr ""
 
@@ -2369,47 +2370,48 @@ msgstr ""
 msgid "Attachment operations…"
 msgstr ""
 
-#: src/app/preferences.c:28
-#, c-format
-msgid "Could not save preferences: %s"
-msgstr ""
-
-#: src/app/preferences.c:41 src/app/window.c:1347
+#: src/app/preferences.c:14 src/app/preferences.c:51 src/app/window.c:1419
+#: src/app/window.c:1502
 msgid "Preferences"
 msgstr ""
 
-#: src/app/preferences.c:47 src/app/preferences.c:49
+#: src/app/preferences.c:16 src/app/preferences.c:57 src/app/preferences.c:59
 msgid "Language"
 msgstr ""
 
-#: src/app/preferences.c:50
+#: src/app/preferences.c:18 src/app/preferences.c:60
 msgid "System language"
 msgstr ""
 
-#: src/app/preferences.c:55
-msgid "Language applies when the calendar and panel clock restart."
-msgstr ""
-
-#: src/app/preferences.c:58
+#: src/app/preferences.c:20 src/app/preferences.c:68
 msgid "Continue running after closing calendar windows"
 msgstr ""
 
-#: src/app/preferences.c:59
+#: src/app/preferences.c:21 src/app/preferences.c:69
 msgid "Enable calendar reminders"
 msgstr ""
 
-#: src/app/preferences.c:60
+#: src/app/preferences.c:21 src/app/preferences.c:70
 msgid "Start in the background when I log in"
 msgstr ""
 
-#: src/app/preferences.c:61
+#: src/app/preferences.c:22 src/app/preferences.c:65
+msgid "Language changes apply immediately to the calendar and panel popup."
+msgstr ""
+
+#: src/app/preferences.c:23 src/app/preferences.c:71
 msgid ""
 "Background operation keeps calendars, pending changes and reminders up to "
 "date. Turning it off also disables login startup. Changes take effect "
 "immediately."
 msgstr ""
 
-#: src/app/preferences.c:71
+#: src/app/preferences.c:38
+#, c-format
+msgid "Could not save preferences: %s"
+msgstr ""
+
+#: src/app/preferences.c:81
 #, c-format
 msgid "Could not load preferences: %s"
 msgstr ""
@@ -2642,7 +2644,7 @@ msgstr ""
 msgid "Press Search to load this date range"
 msgstr ""
 
-#: src/app/search.c:144 src/app/window.c:1299
+#: src/app/search.c:144 src/app/window.c:1371 src/app/window.c:1498
 msgid "Choose a date"
 msgstr ""
 
@@ -2654,7 +2656,7 @@ msgstr ""
 msgid "Search text"
 msgstr ""
 
-#: src/app/search.c:172 src/app/window.c:1350
+#: src/app/search.c:172 src/app/window.c:1422 src/app/window.c:1504
 msgid "Search title, location and description"
 msgstr ""
 
@@ -2666,7 +2668,8 @@ msgstr ""
 msgid "Through (inclusive)"
 msgstr ""
 
-#: src/app/search.c:178 src/app/window.c:1333 src/app/window.c:1336
+#: src/app/search.c:178 src/app/window.c:1405 src/app/window.c:1408
+#: src/app/window.c:1498
 msgid "Search"
 msgstr ""
 
@@ -2799,110 +2802,110 @@ msgstr ""
 msgid "Keep calendars"
 msgstr ""
 
-#: src/app/window.c:353
+#: src/app/window.c:359
 msgid "Choose another date for a timed event; this date has no local time."
 msgstr ""
 
-#: src/app/window.c:365
+#: src/app/window.c:371
 msgid "Apply change to"
 msgstr ""
 
-#: src/app/window.c:368
+#: src/app/window.c:374
 msgid "Choose which occurrences to move. Review the change before saving."
 msgstr ""
 
-#: src/app/window.c:524
+#: src/app/window.c:537
 #, c-format
 msgid "+%u more event"
 msgid_plural "+%u more events"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/window.c:626 src/app/window.c:1315
+#: src/app/window.c:656 src/app/window.c:1387 src/app/window.c:1495
 msgid "Month"
 msgstr ""
 
-#: src/app/window.c:700
+#: src/app/window.c:730
 msgid "Drag to move. Review and save in the editor."
 msgstr ""
 
-#: src/app/window.c:701
+#: src/app/window.c:731
 msgid ""
 "Drag to move. Drag the bottom edge to resize. Review and save in the editor."
 msgstr ""
 
-#: src/app/window.c:702
+#: src/app/window.c:732
 msgid ""
 "Drag to move. Drag the top edge to resize. Review and save in the editor."
 msgstr ""
 
-#: src/app/window.c:703
+#: src/app/window.c:733
 msgid ""
 "Drag to move. Drag the top or bottom edge to resize. Review and save in the "
 "editor."
 msgstr ""
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "Add an account to display your calendars"
 msgstr ""
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "All calendars are hidden — choose calendars to display"
 msgstr ""
 
-#: src/app/window.c:1019
+#: src/app/window.c:1059
 msgid "No events in this date range"
 msgstr ""
 
-#: src/app/window.c:1022 src/app/window.c:1038
+#: src/app/window.c:1062 src/app/window.c:1078
 msgid "Refresh search results to locate this event."
 msgstr ""
 
-#: src/app/window.c:1191
+#: src/app/window.c:1261
 msgid "Enter a valid date in YYYY-MM-DD format"
 msgstr ""
 
-#: src/app/window.c:1291
+#: src/app/window.c:1363 src/app/window.c:1498
 msgid "Previous period"
 msgstr ""
 
-#: src/app/window.c:1292
+#: src/app/window.c:1364 src/app/window.c:1498
 msgid "Next period"
 msgstr ""
 
-#: src/app/window.c:1302 data/clock-dialog.glade:700
+#: src/app/window.c:1374 src/app/window.c:1505 data/clock-dialog.glade:700
 msgid "Date"
 msgstr ""
 
-#: src/app/window.c:1308
+#: src/app/window.c:1380 src/app/window.c:1505
 msgid "Go to date"
 msgstr ""
 
-#: src/app/window.c:1315
+#: src/app/window.c:1387 src/app/window.c:1495
 msgid "Day"
 msgstr ""
 
-#: src/app/window.c:1315
+#: src/app/window.c:1387 src/app/window.c:1495
 msgid "Three days"
 msgstr ""
 
-#: src/app/window.c:1315
-msgid "Seven days"
+#: src/app/window.c:1387 src/app/window.c:1495
+msgid "Week"
 msgstr ""
 
-#: src/app/window.c:1337 src/app/window.c:1338
+#: src/app/window.c:1409 src/app/window.c:1410 src/app/window.c:1498
 msgid "Calendar menu"
 msgstr ""
 
-#: src/app/window.c:1343
+#: src/app/window.c:1415 src/app/window.c:1502
 msgid "Import ICS…"
 msgstr ""
 
-#: src/app/window.c:1344
+#: src/app/window.c:1416 src/app/window.c:1502
 msgid "Export calendar…"
 msgstr ""
 
-#: src/app/window.c:1345
+#: src/app/window.c:1417 src/app/window.c:1502
 msgid "Search dates…"
 msgstr ""
 
@@ -4697,37 +4700,37 @@ msgctxt "Date"
 msgid "%A %d %B %Y"
 msgstr ""
 
-#: src/panel/clock.c:189
+#: src/panel/clock.c:191
 msgid "Week %V"
 msgstr ""
 
-#: src/panel/clock.c:327 data/clock-dialog.glade:90
+#: src/panel/clock.c:329 src/panel/clock.c:651 data/clock-dialog.glade:90
 msgid "Clock"
 msgstr ""
 
-#: src/panel/clock.c:530
+#: src/panel/clock.c:532
 msgid "Failed to execute clock command"
 msgstr ""
 
-#: src/panel/clock.c:606
+#: src/panel/clock.c:608
 msgid "Clock, calendars and daily agenda"
 msgstr ""
 
-#: src/panel/clock.c:1062
+#: src/panel/clock.c:1099
 msgid "Enter a valid date and time format with valid Pango markup."
 msgstr ""
 
-#: src/panel/clock.c:1087
+#: src/panel/clock.c:1124
 msgid ""
 "Enter a valid timezone name, UTC offset, POSIX expression, or timezone file "
 "path."
 msgstr ""
 
-#: src/panel/clock.c:1200
+#: src/panel/clock.c:1237
 msgid "Custom Format"
 msgstr ""
 
-#: src/panel/clock.c:1263
+#: src/panel/clock.c:1300
 #, c-format
 msgid "Failed to execute command \"%s\"."
 msgstr ""

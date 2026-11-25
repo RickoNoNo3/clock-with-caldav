@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
 #include "app/calendar-selector.h"
-#include <glib/gi18n-lib.h>
+#include "i18n.h"
 struct _CwcCalendarSelector {
   GtkMenuButton parent;
-  GtkWidget *popover,*list,*scroll,*error;
+  GtkWidget *popover,*list,*scroll,*error,*heading,*accounts;
   CwcSnapshot *snapshot;
   GCancellable *cancel;
   gboolean destroyed;
@@ -107,14 +107,19 @@ static void cwc_calendar_selector_init(CwcCalendarSelector *self) {
   gtk_widget_set_name(GTK_WIDGET(self),"calendar-selection");gtk_button_set_image(GTK_BUTTON(self),gtk_image_new_from_icon_name("x-office-calendar-symbolic",GTK_ICON_SIZE_BUTTON));
   gtk_widget_set_tooltip_text(GTK_WIDGET(self),_("Calendars"));atk_object_set_name(gtk_widget_get_accessible(GTK_WIDGET(self)),_("Calendars"));
   self->popover=gtk_popover_new(GTK_WIDGET(self));GtkWidget *box=gtk_box_new(GTK_ORIENTATION_VERTICAL,6);gtk_container_set_border_width(GTK_CONTAINER(box),12);
-  GtkWidget *heading=gtk_label_new(_("Visible calendars"));gtk_label_set_xalign(GTK_LABEL(heading),0);gtk_box_pack_start(GTK_BOX(box),heading,FALSE,FALSE,0);
+  GtkWidget *heading=self->heading=gtk_label_new(_("Visible calendars"));gtk_label_set_xalign(GTK_LABEL(heading),0);gtk_box_pack_start(GTK_BOX(box),heading,FALSE,FALSE,0);
   self->scroll=gtk_scrolled_window_new(NULL,NULL);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
   gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(self->scroll),220);gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(self->scroll),TRUE);
   gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(self->scroll),360);self->list=gtk_box_new(GTK_ORIENTATION_VERTICAL,2);gtk_widget_set_name(self->list,"calendar-selection-list");
   gtk_container_add(GTK_CONTAINER(self->scroll),self->list);gtk_box_pack_start(GTK_BOX(box),self->scroll,TRUE,TRUE,0);
   self->error=gtk_label_new(NULL);gtk_widget_set_name(self->error,"calendar-selection-error");gtk_label_set_line_wrap(GTK_LABEL(self->error),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(self->error),32);gtk_box_pack_start(GTK_BOX(box),self->error,FALSE,FALSE,0);
   gtk_widget_set_no_show_all(self->error,TRUE);
-  GtkWidget *accounts=gtk_button_new_with_label(_("Accounts"));gtk_widget_set_name(accounts,"calendar-selection-accounts");g_signal_connect(accounts,"clicked",G_CALLBACK(manage),self);gtk_box_pack_start(GTK_BOX(box),accounts,FALSE,FALSE,0);
+  GtkWidget *accounts=self->accounts=gtk_button_new_with_label(_("Accounts"));gtk_widget_set_name(accounts,"calendar-selection-accounts");g_signal_connect(accounts,"clicked",G_CALLBACK(manage),self);gtk_box_pack_start(GTK_BOX(box),accounts,FALSE,FALSE,0);
   gtk_container_add(GTK_CONTAINER(self->popover),box);gtk_widget_show_all(box);gtk_menu_button_set_popover(GTK_MENU_BUTTON(self),self->popover);g_signal_connect(self->popover,"show",G_CALLBACK(shown),self);
 }
 GtkWidget *cwc_calendar_selector_new(void) {return g_object_new(CWC_TYPE_CALENDAR_SELECTOR,NULL);}
+
+void cwc_calendar_selector_language_changed(CwcCalendarSelector *self) {
+  gtk_widget_set_tooltip_text(GTK_WIDGET(self),_("Calendars"));atk_object_set_name(gtk_widget_get_accessible(GTK_WIDGET(self)),_("Calendars"));
+  gtk_label_set_text(GTK_LABEL(self->heading),_("Visible calendars"));gtk_button_set_label(GTK_BUTTON(self->accounts),_("Accounts"));
+}

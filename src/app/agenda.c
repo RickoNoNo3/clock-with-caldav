@@ -143,11 +143,9 @@ static gchar *event_text(const CwcEvent *event,const GDate *date,GTimeZone *zone
     g_autoptr(GDateTime) local=g_date_time_to_timezone(exclusive,zone);last=date_fields(local);
   }
   gboolean before=g_date_compare(&first,date)<0,after=g_date_compare(&last,date)>0;
-  gboolean repeating=e_cal_util_component_is_instance(event->component) || e_cal_util_component_has_recurrences(event->component);
   g_autoptr(GString) notes=g_string_new(NULL);
   if(before) g_string_append(notes,_("From previous day"));
   if(after) {if(notes->len) g_string_append(notes," · ");g_string_append(notes,_("Continues tomorrow"));}
-  if(repeating) {if(notes->len) g_string_append(notes," · ");g_string_append(notes,_("Repeating"));}
   gchar *time=NULL;
   if(event->all_day) time=g_strdup("");
   else if(before) {
@@ -423,6 +421,7 @@ static void cwc_agenda_init(CwcAgenda *self) {
   gtk_box_pack_start(GTK_BOX(body), self->calendar, FALSE, FALSE, 0);
   GtkWidget *toolbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
   GtkWidget *now = gtk_button_new_with_label(_("Today")), *add = gtk_button_new_with_label(_("New event"));
+  g_object_set_data(G_OBJECT(self),"language-today",now);g_object_set_data(G_OBJECT(self),"language-new",add);
   gtk_widget_set_name(now, "agenda-today"); gtk_widget_set_name(add, "agenda-new-event");
   g_signal_connect_swapped(now, "clicked", G_CALLBACK(today), self);
   g_signal_connect_swapped(add, "clicked", G_CALLBACK(new_event), self);
@@ -497,4 +496,11 @@ void cwc_agenda_select_date(CwcAgenda *self,guint year,guint month,guint day) {
   g_return_if_fail(year>=1 && year<=9999 && month<12 && g_date_valid_dmy(day,month+1,year));
   select_date(self,year,month,day);
   refresh(self);
+}
+
+void cwc_agenda_language_changed(CwcAgenda *self) {
+  gtk_button_set_label(GTK_BUTTON(g_object_get_data(G_OBJECT(self),"language-today")),_("Today"));
+  gtk_button_set_label(GTK_BUTTON(g_object_get_data(G_OBJECT(self),"language-new")),_("New event"));
+  gtk_button_set_label(GTK_BUTTON(self->open),_("Open Calendar"));atk_object_set_name(gtk_widget_get_accessible(self->list),_("Daily agenda"));
+  render(self);
 }

@@ -241,7 +241,7 @@ if xvfb.found()
   test('accounts', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(), test_accounts], is_parallel: false, timeout: 60)
   test('editor', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(), test_editor], is_parallel: false, timeout: 60)
   test_preferences = executable('test-preferences', 'tests/test-preferences.c', dependencies: [appuidep, dependency('gio-unix-2.0')])
-  test('preferences', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(), test_preferences], env: ['G_DEBUG=fatal-criticals', 'CWC_TEST_ARTIFACT_DIR=' + meson.current_build_dir() / 'test-artifacts'], is_parallel: false, timeout: 45)
+  test('preferences', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(), test_preferences], env: ['G_DEBUG=fatal-criticals', 'CWC_TEST_RUNTIME_LOCALEDIR=' + meson.current_build_dir() / 'po', 'CWC_TEST_ARTIFACT_DIR=' + meson.current_build_dir() / 'test-artifacts'], is_parallel: false, timeout: 45)
   test_application_preferences = executable('test-application-preferences', 'tests/test-application-preferences.c', dependencies: [appuidep, remindersdep, authenticationdep, synchronizationdep])
   test('application-preferences', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(), test_application_preferences], env: ['G_DEBUG=fatal-criticals'], is_parallel: false, timeout: 45)
   test('application', xvfb, args: ['-a', find_program('tests/run-isolated.sh').full_path(),

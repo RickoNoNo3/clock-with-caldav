@@ -1306,7 +1306,7 @@ static void civil_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   GtkWidget *item=event_button(f->window,"main-civil-day",e_source_get_uid(f->source));g_assert_nonnull(item);
   g_autofree gchar *tooltip=gtk_widget_get_tooltip_text(item);g_autoptr(GDateTime) anchor=g_date_time_new_from_iso8601(apia ? "2011-12-30T00:00:00Z":"2018-11-04T00:00:00Z",NULL);g_autofree gchar *formatted=g_date_time_format(anchor,"%x"),*range=g_strdup_printf("%s – %s",formatted,formatted);g_assert_nonnull(strstr(tooltip,range));
   g_autofree gchar *shot=g_strdup_printf("civil-date-%s.png",apia ? "apia":"sao-paulo");screenshot(f->window,shot);
-  gtk_button_clicked(GTK_BUTTON(date_action(f->window,selected)));dialog=editor(f);g_assert_cmpint(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))),==,apia);gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
+  gtk_button_clicked(GTK_BUTTON(date_action(f->window,selected)));dialog=editor(f);g_assert_true(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))));gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
   g_test_message("Civil dates: day navigation, picker, four views, 42 distinct month cells, DATE tooltip and toolbar/header creation passed");
 }
 static void wheel(guint number) {
@@ -1393,6 +1393,64 @@ static void dragged_recurrence(Fixture *f,gconstpointer data) {
   g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,scope==1 ? "2026-03-01 10:30:00":"2026-03-02 10:30:00");
   screenshot(dialog,"drag-recurrence.png");gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(80);
 }
+static GtkWidget *month_blank_for(GtkWidget *widget,guint day) {
+  GDateTime *date=g_object_get_data(G_OBJECT(widget),"month-blank-date");
+  if(date && g_date_time_get_month(date)==3 && g_date_time_get_day_of_month(date)==(gint)day) return widget;
+  if(GTK_IS_CONTAINER(widget)) {GList *children=gtk_container_get_children(GTK_CONTAINER(widget));GtkWidget *result=NULL;for(GList *it=children;it && !result;it=it->next) result=month_blank_for(it->data,day);g_list_free(children);return result;}return NULL;
+}
+static void header_and_month_create(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  g_autoptr(GError) error=NULL;
+  g_autoptr(GDateTime) start=g_date_time_new_local(2026,3,2,8,0,0),end=g_date_time_add_hours(start,1);
+  for(guint i=0;i<3;i++) {
+    g_autoptr(ICalComponent) event=cwc_event_build("Month occupied neighbor",start,end,FALSE,&error);g_assert_no_error(error);
+    g_assert_true(cwc_calendar_save(f->client,event,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  }
+  f->loads=0;cwc_window_reload(CWC_WINDOW(f->window));wait_load(f);
+  for(guint view=0;view<4;view++) {
+    if(view) switch_view(f,view,view==1 ? 3:view==2 ? 7:0);
+    click_current(f,NULL,"2026-03-01");GtkWidget *dialog=editor(f);
+    g_assert_true(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))));
+    g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,"2026-03-01 00:00:00");
+    g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-end"))),==,"2026-03-02 00:00:00");
+    gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
+  }
+  g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(named(f->window,"calendar-view-2"))),==,g_dgettext("clock-with-caldav","Week"));
+  GtkWidget *blank=month_blank_for(f->window,5);g_assert_nonnull(blank);click_pointer(blank,50,85);
+  GtkWidget *dialog=editor(f);g_assert_false(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))));
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,"2026-03-05 09:00:00");
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-end"))),==,"2026-03-05 10:00:00");
+  gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
+}
+static void observed_slide(GObject *object,GParamSpec *spec G_GNUC_UNUSED,guint *count) {
+  if(gtk_stack_get_transition_running(GTK_STACK(object))) {(*count)++;g_assert_false(gtk_widget_is_sensitive(GTK_WIDGET(object)));}
+}
+static void animated_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  g_object_set(gtk_settings_get_default(),"gtk-enable-animations",TRUE,NULL);
+  GtkWidget *stack=named(f->window,"calendar-pages"),*next=named(f->window,"calendar-next"),*prev=named(f->window,"calendar-previous");
+  guint transitions=0;g_signal_connect(stack,"notify::transition-running",G_CALLBACK(observed_slide),&transitions);
+  for(guint view=0;view<4;view++) {
+    if(view) switch_view(f,view,view==1 ? 3:view==2 ? 7:0);
+    for(guint direction=0;direction<2;direction++) {
+      GtkWidget *button=direction ? prev:next;f->loads=0;
+      GtkWidget *old=gtk_stack_get_visible_child(GTK_STACK(stack));g_object_ref(old);
+      gtk_button_clicked(GTK_BUTTON(button));g_assert_false(gtk_widget_is_sensitive(stack));
+      g_assert_true(old==gtk_stack_get_visible_child(GTK_STACK(stack)));
+      for(guint i=0;i<8;i++) gtk_button_clicked(GTK_BUTTON(button));
+      gint64 until=g_get_monotonic_time()+5*G_USEC_PER_SEC;
+      while(!gtk_stack_get_transition_running(GTK_STACK(stack)) && !f->loads && g_get_monotonic_time()<until) pump(2);
+      g_assert_true(gtk_stack_get_transition_running(GTK_STACK(stack)));
+      g_assert_false(gtk_widget_is_sensitive(named(f->window,"calendar-toolbar")));
+      g_assert_cmpint(gtk_stack_get_transition_type(GTK_STACK(stack)),==,direction ? GTK_STACK_TRANSITION_TYPE_SLIDE_RIGHT:GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT);
+      pump(80);if(!view && !direction) screenshot(f->window,"navigation-slide-midpoint.png");
+      gtk_button_clicked(GTK_BUTTON(button));wait_load(f);
+      g_assert_true(gtk_widget_is_sensitive(stack));g_assert_false(gtk_stack_get_transition_running(GTK_STACK(stack)));
+      GList *children=gtk_container_get_children(GTK_CONTAINER(stack));g_assert_cmpuint(g_list_length(children),==,1);g_list_free(children);
+      g_assert_true(old!=gtk_stack_get_visible_child(GTK_STACK(stack)));g_object_unref(old);
+      GtkWidget *header=date_action(f->window,direction ? "2026-03-01":view==0 ? "2026-03-02":view==1 ? "2026-03-04":view==2 ? "2026-03-08":"2026-04-01");g_assert_nonnull(header);
+    }
+  }
+  g_assert_cmpuint(transitions,==,8);g_signal_handlers_disconnect_by_data(stack,&transitions);
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
@@ -1403,6 +1461,8 @@ int main(int argc, char **argv) {
   g_assert_true(g_module_symbol(xtest, "XTestFakeKeyEvent", (gpointer *)&fake_key));
   application = gtk_application_new("org.xfce.ClockWithCalDAV.InteractionTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(application), NULL, &error)); g_assert_no_error(error);
+  g_test_add("/interaction/animated-navigation",Fixture,NULL,setup,animated_navigation,teardown);
+  g_test_add("/interaction/header-and-month-create",Fixture,NULL,setup,header_and_month_create,teardown);
   g_test_add("/interaction/direct-operations",Fixture,NULL,setup,direct_operations,teardown);
   g_test_add("/interaction/cross-period-left",Fixture,GUINT_TO_POINTER(8),setup,cross_period,teardown);
   g_test_add("/interaction/cross-period-day",Fixture,GUINT_TO_POINTER(0),setup,cross_period,teardown);
