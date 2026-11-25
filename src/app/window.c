@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
 #include "app/window.h"
+#include "app/event-tooltip.h"
 #include "app/accounts.h"
 #include "app/calendar-selector.h"
 #include "app/pending.h"
@@ -408,8 +409,9 @@ static GtkWidget *event_button(CwcWindow *self, CwcEvent *event, gboolean multil
   GtkWidget *label = gtk_bin_get_child(GTK_BIN(button));
   gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_yalign(GTK_LABEL(label), 0);
   gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
-  gtk_widget_set_tooltip_text(button, text);
+
   CwcCalendar *cal = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
+  cwc_event_tooltip_attach(button,event,cal,NULL);
   GdkRGBA color;
   if (!cal || !gdk_rgba_parse(&color, cal->color ?: "")) gdk_rgba_parse(&color, "#3584e4");
   g_autofree gchar *rgba = gdk_rgba_to_string(&color);
@@ -512,10 +514,6 @@ static GtkWidget *month_event(CwcWindow *self,CwcEvent *event,GDateTime *week,gu
   gtk_button_set_label(GTK_BUTTON(button),text);
   GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_xalign(GTK_LABEL(caption),0);gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
   g_object_set_data_full(G_OBJECT(button),"date-segment",g_date_time_add_days(week,column),(GDestroyNotify)g_date_time_unref);
-  g_autoptr(GDateTime) start_date=dates ? date_anchor(&from):g_date_time_new_from_unix_local(event->start),end_date=dates ? date_anchor(&to):g_date_time_new_from_unix_local(event->end);
-  g_autoptr(GDateTime) last=dates ? g_date_time_add_days(end_date,-1) : g_date_time_ref(end_date);
-  g_autofree gchar *start_text=g_date_time_format(start_date,event->all_day ? "%x" : "%x %H:%M"),*end_text=g_date_time_format(last,event->all_day ? "%x" : "%x %H:%M");
-  g_autofree gchar *tooltip=g_strdup_printf("%s\n%s – %s",i_cal_component_get_summary(event->component) ?: _("Untitled event"),start_text,end_text);gtk_widget_set_tooltip_text(button,tooltip);
   g_object_set_data(G_OBJECT(button),"month-column",GUINT_TO_POINTER(column+1));
   g_object_set_data(G_OBJECT(button),"month-columns",GUINT_TO_POINTER(columns));
   gtk_style_context_add_class(gtk_widget_get_style_context(button),"calendar-month-event");
@@ -546,6 +544,7 @@ static GtkWidget *more_events(CwcWindow *self,GDateTime *date,guint hidden,gbool
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
   gtk_widget_set_size_request(scroll,260,-1);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll),360);
   gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll),TRUE);
+  cwc_event_tooltip_watch(list);
   gtk_container_add(GTK_CONTAINER(scroll),list);gtk_box_pack_start(GTK_BOX(box),scroll,TRUE,TRUE,0);
   for(guint i=0;self->snapshot && i<self->snapshot->events->len;i++) {
     CwcEvent *event=self->snapshot->events->pdata[i];
@@ -719,19 +718,12 @@ static void timeline_children(CwcWindow *self, gint width) {
         for(guint k=0;k<pieces->len;k++) {
           CwcDayPiece *piece=&g_array_index(pieces,CwcDayPiece,k);gint minutes=piece->minute;
           GtkWidget *button=event_button(self,event,TRUE);const gchar *old=gtk_button_get_label(GTK_BUTTON(button)),*summary=strchr(old,'\n');summary=summary ? summary+1:old;
-          g_autoptr(GDateTime) from=g_date_time_new_from_unix_local(piece->start),whole_start=g_date_time_new_from_unix_local(event->start),whole_end=g_date_time_new_from_unix_local(event->end);
+          g_autoptr(GDateTime) from=g_date_time_new_from_unix_local(piece->start);
           g_autofree gchar *wall=g_date_time_format(from,"%H:%M"),*offset=offset_text(from);
           g_autofree gchar *clock=changed ? g_strdup_printf("%s %s",wall,offset):g_strdup(wall);
           g_autofree gchar *label=g_strdup_printf("%s%s%s\n%s",piece->before ? "‹ ":"",clock,piece->after ? " ›":"",summary);gtk_button_set_label(GTK_BUTTON(button),label);
           if(changed) g_object_set_data_full(G_OBJECT(button),"timeline-clock-label",g_strndup(label,strchr(label,'\n')-label),g_free);
           GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_xalign(GTK_LABEL(caption),0);gtk_label_set_yalign(GTK_LABEL(caption),0);gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
-          g_autofree gchar *first_wall=g_date_time_format(whole_start,"%x %H:%M:%S"),*last_wall=g_date_time_format(whole_end,"%x %H:%M:%S"),*first_offset=offset_text(whole_start),*last_offset=offset_text(whole_end);
-          g_autofree gchar *first=g_strdup_printf("%s %s",first_wall,first_offset),*last=g_strdup_printf("%s %s",last_wall,last_offset);
-          const gchar *action=piece->before && piece->after ? _("Drag to move. Review and save in the editor."):
-            piece->before ? _("Drag to move. Drag the bottom edge to resize. Review and save in the editor."):
-            piece->after ? _("Drag to move. Drag the top edge to resize. Review and save in the editor."):
-            _("Drag to move. Drag the top or bottom edge to resize. Review and save in the editor.");
-          g_autofree gchar *hint=g_strdup_printf("%s\n%s – %s\n%s\n%s",i_cal_component_get_summary(event->component) ?: _("Untitled event"),first,last,g_time_zone_get_identifier(zone),action);gtk_widget_set_tooltip_text(button,hint);
           g_signal_connect(button,"focus-in-event",G_CALLBACK(focus_timed_event),NULL);g_signal_connect_object(caption,"style-updated",G_CALLBACK(timeline_font),self,0);
           if(self->focus_pending && !self->focus_minute && !g_strcmp0(gtk_widget_get_name(button),"calendar-focused-event")) self->focus_minute=minutes+1;
           CwcDayPiece *copy=g_new(CwcDayPiece,1);*copy=*piece;g_object_set_data_full(G_OBJECT(button),"timeline-piece",copy,g_free);
@@ -952,7 +944,7 @@ static gboolean render(CwcWindow *self) {
   self->scroll_position = scroll_position; self->restore_scroll = TRUE;
   if(self->navigation_busy && !self->navigation_old) {
     self->navigation_old=self->content;
-    self->content=gtk_box_new(GTK_ORIENTATION_VERTICAL,0);g_autofree gchar *page_name=g_strdup_printf("page-%u",self->generation);gtk_stack_add_named(GTK_STACK(self->stack),self->content,page_name);
+    self->content=gtk_box_new(GTK_ORIENTATION_VERTICAL,0);cwc_event_tooltip_watch(self->content);g_autofree gchar *page_name=g_strdup_printf("page-%u",self->generation);gtk_stack_add_named(GTK_STACK(self->stack),self->content,page_name);
   }
   self->layout = NULL;self->day_headers=NULL;self->time_gutter=NULL;self->header_scroll=NULL;
   gtk_container_foreach(GTK_CONTAINER(self->content), clear, NULL);
@@ -1427,7 +1419,7 @@ static void cwc_window_init(CwcWindow *self) {
   gtk_stack_set_hhomogeneous(GTK_STACK(self->stack),FALSE);gtk_stack_set_vhomogeneous(GTK_STACK(self->stack),FALSE);
   gtk_stack_set_transition_duration(GTK_STACK(self->stack),240);
   g_signal_connect(self->stack,"notify::transition-running",G_CALLBACK(navigation_transition),self);
-  self->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);gtk_stack_add_named(GTK_STACK(self->stack),self->content,"current");gtk_container_add(GTK_CONTAINER(overlay),self->stack);
+  self->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);cwc_event_tooltip_watch(self->content);gtk_stack_add_named(GTK_STACK(self->stack),self->content,"current");gtk_container_add(GTK_CONTAINER(overlay),self->stack);
   self->loading=gtk_frame_new(NULL); gtk_widget_set_name(self->loading,"calendar-loading");
   gtk_widget_set_halign(self->loading,GTK_ALIGN_CENTER); gtk_widget_set_valign(self->loading,GTK_ALIGN_START); gtk_widget_set_margin_top(self->loading,12);
   GtkWidget *progress=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8); gtk_container_set_border_width(GTK_CONTAINER(progress),10);

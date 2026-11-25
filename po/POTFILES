@@ -12,6 +12,7 @@ src/app/calendar-selector.c
 src/app/collections.c
 src/app/details-editor.c
 src/app/editor.c
+src/app/event-tooltip.c
 src/app/export.c
 src/app/import-review.c
 src/app/import.c

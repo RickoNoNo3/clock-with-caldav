@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
 #include "app/agenda.h"
+#include "app/event-tooltip.h"
 #include "calendar/layout.h"
 #include "calendar/pending-watch.h"
 #include "calendar/watch.h"
@@ -128,7 +129,7 @@ static void open_event(GtkButton *button, CwcAgenda *self) {
 }
 static void clear_children(GtkWidget *child, gpointer data G_GNUC_UNUSED) { gtk_widget_destroy(child); }
 static gchar *event_text(const CwcEvent *event,const GDate *date,GTimeZone *zone,
-                         const gchar *summary,const gchar *calendar,gchar **tooltip) {
+                         const gchar *summary) {
   g_autoptr(GDateTime) utc_start=g_date_time_new_from_unix_utc(event->start),utc_end=g_date_time_new_from_unix_utc(event->end);
   g_autoptr(GDateTime) start=g_date_time_to_timezone(utc_start,zone),end=g_date_time_to_timezone(utc_end,zone);
   GDate first=date_fields(start),last;
@@ -155,9 +156,6 @@ static gchar *event_text(const CwcEvent *event,const GDate *date,GTimeZone *zone
     else {g_autofree gchar *until=g_date_time_format(end,"%X");time=g_strdup_printf(_("Until %s"),until);}
   } else time=g_date_time_format(start,"%X");
   g_autofree gchar *caption=time;
-  g_autofree gchar *from=g_date_time_format(start,event->all_day ? "%x":"%x %X %Z"),*to=g_date_time_format(end,event->all_day ? "%x":"%x %X %Z");
-  gboolean range=g_strcmp0(from,to)!=0;
-  *tooltip=g_strdup_printf("%s\n%s\n%s%s%s%s%s",summary,calendar ?: "",from,range ? " – ":"",range ? to:"",notes->len ? "\n":"",notes->str);
   return g_strdup_printf("%s%s%s%s%s",caption,*caption ? "  ":"",summary,notes->len ? "\n":"",notes->str);
 }
 static gboolean same_row(const CwcEvent *a,const CwcEvent *b) {
@@ -204,7 +202,7 @@ static void render(CwcAgenda *self) {
     g_autofree gchar *pending_summary = ev->pending_id ? g_strdup_printf("%s · %s", ev->pending_blocked ? _("Needs review") : _("Pending"), summary ?: _("Untitled event")) : NULL;
     if (pending_summary) summary = pending_summary;
     CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, ev->calendar_uid);
-    g_autofree gchar *tooltip=NULL,*text=event_text(ev,&selected_date,self->zone,summary ?: _("Untitled event"),calendar ? calendar->name:NULL,&tooltip);
+    g_autofree gchar *text=event_text(ev,&selected_date,self->zone,summary ?: _("Untitled event"));
     GtkWidget *row = gtk_button_new_with_label(text);
     if(!first) first=row;
     if(previous && same_row(previous,ev)) restore=row;
@@ -216,8 +214,7 @@ static void render(CwcAgenda *self) {
     g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(provider, css, -1, NULL);
     gtk_style_context_add_provider(gtk_widget_get_style_context(row), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    gtk_widget_set_tooltip_text(row, tooltip);
-    atk_object_set_description(gtk_widget_get_accessible(row),tooltip);
+    cwc_event_tooltip_attach(row,ev,calendar,self->zone);
     gtk_label_set_xalign(GTK_LABEL(gtk_bin_get_child(GTK_BIN(row))), 0);
     gtk_label_set_ellipsize(GTK_LABEL(gtk_bin_get_child(GTK_BIN(row))), PANGO_ELLIPSIZE_END);
     g_object_set_data_full(G_OBJECT(row), "event", cwc_event_copy(ev), (GDestroyNotify)cwc_event_free);
@@ -402,6 +399,7 @@ static void agenda_style_changed(GtkWidget *widget G_GNUC_UNUSED,CwcAgenda *self
     self->height_idle=g_idle_add_full(G_PRIORITY_DEFAULT_IDLE,refresh_height,g_object_ref(self),g_object_unref);
 }
 static void cwc_agenda_init(CwcAgenda *self) {
+  cwc_event_tooltip_watch(GTK_WIDGET(self));
   gtk_orientable_set_orientation(GTK_ORIENTABLE(self), GTK_ORIENTATION_VERTICAL);
   gtk_box_set_spacing(GTK_BOX(self), 8);
   gtk_container_set_border_width(GTK_CONTAINER(self), 12);

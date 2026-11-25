@@ -5,6 +5,7 @@
 #include <locale.h>
 #include <libintl.h>
 #include "app/window.h"
+#include "app/agenda.h"
 #include "backends/edit.h"
 #include "calendar/watch.h"
 #include <gmodule.h>
@@ -1451,6 +1452,44 @@ static void animated_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   }
   g_assert_cmpuint(transitions,==,8);g_signal_handlers_disconnect_by_data(stack,&transitions);
 }
+static void expect_event_preview(void) {
+  gboolean found=FALSE;gint64 until=g_get_monotonic_time()+3*G_USEC_PER_SEC;
+  while(!found && g_get_monotonic_time()<until) {
+    pump(20);GList *windows=gtk_window_list_toplevels();
+    for(GList *it=windows;it && !found;it=it->next) {
+      GtkWidget *title=named(it->data,"event-tooltip-title");
+      if(title && gtk_widget_get_mapped(it->data) && !g_strcmp0(gtk_label_get_text(GTK_LABEL(title)),"Drag test")) found=TRUE;
+    }
+    g_list_free(windows);
+  }
+  if(!found) {
+    GList *windows=gtk_window_list_toplevels();for(GList *it=windows;it;it=it->next) g_test_message("Tooltip toplevel %s visible=%d mapped=%d card=%p",gtk_widget_get_name(it->data),gtk_widget_get_visible(it->data),gtk_widget_get_mapped(it->data),(void *)named(it->data,"event-tooltip"));g_list_free(windows);
+  }
+  g_assert_true(found);
+}
+static void event_tooltips(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  g_autoptr(GError) error=NULL;
+  for(guint i=0;i<3;i++) {
+    g_autoptr(GDateTime) start=g_date_time_new_local(2026,3,1,12+i,0,0),end=g_date_time_add_hours(start,1);
+    g_autoptr(ICalComponent) comp=cwc_event_build("Overflow neighbor",start,end,FALSE,&error);g_assert_no_error(error);
+    g_assert_true(cwc_calendar_save(f->client,comp,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  }
+  f->loads=0;cwc_window_reload(CWC_WINDOW(f->window));wait_load(f);
+  for(guint view=0;view<4;view++) {
+    if(view) switch_view(f,view,view==1 ? 3:view==2 ? 7:0);
+    g_test_message("Tooltip view %u",view);
+    GtkWidget *item=stable_event(f,f->days);g_object_ref(item);reveal_point(item,20,15);gint x=0,y=0;point(item,20,15,&x,&y);motion(x,y);expect_event_preview();
+    point(named(f->window,"calendar-today"),10,10,&x,&y);motion(x,y);g_object_unref(item);
+  }
+  GtkWidget *more=month_overflow(f->window,1);g_assert_nonnull(more);click_pointer(more,20,10);pump(150);
+  GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(more))),*overflow=event_button(popover,f->uid,e_source_get_uid(f->source));g_assert_nonnull(overflow);
+  reveal_point(overflow,20,15);gint ox=0,oy=0;point(overflow,20,15,&ox,&oy);motion(ox,oy);expect_event_preview();gtk_popover_popdown(GTK_POPOVER(popover));pump(200);
+  GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);gtk_container_add(GTK_CONTAINER(window),agenda);gtk_window_set_default_size(GTK_WINDOW(window),400,600);
+  cwc_agenda_select_date(CWC_AGENDA(agenda),2026,2,1);gtk_widget_show_all(window);
+  GtkWidget *item=NULL;gint64 until=g_get_monotonic_time()+5*G_USEC_PER_SEC;
+  while(!item && g_get_monotonic_time()<until) {pump(20);item=event_button(agenda,f->uid,e_source_get_uid(f->source));}
+  g_assert_nonnull(item);g_object_ref(item);reveal_point(item,20,15);gint x=0,y=0;point(item,20,15,&x,&y);motion(x,y);expect_event_preview();gtk_widget_destroy(window);g_object_unref(item);pump(100);
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
@@ -1461,6 +1500,7 @@ int main(int argc, char **argv) {
   g_assert_true(g_module_symbol(xtest, "XTestFakeKeyEvent", (gpointer *)&fake_key));
   application = gtk_application_new("org.xfce.ClockWithCalDAV.InteractionTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(application), NULL, &error)); g_assert_no_error(error);
+  g_test_add("/interaction/event-tooltips",Fixture,NULL,setup,event_tooltips,teardown);
   g_test_add("/interaction/animated-navigation",Fixture,NULL,setup,animated_navigation,teardown);
   g_test_add("/interaction/header-and-month-create",Fixture,NULL,setup,header_and_month_create,teardown);
   g_test_add("/interaction/direct-operations",Fixture,NULL,setup,direct_operations,teardown);
