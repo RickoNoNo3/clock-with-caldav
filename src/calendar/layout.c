@@ -1,5 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "config.h"
 #include "calendar/layout.h"
+#include <string.h>
+#if HAVE_NL_TIME_WEEK_INFO
+#include <langinfo.h>
+#endif
+/* Match GtkCalendar's locale week origin; Sunday is numbered zero. */
+guint cwc_locale_week_start(void) {
+#if HAVE_NL_TIME_WEEK_INFO
+  guint first=(guchar)nl_langinfo(_NL_TIME_FIRST_WEEKDAY)[0];
+  const gchar *encoded=nl_langinfo(_NL_TIME_WEEK_1STDAY);guint32 origin;memcpy(&origin,&encoded,sizeof origin);
+  if(first>=1 && first<=7 && (origin==19971130 || origin==19971201)) return ((origin==19971201 ? 1:0)+first-1)%7;
+#endif
+  const gchar *text=g_dgettext("gtk30","calendar:week_start:0");
+  return g_str_has_prefix(text,"calendar:week_start:") && strlen(text)==21 && text[20]>='0' && text[20]<='6' ? text[20]-'0':0;
+}
 static gint order(gconstpointer a, gconstpointer b) {
   const CwcSpan *x = a, *y = b;
   if (x->start != y->start) return x->start < y->start ? -1 : 1;

@@ -15,9 +15,6 @@
 #include <glib/gi18n-lib.h>
 #include <stdio.h>
 #include <string.h>
-#if HAVE_NL_TIME_WEEK_INFO
-#include <langinfo.h>
-#endif
 struct _CwcWindow {
   GtkApplicationWindow parent;
   GtkWidget *content, *title, *search, *status, *views, *layout, *picker, *date_popup, *import_button, *export_button, *search_bar, *loading, *spinner, *status_details, *status_accounts;
@@ -924,25 +921,8 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
   }
   cwc_snapshot_free(snapshot); g_weak_ref_clear(&load->window); g_free(load);
 }
-/* GtkCalendar uses the locale's weekday and week origin where available,
- * and its gtk30 translation on other C libraries. Sunday is numbered zero. */
-static guint locale_week_start(void) {
-#if HAVE_NL_TIME_WEEK_INFO
-  guint first=(guchar)nl_langinfo(_NL_TIME_FIRST_WEEKDAY)[0];
-  const gchar *encoded=nl_langinfo(_NL_TIME_WEEK_1STDAY);
-  /* glibc exposes a native 32-bit locale word through a pointer-valued API.
-   * Read the word in native byte order; extra pointer bytes can be unspecified. */
-  guint32 origin;
-  memcpy(&origin,&encoded,sizeof origin);
-  if(first>=1 && first<=7 && (origin==19971130 || origin==19971201))
-    return ((origin==19971201 ? 1:0)+first-1)%7;
-#endif
-  const gchar *key="calendar:week_start:0";
-  const gchar *text=g_dgettext("gtk30",key);
-  return g_str_has_prefix(text,"calendar:week_start:") && strlen(text)==21 && text[20]>='0' && text[20]<='6' ? text[20]-'0':0;
-}
 static GDateTime *start_of_week(GDateTime *date) {
-  gint offset=(g_date_time_get_day_of_week(date)%7+7-locale_week_start())%7;
+  gint offset=(g_date_time_get_day_of_week(date)%7+7-cwc_locale_week_start())%7;
   return g_date_time_add_days(date,-offset);
 }
 static void refresh(CwcWindow *self) {

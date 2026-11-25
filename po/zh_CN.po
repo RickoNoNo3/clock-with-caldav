@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: clock-with-caldav 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 12:48+0800\n"
+"POT-Creation-Date: 2026-11-25 13:03+0800\n"
 "PO-Revision-Date: 2026-11-21 00:00+0800\n"
 "Last-Translator: Clock with CalDAV contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -18,7 +18,7 @@ msgstr ""
 msgid "Clock and calendar help"
 msgstr "时钟与日历帮助"
 
-#: common/panel-utils.c:25 src/app/accounts.c:362 src/app/accounts.c:510
+#: common/panel-utils.c:25 src/app/accounts.c:388 src/app/accounts.c:546
 #: src/app/availability-review.c:62 src/app/availability.c:507
 #: src/app/collections.c:159 src/app/editor.c:209 src/app/import-review.c:74
 #: src/app/import.c:127 src/app/managed-attachments.c:164
@@ -100,7 +100,7 @@ msgstr "需要登录"
 msgid "Certificate verification required"
 msgstr "需要确认证书"
 
-#: src/app/accounts.c:55 src/app/accounts.c:196 src/app/accounts.c:205
+#: src/app/accounts.c:55 src/app/accounts.c:214 src/app/accounts.c:223
 msgid "Connecting…"
 msgstr "正在连接…"
 
@@ -116,101 +116,109 @@ msgstr "已启用"
 msgid "Disconnected"
 msgstr "未连接"
 
-#: src/app/accounts.c:64 src/app/accounts.c:408
+#: src/app/accounts.c:64 src/app/accounts.c:439
 msgid "Account"
 msgstr "账号"
 
-#: src/app/accounts.c:64 src/app/accounts.c:271 src/app/accounts.c:408
+#: src/app/accounts.c:64 src/app/accounts.c:290 src/app/accounts.c:439
 #: src/app/agenda.c:183 src/app/collections.c:106 src/app/editor.c:565
-#: src/app/editor.c:575 src/app/window.c:814 src/app/window.c:819
+#: src/app/editor.c:575 src/app/window.c:811 src/app/window.c:816
 #: data/clock-dialog.glade:295
 msgid "Calendar"
 msgstr "日历"
 
-#: src/app/accounts.c:101 src/backends/eds.c:186
+#: src/app/accounts.c:110 src/backends/eds.c:186
 msgid "Calendar discovery"
 msgstr "发现日历"
 
-#: src/app/accounts.c:105 src/app/availability.c:195
+#: src/app/accounts.c:114 src/app/availability.c:195
 #: src/backends/oauth-setup.c:70
 msgid "No calendars were discovered at this address"
 msgstr "该地址未发现日历"
 
-#: src/app/accounts.c:138 src/backends/source-settings.c:129
+#: src/app/accounts.c:148 src/app/calendar-selector.c:22
+msgid "The calendar is no longer available"
+msgstr "此日历已不可用"
+
+#: src/app/accounts.c:149 src/backends/source-settings.c:120
+msgid "These settings are managed by the account provider"
+msgstr "这些设置由账号提供方管理"
+
+#: src/app/accounts.c:156 src/backends/source-settings.c:129
 msgid "Sign in to finish setting up this account"
 msgstr "请登录以完成账号设置"
 
-#: src/app/accounts.c:212 src/app/accounts.c:391
+#: src/app/accounts.c:230 src/app/accounts.c:417
 msgid "Signing in…"
 msgstr "正在登录…"
 
-#: src/app/accounts.c:266
+#: src/app/accounts.c:285
 msgid "Enter your account email address"
 msgstr "请输入账号邮箱地址"
 
-#: src/app/accounts.c:273
+#: src/app/accounts.c:292
 msgid "Enter your username and password"
 msgstr "请输入用户名和密码"
 
-#: src/app/accounts.c:283
+#: src/app/accounts.c:308
 msgid "This source is managed by its account provider"
 msgstr "此日历由所属账号的提供方管理"
 
-#: src/app/accounts.c:286
+#: src/app/accounts.c:311
 msgid ""
 "Remove this account or calendar from this computer? Server data will be "
 "retained."
 msgstr "从本机移除此账号或日历？服务端数据将保留。"
 
-#: src/app/accounts.c:287
+#: src/app/accounts.c:312
 msgid ""
 "Pending changes are retained locally. Review them from Pending changes in "
 "the calendar menu."
 msgstr ""
 "未同步的更改会保留在本机。移除后，可从日历菜单的“待处理变更”中查看草稿。"
 
-#: src/app/accounts.c:295 src/backends/oauth-setup.c:25
+#: src/app/accounts.c:320 src/backends/oauth-setup.c:25
 msgid "Enter a name"
 msgstr "请输入名称"
 
-#: src/app/accounts.c:297
+#: src/app/accounts.c:322
 msgid "Loading accounts…"
 msgstr "正在加载账号…"
 
-#: src/app/accounts.c:297
+#: src/app/accounts.c:322
 msgid "Removing from this computer…"
 msgstr "正在从本机移除…"
 
-#: src/app/accounts.c:297 src/app/source-properties.c:67
+#: src/app/accounts.c:322 src/app/source-properties.c:67
 msgid "Saving settings…"
 msgstr "正在保存设置…"
 
-#: src/app/accounts.c:297
+#: src/app/accounts.c:322
 msgid "Subscribing to calendar…"
 msgstr "正在订阅日历…"
 
-#: src/app/accounts.c:297
+#: src/app/accounts.c:322
 msgid "Connecting account…"
 msgstr "正在连接账号…"
 
-#: src/app/accounts.c:342 src/app/accounts.c:389 src/app/authenticate.c:116
+#: src/app/accounts.c:368 src/app/accounts.c:415 src/app/authenticate.c:116
 #: src/backends/dav-collections.c:11 src/backends/managed-attachments.c:135
 msgid "Select a CalDAV account or calendar"
 msgstr "请选择 CalDAV 账号或日历"
 
-#: src/app/accounts.c:352
+#: src/app/accounts.c:378
 msgid "Could not open the provider's website"
 msgstr "无法打开提供方网站"
 
-#: src/app/accounts.c:361
+#: src/app/accounts.c:387
 msgid "Select an OAuth account or calendar"
 msgstr "请选择 OAuth 账号或日历"
 
-#: src/app/accounts.c:362
+#: src/app/accounts.c:388
 msgid "Provider authorization"
 msgstr "提供方授权"
 
-#: src/app/accounts.c:364
+#: src/app/accounts.c:390
 #, c-format
 msgid ""
 "Provider: %s\n"
@@ -219,7 +227,7 @@ msgstr ""
 "提供方：%s\n"
 "账号：%s"
 
-#: src/app/accounts.c:366
+#: src/app/accounts.c:392
 msgid ""
 "Review or revoke access on the provider's website. Choose the application "
 "you authorized for this account; other applications may share that "
@@ -228,164 +236,169 @@ msgstr ""
 "在提供方网站查看或撤销访问权限。请选择你为此账号授权的应用；其他应用可能共用"
 "这项授权。"
 
-#: src/app/accounts.c:368
+#: src/app/accounts.c:394
 msgid "Open Google linked apps"
 msgstr "打开 Google 关联应用"
 
-#: src/app/accounts.c:370
+#: src/app/accounts.c:396
 msgid "Open Microsoft personal account permissions"
 msgstr "打开 Microsoft 个人账号权限设置"
 
-#: src/app/accounts.c:371
+#: src/app/accounts.c:397
 msgid "Open work or school application permissions"
 msgstr "打开工作或学校应用权限设置"
 
-#: src/app/accounts.c:372
+#: src/app/accounts.c:398
 msgid "Open Yahoo account security"
 msgstr "打开 Yahoo 账号安全设置"
 
-#: src/app/accounts.c:373
+#: src/app/accounts.c:399
 msgid "Open your provider's account settings to review application access."
 msgstr "请打开提供方的账号设置，查看应用访问权限。"
 
-#: src/app/accounts.c:402 src/app/accounts.c:524
+#: src/app/accounts.c:429 src/app/accounts.c:560
 msgid "Select an account or calendar"
 msgstr "选择账号或日历"
 
-#: src/app/accounts.c:408
+#: src/app/accounts.c:439
 msgid "Stored on this computer"
 msgstr "存储在本机"
 
-#: src/app/accounts.c:413
+#: src/app/accounts.c:444
 #, c-format
 msgid "Last synchronized: %s"
 msgstr "上次同步：%s"
 
-#: src/app/accounts.c:417
+#: src/app/accounts.c:448
 msgid "Hide calendar"
 msgstr "隐藏日历"
 
-#: src/app/accounts.c:417 src/app/accounts.c:531
+#: src/app/accounts.c:448 src/app/accounts.c:571
 msgid "Show calendar"
 msgstr "显示日历"
 
-#: src/app/accounts.c:417
+#: src/app/accounts.c:448
 msgid "Disable account"
 msgstr "停用账号"
 
-#: src/app/accounts.c:417
+#: src/app/accounts.c:448
 msgid "Enable account"
 msgstr "启用账号"
 
-#: src/app/accounts.c:487 src/app/accounts.c:492 src/app/accounts.c:542
+#: src/app/accounts.c:468 src/app/accounts.c:565 src/app/accounts.c:566
+#: src/app/accounts.c:567
+msgid "Calendar color"
+msgstr "日历颜色"
+
+#: src/app/accounts.c:523 src/app/accounts.c:528 src/app/accounts.c:582
 msgid "iCal URL"
 msgstr "iCal 地址"
 
-#: src/app/accounts.c:492 src/app/accounts.c:549
+#: src/app/accounts.c:528 src/app/accounts.c:589
 #: src/app/source-properties.c:122
 msgid "CalDAV address"
 msgstr "CalDAV 地址"
 
-#: src/app/accounts.c:493
+#: src/app/accounts.c:529
 msgid "Email address"
 msgstr "邮箱地址"
 
-#: src/app/accounts.c:493 src/app/accounts.c:549
+#: src/app/accounts.c:529 src/app/accounts.c:589
 msgid "Username"
 msgstr "用户名"
 
-#: src/app/accounts.c:494
+#: src/app/accounts.c:530
 msgid "App-specific password"
 msgstr "应用专用密码"
 
-#: src/app/accounts.c:494 src/app/accounts.c:549 src/app/accounts.c:556
+#: src/app/accounts.c:530 src/app/accounts.c:589 src/app/accounts.c:596
 #: src/backends/source-settings.c:57
 msgid "Password"
 msgstr "密码"
 
-#: src/app/accounts.c:496
+#: src/app/accounts.c:532
 msgid "Sign in with Google in your browser to connect your calendars."
 msgstr "在浏览器中登录 Google，连接你的日历。"
 
-#: src/app/accounts.c:496
+#: src/app/accounts.c:532
 msgid "Use your Apple Account email and an app-specific password."
 msgstr "使用 Apple 账户邮箱和应用专用密码。"
 
-#: src/app/accounts.c:496
+#: src/app/accounts.c:532
 msgid "Enter your server address. Calendars are discovered automatically."
 msgstr "输入服务器地址，自动发现日历。"
 
-#: src/app/accounts.c:496
+#: src/app/accounts.c:532
 msgid ""
 "Subscribe to a calendar URL. Subscribed events are read-only and refresh "
 "automatically."
 msgstr "通过日历地址订阅。订阅日程只读，并会自动刷新。"
 
-#: src/app/accounts.c:498
+#: src/app/accounts.c:534
 msgid "Sign in with Google"
 msgstr "登录 Google"
 
-#: src/app/accounts.c:498
+#: src/app/accounts.c:534
 msgid "Subscribe"
 msgstr "订阅"
 
-#: src/app/accounts.c:498 src/app/accounts.c:559
+#: src/app/accounts.c:534 src/app/accounts.c:599
 msgid "Connect account"
 msgstr "连接账号"
 
-#: src/app/accounts.c:510
+#: src/app/accounts.c:546
 msgid "Accounts and calendars"
 msgstr "账号与日历"
 
-#: src/app/accounts.c:517
+#: src/app/accounts.c:553
 msgid "Add account"
 msgstr "添加账号"
 
-#: src/app/accounts.c:520
+#: src/app/accounts.c:556
 msgid "Refresh accounts"
 msgstr "刷新账号"
 
-#: src/app/accounts.c:529
+#: src/app/accounts.c:569
 msgid "Error details"
 msgstr "错误详情"
 
-#: src/app/accounts.c:532
+#: src/app/accounts.c:572
 msgid "Sign in / Reconnect"
 msgstr "登录／重新连接"
 
-#: src/app/accounts.c:534
+#: src/app/accounts.c:574
 msgid "Advanced settings"
 msgstr "高级设置"
 
-#: src/app/accounts.c:535
+#: src/app/accounts.c:575
 msgid "Settings"
 msgstr "设置"
 
-#: src/app/accounts.c:536
+#: src/app/accounts.c:576
 msgid "Manage server calendars"
 msgstr "管理服务端日历"
 
-#: src/app/accounts.c:537
+#: src/app/accounts.c:577
 msgid "Manage provider authorization…"
 msgstr "管理提供方授权…"
 
-#: src/app/accounts.c:538
+#: src/app/accounts.c:578
 msgid "Remove from this computer…"
 msgstr "从本机移除…"
 
-#: src/app/accounts.c:541
+#: src/app/accounts.c:581
 msgid "Choose an account type"
 msgstr "选择账号类型"
 
-#: src/app/accounts.c:544 src/app/accounts.c:561
+#: src/app/accounts.c:584 src/app/accounts.c:601
 msgid "Back"
 msgstr "返回"
 
-#: src/app/accounts.c:549
+#: src/app/accounts.c:589
 msgid "Name"
 msgstr "名称"
 
-#: src/app/accounts.c:550
+#: src/app/accounts.c:590
 msgid "Optional"
 msgstr "可选"
 
@@ -402,7 +415,7 @@ msgid "Repeating"
 msgstr "重复日程"
 
 #: src/app/agenda.c:152 src/app/editor.c:394 src/app/editor.c:553
-#: src/app/search.c:59 src/app/window.c:333
+#: src/app/search.c:59 src/app/window.c:330
 msgid "All day"
 msgstr "全天"
 
@@ -424,18 +437,18 @@ msgid "Arrow keys select a date; Page Up and Page Down change month."
 msgstr "方向键选择日期；Page Up 和 Page Down 切换月份。"
 
 #: src/app/agenda.c:206 src/app/pending.c:66 src/app/search.c:52
-#: src/app/window.c:330
+#: src/app/window.c:327
 msgid "Needs review"
 msgstr "需要检查"
 
-#: src/app/agenda.c:206 src/app/search.c:52 src/app/window.c:330
+#: src/app/agenda.c:206 src/app/search.c:52 src/app/window.c:327
 msgid "Pending"
 msgstr "待同步"
 
 #: src/app/agenda.c:206 src/app/agenda.c:209 src/app/import.c:74
 #: src/app/managed-pending.c:25 src/app/managed-pending.c:49
-#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:329
-#: src/app/window.c:421 src/app/window.c:619
+#: src/app/pending.c:64 src/app/search.c:51 src/app/window.c:326
+#: src/app/window.c:418 src/app/window.c:616
 msgid "Untitled event"
 msgstr "无标题日程"
 
@@ -443,8 +456,8 @@ msgstr "无标题日程"
 msgid "No events available for this day"
 msgstr "暂无可显示的当日日程"
 
-#: src/app/agenda.c:231 src/app/agenda.c:292 src/app/calendar-selector.c:79
-#: src/app/search.c:123 src/app/window.c:962 src/app/window.c:1192
+#: src/app/agenda.c:231 src/app/agenda.c:314 src/app/calendar-selector.c:79
+#: src/app/search.c:123 src/app/window.c:942 src/app/window.c:1172
 msgid "Loading calendars…"
 msgstr "正在加载日历……"
 
@@ -458,24 +471,24 @@ msgid "%u event on this day"
 msgid_plural "%u events on this day"
 msgstr[0] "当日有 %u 条日程"
 
-#: src/app/agenda.c:272 src/calendar/snapshot.c:13
+#: src/app/agenda.c:294 src/calendar/snapshot.c:13
 msgid "Calendar synchronization failed"
 msgstr "日历同步失败"
 
-#: src/app/agenda.c:403 src/app/window.c:1122
+#: src/app/agenda.c:425 src/app/window.c:1102
 msgid "Today"
 msgstr "今天"
 
-#: src/app/agenda.c:403 src/app/editor.c:341 src/app/editor.c:526
-#: src/app/window.c:1167
+#: src/app/agenda.c:425 src/app/editor.c:341 src/app/editor.c:526
+#: src/app/window.c:1147
 msgid "New event"
 msgstr "新建日程"
 
-#: src/app/agenda.c:417
+#: src/app/agenda.c:439
 msgid "Daily agenda"
 msgstr "当日日程"
 
-#: src/app/agenda.c:426 src/panel/clock.c:670
+#: src/app/agenda.c:448 src/panel/clock.c:670
 msgid "Open Calendar"
 msgstr "打开日历"
 
@@ -1393,10 +1406,6 @@ msgstr "合并配置与忙闲查询…"
 msgid "Cancel query"
 msgstr "取消查询"
 
-#: src/app/calendar-selector.c:22
-msgid "The calendar is no longer available"
-msgstr "此日历已不可用"
-
 #: src/app/calendar-selector.c:79
 msgid "No calendars available"
 msgstr "没有可用的日历"
@@ -1409,7 +1418,7 @@ msgstr "日历"
 msgid "Visible calendars"
 msgstr "显示的日历"
 
-#: src/app/calendar-selector.c:117 src/app/window.c:1172 src/app/window.c:1200
+#: src/app/calendar-selector.c:117 src/app/window.c:1152 src/app/window.c:1180
 msgid "Accounts"
 msgstr "账号"
 
@@ -2321,7 +2330,7 @@ msgstr "回调地址(_A)："
 msgid "Could not configure the OAuth callback handler"
 msgstr "无法配置 OAuth 回调处理器"
 
-#: src/app/oauth-response.c:23 src/app/window.c:1113 src/panel/clock.c:600
+#: src/app/oauth-response.c:23 src/app/window.c:1093 src/panel/clock.c:600
 msgid "Clock with CalDAV"
 msgstr "时钟与日历"
 
@@ -2385,7 +2394,7 @@ msgid ""
 "preserved."
 msgstr "丢弃此本地待处理操作？服务器上的日历数据将保留。"
 
-#: src/app/pending.c:135 src/app/window.c:1174
+#: src/app/pending.c:135 src/app/window.c:1154
 msgid "Pending changes"
 msgstr "待处理变更"
 
@@ -2406,7 +2415,7 @@ msgstr "附件操作记录…"
 msgid "Could not save preferences: %s"
 msgstr "无法保存偏好设置：%s"
 
-#: src/app/preferences.c:33 src/app/window.c:1180
+#: src/app/preferences.c:33 src/app/window.c:1160
 msgid "Preferences"
 msgstr "偏好设置"
 
@@ -2664,7 +2673,7 @@ msgstr "搜索已取消"
 msgid "Press Search to load this date range"
 msgstr "点击“搜索”加载此日期范围"
 
-#: src/app/search.c:144 src/app/window.c:1132
+#: src/app/search.c:144 src/app/window.c:1112
 msgid "Choose a date"
 msgstr "选择日期"
 
@@ -2676,7 +2685,7 @@ msgstr "搜索日程"
 msgid "Search text"
 msgstr "搜索内容"
 
-#: src/app/search.c:172 src/app/window.c:1183
+#: src/app/search.c:172 src/app/window.c:1163
 msgid "Search title, location and description"
 msgstr "搜索标题、地点和描述"
 
@@ -2688,7 +2697,7 @@ msgstr "开始日期"
 msgid "Through (inclusive)"
 msgstr "结束日期（含当天）"
 
-#: src/app/search.c:178 src/app/window.c:1166 src/app/window.c:1169
+#: src/app/search.c:178 src/app/window.c:1146 src/app/window.c:1149
 msgid "Search"
 msgstr "搜索"
 
@@ -2826,101 +2835,101 @@ msgstr ""
 msgid "Keep calendars"
 msgstr "保留两端日历"
 
-#: src/app/window.c:298
+#: src/app/window.c:295
 msgid "Choose another date for a timed event; this date has no local time."
 msgstr "此日期没有本地时刻，请为定时日程选择其他日期。"
 
-#: src/app/window.c:440
+#: src/app/window.c:437
 #, c-format
 msgid "+%u more event"
 msgid_plural "+%u more events"
 msgstr[0] ""
 
-#: src/app/window.c:542 src/app/window.c:1148
+#: src/app/window.c:539 src/app/window.c:1128
 msgid "Month"
 msgstr "月"
 
-#: src/app/window.c:615
+#: src/app/window.c:612
 msgid "Drag to move. Review and save in the editor."
 msgstr "拖动可移动日程。请在编辑器中检查并保存。"
 
-#: src/app/window.c:616
+#: src/app/window.c:613
 msgid ""
 "Drag to move. Drag the bottom edge to resize. Review and save in the editor."
 msgstr "拖动可移动日程，拖动下边缘可调整结束时间。请在编辑器中检查并保存。"
 
-#: src/app/window.c:617
+#: src/app/window.c:614
 msgid ""
 "Drag to move. Drag the top edge to resize. Review and save in the editor."
 msgstr "拖动可移动日程，拖动上边缘可调整开始时间。请在编辑器中检查并保存。"
 
-#: src/app/window.c:618
+#: src/app/window.c:615
 msgid ""
 "Drag to move. Drag the top or bottom edge to resize. Review and save in the "
 "editor."
 msgstr "拖动以改期，拖动上边缘或下边缘以调整时长。在编辑器中核对并保存。"
 
-#: src/app/window.c:871
+#: src/app/window.c:868
 msgid "Add an account to display your calendars"
 msgstr "添加账号以显示日历"
 
-#: src/app/window.c:871
+#: src/app/window.c:868
 msgid "All calendars are hidden — choose calendars to display"
 msgstr "所有日历已隐藏，请选择要显示的日历"
 
-#: src/app/window.c:871
+#: src/app/window.c:868
 msgid "No events in this date range"
 msgstr "此日期范围内没有日程"
 
-#: src/app/window.c:874 src/app/window.c:890
+#: src/app/window.c:871 src/app/window.c:887
 msgid "Refresh search results to locate this event."
 msgstr "请刷新搜索结果以定位此日程。"
 
-#: src/app/window.c:1026
+#: src/app/window.c:1006
 msgid "Enter a valid date in YYYY-MM-DD format"
 msgstr "请输入有效日期，格式为 YYYY-MM-DD"
 
-#: src/app/window.c:1124
+#: src/app/window.c:1104
 msgid "Previous period"
 msgstr "上一时段"
 
-#: src/app/window.c:1125
+#: src/app/window.c:1105
 msgid "Next period"
 msgstr "下一时段"
 
-#: src/app/window.c:1135 data/clock-dialog.glade:700
+#: src/app/window.c:1115 data/clock-dialog.glade:700
 msgid "Date"
 msgstr "日期"
 
-#: src/app/window.c:1141
+#: src/app/window.c:1121
 msgid "Go to date"
 msgstr "转到日期"
 
-#: src/app/window.c:1148
+#: src/app/window.c:1128
 msgid "Day"
 msgstr "日"
 
-#: src/app/window.c:1148
+#: src/app/window.c:1128
 msgid "Three days"
 msgstr "三日"
 
-#: src/app/window.c:1148
+#: src/app/window.c:1128
 msgid "Seven days"
 msgstr "七日"
 
-#: src/app/window.c:1170 src/app/window.c:1171
+#: src/app/window.c:1150 src/app/window.c:1151
 msgid "Calendar menu"
 msgstr "日历菜单"
 
-#: src/app/window.c:1176
+#: src/app/window.c:1156
 msgid "Import ICS…"
 msgstr "导入 ICS…"
 
-#: src/app/window.c:1177
+#: src/app/window.c:1157
 msgid "Export calendar…"
 msgstr "导出日历…"
 
-#: src/app/window.c:1178
+#: src/app/window.c:1158
 msgid "Search dates…"
 msgstr "按日期范围搜索…"
 
@@ -3933,10 +3942,6 @@ msgstr "服务器未提供调度发件箱"
 #: src/backends/source-settings.c:56
 msgid "No authentication"
 msgstr "无需认证"
-
-#: src/backends/source-settings.c:120
-msgid "These settings are managed by the account provider"
-msgstr "这些设置由账号提供方管理"
 
 #: src/backends/source-settings.c:125
 msgid "Enter a name, a valid calendar color and valid connection intervals"

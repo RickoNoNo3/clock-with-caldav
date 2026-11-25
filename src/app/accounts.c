@@ -21,7 +21,7 @@ typedef enum { ACCOUNTS_IDLE, ACCOUNTS_LOADING, ACCOUNTS_CONFIRM, ACCOUNTS_WRITI
 typedef struct {
   GtkWidget *dialog, *list, *name, *url, *user, *password, *status, *proxy, *method, *add, *controls;
   GtkWidget *pages, *details, *detail_name, *detail_status, *detail_error, *error_details, *toggle, *login, *edit, *server, *authorization, *remove;
-  GtkWidget *form, *form_title, *form_hint, *add_button, *refresh_button, *child;
+  GtkWidget *form, *form_title, *form_hint, *add_button, *refresh_button, *child, *color, *color_row;
   guint provider;
   gchar *notice, *wanted_uid;
   AccountsState state;
@@ -32,8 +32,8 @@ typedef struct {
   GCallback changed;
   gpointer changed_data;
 } Accounts;
-typedef enum { LOAD, ADD_ACCOUNT, ADD_SUBSCRIPTION, TOGGLE, REMOVE_LOCAL, PREPARE_OAUTH, FINISH_OAUTH } Action;
-typedef struct { gint refs; guint generation; Action action; ESourceRegistry *registry; ESource *source; gchar *certificate; GTlsCertificateFlags certificate_errors; gboolean trust_attempted; gchar *name, *url, *user, *password, *method, *identity; gboolean removed; CwcProxySettings proxy; } Work;
+typedef enum { LOAD, ADD_ACCOUNT, ADD_SUBSCRIPTION, TOGGLE, SET_COLOR, REMOVE_LOCAL, PREPARE_OAUTH, FINISH_OAUTH } Action;
+typedef struct { gint refs; guint generation; Action action; ESourceRegistry *registry; ESource *source; gchar *certificate; GTlsCertificateFlags certificate_errors; gboolean trust_attempted; gchar *name, *url, *user, *password, *method, *identity, *color, *previous_color; gboolean removed; CwcProxySettings proxy; } Work;
 static void start(Accounts *, Action);
 static void authorize(Accounts *, Work *);
 static void selected(GtkListBox *, GtkListBoxRow *, Accounts *);
@@ -63,8 +63,17 @@ static void update_row(ESource *source, GParamSpec *param G_GNUC_UNUSED, GtkList
   gboolean active=e_source_get_enabled(source) && GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source),"effective-enabled"))!=1 && (collection || (extension && e_source_selectable_get_selected(e_source_get_extension(source,extension))));
   const gchar *kind=collection ? _("Account") : _("Calendar");
   const gchar *status = e_source_has_extension(source, E_SOURCE_EXTENSION_WEBDAV_BACKEND) ? connection_status(source) : "";
-  g_autofree gchar *text = g_strdup_printf("%s  %s\n%s%s%s", active ? "●" : "○", e_source_get_display_name(source), kind, *status ? " · " : "", status);
-  gtk_label_set_text(GTK_LABEL(gtk_bin_get_child(GTK_BIN(row))), text);
+  const gchar *prefix=collection ? (active ? "●  ":"○  ") : active ? "":"○  ";
+  g_autofree gchar *text = g_strdup_printf("%s%s\n%s%s%s",prefix,e_source_get_display_name(source),kind,*status ? " · ":"",status);
+  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(row),"label")),text);
+}
+static gboolean draw_color(GtkWidget *widget,cairo_t *cr,ESource *source) {
+  ESourceSelectable *selectable=e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR);
+  GdkRGBA color;if(!gdk_rgba_parse(&color,e_source_selectable_get_color(selectable) ?: "")) gdk_rgba_parse(&color,"#3584e4");
+  double x=gtk_widget_get_allocated_width(widget)/2.0,y=gtk_widget_get_allocated_height(widget)/2.0;
+  gdk_cairo_set_source_rgba(cr,&color);cairo_arc(cr,x,y,6.5,0,2*G_PI);cairo_fill_preserve(cr);
+  GdkRGBA edge;gtk_style_context_get_color(gtk_widget_get_style_context(widget),GTK_STATE_FLAG_NORMAL,&edge);edge.alpha=.35;gdk_cairo_set_source_rgba(cr,&edge);cairo_set_line_width(cr,1);cairo_stroke(cr);
+  return FALSE;
 }
 static void free_accounts(gpointer data) {
   Accounts *a = data; g_clear_object(&a->cancel); g_clear_object(&a->registry); g_free(a->notice);g_free(a->wanted_uid); g_free(a);
@@ -72,7 +81,7 @@ static void free_accounts(gpointer data) {
 static void free_work(gpointer data) {
   Work *w = data; if(!g_atomic_int_dec_and_test(&w->refs)) return;
   g_clear_object(&w->registry); g_clear_object(&w->source); g_free(w->certificate);
-  g_free(w->method); g_free(w->identity); g_free(w->name); g_free(w->url); g_free(w->user); secret_password_free(w->password); cwc_proxy_settings_clear(&w->proxy); g_free(w);
+  g_free(w->method); g_free(w->identity); g_free(w->name); g_free(w->url); g_free(w->user);g_free(w->color);g_free(w->previous_color);secret_password_free(w->password); cwc_proxy_settings_clear(&w->proxy); g_free(w);
 }
 static void work(GTask *task, gpointer object G_GNUC_UNUSED, gpointer data, GCancellable *cancel) {
   Work *w = data;
@@ -133,6 +142,15 @@ static void work(GTask *task, gpointer object G_GNUC_UNUSED, gpointer data, GCan
   }
   if (w->action == ADD_SUBSCRIPTION) {
     w->source = cwc_calendar_create_subscription(registry, w->name, w->url, &w->proxy, cancel, &error);
+  } else if(w->action==SET_COLOR) {
+    g_autoptr(GMutexLocker) lock=g_mutex_locker_new(cwc_proxy_source_mutex());
+    g_autoptr(ESource) current=e_source_registry_ref_source(registry,e_source_get_uid(w->source));
+    if(!current || !e_source_has_extension(current,E_SOURCE_EXTENSION_CALENDAR)) g_set_error_literal(&error,G_IO_ERROR,G_IO_ERROR_NOT_FOUND,_("The calendar is no longer available"));
+    else if(!e_source_get_writable(current)) g_set_error_literal(&error,G_IO_ERROR,G_IO_ERROR_PERMISSION_DENIED,_("These settings are managed by the account provider"));
+    else {
+      ESourceSelectable *selectable=e_source_get_extension(current,E_SOURCE_EXTENSION_CALENDAR);g_autofree gchar *previous=e_source_selectable_dup_color(selectable);
+      e_source_selectable_set_color(selectable,w->color);if(!e_source_write_sync(current,cancel,&error)) e_source_selectable_set_color(selectable,previous);
+    }
   } else if (w->action == TOGGLE) {
     if (cwc_source_authorization_pending_get(w->source)) {
       g_task_return_new_error(task,G_IO_ERROR,G_IO_ERROR_PENDING,"%s",_("Sign in to finish setting up this account")); return;
@@ -229,6 +247,7 @@ static void done(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UNU
   gtk_widget_set_sensitive(a->dialog, TRUE);
   state(a,a->child ? ACCOUNTS_CHILD:ACCOUNTS_IDLE,NULL);
   if (error) {
+    if(w->action==SET_COLOR) {GdkRGBA previous;if(gdk_rgba_parse(&previous,w->previous_color ?: "#3584e4")) gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(a->color),&previous);}
     if (w->action==PREPARE_OAUTH || w->action==FINISH_OAUTH) {
       g_free(a->notice);a->notice=g_strdup(error->message);start(a,LOAD);return;
     }
@@ -274,11 +293,17 @@ static void start(Accounts *a, Action action) {
   }
   if (action==ADD_ACCOUNT && g_strcmp0(w->method,"password")) {w->action=PREPARE_OAUTH;secret_password_free(w->password);w->password=NULL;}
   cwc_proxy_editor_read(a->proxy,&w->proxy);
-  if (action == TOGGLE || action == REMOVE_LOCAL) {
+  if (action == TOGGLE || action == SET_COLOR || action == REMOVE_LOCAL) {
     GtkListBoxRow *row = gtk_list_box_get_selected_row(GTK_LIST_BOX(a->list));
     ESource *source = row ? g_object_get_data(G_OBJECT(row), "source") : NULL;
     if (!source) { free_work(w); return; }
     w->source = g_object_ref(source);
+    if(action==SET_COLOR) {
+      if(!e_source_has_extension(source,E_SOURCE_EXTENSION_CALENDAR)) {free_work(w);return;}
+      GdkRGBA color;gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(a->color),&color);
+      w->color=g_strdup_printf("#%02x%02x%02x",(guint)(color.red*255+.5),(guint)(color.green*255+.5),(guint)(color.blue*255+.5));
+      w->previous_color=e_source_selectable_dup_color(e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR));
+    }
     if (action == REMOVE_LOCAL) {
       if (!e_source_get_removable(source)) { gtk_label_set_text(GTK_LABEL(a->status), _("This source is managed by its account provider")); free_work(w); return; }
       state(a,ACCOUNTS_CONFIRM,NULL);
@@ -294,7 +319,7 @@ static void start(Accounts *a, Action action) {
   if ((action == ADD_ACCOUNT || action == ADD_SUBSCRIPTION) && !*w->name) {
     gtk_label_set_text(GTK_LABEL(a->status), _("Enter a name")); free_work(w); return;
   }
-  const gchar *activity=action==LOAD ? _("Loading accounts…") : action==REMOVE_LOCAL ? _("Removing from this computer…") : action==TOGGLE ? _("Saving settings…") : action==ADD_SUBSCRIPTION ? _("Subscribing to calendar…"):_("Connecting account…");
+  const gchar *activity=action==LOAD ? _("Loading accounts…") : action==REMOVE_LOCAL ? _("Removing from this computer…") : (action==TOGGLE || action==SET_COLOR) ? _("Saving settings…") : action==ADD_SUBSCRIPTION ? _("Subscribing to calendar…"):_("Connecting account…");
   state(a,action==LOAD ? ACCOUNTS_LOADING:ACCOUNTS_WRITING,activity);
   run_work(a,w);free_work(w);
 }
@@ -307,6 +332,7 @@ static GtkWidget *button(Accounts *a, const gchar *label, Action action) {
   if (action == LOAD) gtk_widget_set_name(widget,"accounts-refresh");
   g_signal_connect(widget, "clicked", G_CALLBACK(clicked), a); return widget;
 }
+static void color_set(GtkColorButton *button G_GNUC_UNUSED,Accounts *a) {start(a,SET_COLOR);}
 static GtkWidget *field(GtkGrid *grid, guint row, const gchar *label) {
   GtkWidget *entry = gtk_entry_new(), *name = gtk_label_new(label); gtk_label_set_xalign(GTK_LABEL(name), 0);
   gtk_label_set_mnemonic_widget(GTK_LABEL(name),entry);atk_object_set_name(gtk_widget_get_accessible(entry),label);
@@ -399,10 +425,15 @@ static void sign_in(GtkButton *button G_GNUC_UNUSED, Accounts *a) {
 static void selected(GtkListBox *list G_GNUC_UNUSED, GtkListBoxRow *row, Accounts *a) {
   ESource *source=row ? g_object_get_data(G_OBJECT(row),"source"):NULL;
   gtk_widget_set_sensitive(a->details,source!=NULL);
+  gtk_widget_set_visible(a->color_row,source && e_source_has_extension(source,E_SOURCE_EXTENSION_CALENDAR));
   gtk_label_set_text(GTK_LABEL(a->detail_name),source ? e_source_get_display_name(source):_("Select an account or calendar"));
   if (!source) {gtk_label_set_text(GTK_LABEL(a->detail_status),"");return;}
   CwcSourceSettings *s=g_object_get_data(G_OBJECT(source),"settings");
   gboolean calendar=cwc_source_selectable_extension(source)!=NULL;
+  if(calendar) {
+    GdkRGBA color;if(!gdk_rgba_parse(&color,e_source_selectable_get_color(e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR)) ?: "")) gdk_rgba_parse(&color,"#3584e4");
+    gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(a->color),&color);gtk_widget_set_sensitive(a->color,e_source_get_writable(source));
+  }
   gboolean remote=e_source_has_extension(source,E_SOURCE_EXTENSION_WEBDAV_BACKEND);
   gboolean caldav=remote && (!calendar || !g_strcmp0(e_source_backend_get_backend_name(e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR)),"caldav"));
   g_autofree gchar *text=g_strdup_printf("%s%s%s\n%s",calendar ? _("Calendar") : _("Account"),s && s->user && *s->user ? " · ":"",s && s->user ? s->user:"",remote ? connection_status(source):_("Stored on this computer"));
@@ -429,10 +460,15 @@ static void selection_status(ESource *source G_GNUC_UNUSED,GParamSpec *param G_G
   if (!a->destroyed && !g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(a->pages)),"details")) selected(GTK_LIST_BOX(a->list),gtk_list_box_get_selected_row(GTK_LIST_BOX(a->list)),a);
 }
 static void append_source(Accounts *a,ESource *source,guint depth) {
-  GtkWidget *row=gtk_list_box_row_new(),*label=gtk_label_new(NULL);
+  GtkWidget *row=gtk_list_box_row_new(),*label=gtk_label_new(NULL),*box=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,8);
   gtk_label_set_xalign(GTK_LABEL(label),0);gtk_label_set_max_width_chars(GTK_LABEL(label),28);gtk_label_set_ellipsize(GTK_LABEL(label),PANGO_ELLIPSIZE_END);
-  gtk_widget_set_margin_start(label,8+depth*20);gtk_widget_set_margin_top(label,10);gtk_widget_set_margin_bottom(label,10);
-  gtk_container_add(GTK_CONTAINER(row),label);g_object_set_data_full(G_OBJECT(row),"source",g_object_ref(source),g_object_unref);
+  gtk_widget_set_margin_start(box,8+depth*20);gtk_widget_set_margin_end(box,8);gtk_widget_set_margin_top(box,10);gtk_widget_set_margin_bottom(box,10);
+  if(e_source_has_extension(source,E_SOURCE_EXTENSION_CALENDAR)) {
+    GtkWidget *swatch=gtk_drawing_area_new();gtk_widget_set_size_request(swatch,16,16);gtk_widget_set_valign(swatch,GTK_ALIGN_CENTER);gtk_widget_set_name(swatch,"accounts-calendar-color");
+    atk_object_set_name(gtk_widget_get_accessible(swatch),_("Calendar color"));gtk_widget_set_tooltip_text(swatch,e_source_selectable_get_color(e_source_get_extension(source,E_SOURCE_EXTENSION_CALENDAR)));
+    g_signal_connect_object(swatch,"draw",G_CALLBACK(draw_color),source,0);gtk_box_pack_start(GTK_BOX(box),swatch,FALSE,FALSE,0);
+  }
+  gtk_box_pack_start(GTK_BOX(box),label,TRUE,TRUE,0);gtk_container_add(GTK_CONTAINER(row),box);g_object_set_data(G_OBJECT(row),"label",label);g_object_set_data_full(G_OBJECT(row),"source",g_object_ref(source),g_object_unref);
   update_row(source,NULL,GTK_LIST_BOX_ROW(row));g_signal_connect_object(source,"notify::connection-status",G_CALLBACK(update_row),row,0);
   g_signal_connect_object(source,"notify::connection-status",G_CALLBACK(selection_status),row,0);
   gtk_container_add(GTK_CONTAINER(a->list),row);
@@ -526,13 +562,17 @@ GtkWidget *cwc_accounts_open(GtkWindow *parent, GCallback changed, gpointer data
   gtk_box_pack_start(GTK_BOX(a->details),a->detail_name,FALSE,FALSE,0);
   a->detail_status=gtk_label_new(NULL);gtk_label_set_xalign(GTK_LABEL(a->detail_status),0);gtk_label_set_line_wrap(GTK_LABEL(a->detail_status),TRUE);gtk_label_set_selectable(GTK_LABEL(a->detail_status),TRUE);
   gtk_box_pack_start(GTK_BOX(a->details),a->detail_status,FALSE,FALSE,0);
+  a->color_row=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,10);GtkWidget *color_label=gtk_label_new(_("Calendar color"));gtk_label_set_xalign(GTK_LABEL(color_label),0);
+  a->color=gtk_color_button_new();gtk_widget_set_name(a->color,"accounts-color");gtk_color_button_set_title(GTK_COLOR_BUTTON(a->color),_("Calendar color"));gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(a->color),FALSE);
+  atk_object_set_name(gtk_widget_get_accessible(a->color),_("Calendar color"));gtk_label_set_mnemonic_widget(GTK_LABEL(color_label),a->color);
+  gtk_box_pack_start(GTK_BOX(a->color_row),color_label,TRUE,TRUE,0);gtk_box_pack_start(GTK_BOX(a->color_row),a->color,FALSE,FALSE,0);gtk_box_pack_start(GTK_BOX(a->details),a->color_row,FALSE,FALSE,0);g_signal_connect(a->color,"color-set",G_CALLBACK(color_set),a);
   a->error_details=gtk_expander_new(_("Error details"));a->detail_error=gtk_label_new(NULL);gtk_label_set_line_wrap(GTK_LABEL(a->detail_error),TRUE);gtk_label_set_xalign(GTK_LABEL(a->detail_error),0);gtk_label_set_max_width_chars(GTK_LABEL(a->detail_error),42);gtk_label_set_line_wrap_mode(GTK_LABEL(a->detail_error),PANGO_WRAP_WORD_CHAR);
   GtkWidget *error_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(error_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(error_scroll),120);gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(error_scroll),TRUE);gtk_container_add(GTK_CONTAINER(error_scroll),a->detail_error);gtk_container_add(GTK_CONTAINER(a->error_details),error_scroll);gtk_box_pack_start(GTK_BOX(a->details),a->error_details,FALSE,FALSE,0);
   a->toggle=button(a,_("Show calendar"),TOGGLE);gtk_box_pack_start(GTK_BOX(a->details),a->toggle,FALSE,FALSE,0);
   a->login=gtk_button_new_with_label(_("Sign in / Reconnect"));gtk_widget_set_name(a->login,"accounts-sign-in");g_signal_connect(a->login,"clicked",G_CALLBACK(sign_in),a);
   gtk_box_pack_start(GTK_BOX(a->details),a->login,FALSE,FALSE,0);
   GtkWidget *advanced=gtk_expander_new(_("Advanced settings")),*actions=gtk_box_new(GTK_ORIENTATION_VERTICAL,6);gtk_container_add(GTK_CONTAINER(advanced),actions);
-  a->edit=gtk_button_new_with_label(_("Settings"));gtk_widget_set_name(a->edit,"accounts-settings");g_signal_connect(a->edit,"clicked",G_CALLBACK(properties),a);gtk_box_pack_start(GTK_BOX(actions),a->edit,FALSE,FALSE,0);
+  a->edit=gtk_button_new_with_label(_("Settings"));gtk_widget_set_name(a->edit,"accounts-settings");g_signal_connect(a->edit,"clicked",G_CALLBACK(properties),a);gtk_box_pack_start(GTK_BOX(a->details),a->edit,FALSE,FALSE,0);
   a->server=gtk_button_new_with_label(_("Manage server calendars"));gtk_widget_set_name(a->server,"accounts-server-calendars");g_signal_connect(a->server,"clicked",G_CALLBACK(server_calendars),a);gtk_box_pack_start(GTK_BOX(actions),a->server,FALSE,FALSE,0);
   a->authorization=gtk_button_new_with_label(_("Manage provider authorization…"));gtk_widget_set_name(a->authorization,"accounts-provider-authorization");g_signal_connect(a->authorization,"clicked",G_CALLBACK(provider_authorization),a);gtk_box_pack_start(GTK_BOX(actions),a->authorization,FALSE,FALSE,0);
   a->remove=button(a,_("Remove from this computer…"),REMOVE_LOCAL);gtk_style_context_add_class(gtk_widget_get_style_context(a->remove),"destructive-action");gtk_box_pack_start(GTK_BOX(actions),a->remove,FALSE,FALSE,0);

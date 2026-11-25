@@ -59,7 +59,7 @@ static void workflow(void) {
   save(ca,"Cross midnight A","2026-03-01T23:30:00Z","2026-03-02T00:30:00Z");save(cb,"Visible B","2026-03-07T12:00:00Z","2026-03-07T13:00:00Z");save(cl,"Independent local","2026-03-10T12:00:00Z","2026-03-10T13:00:00Z");
   g_autoptr(ICalComponent) all=i_cal_component_new_from_string("BEGIN:VEVENT\r\nUID:agenda-all-day\r\nDTSTAMP:20260101T000000Z\r\nDTSTART;VALUE=DATE:20260305\r\nDTEND;VALUE=DATE:20260306\r\nSUMMARY:All day A\r\nEND:VEVENT\r\n");g_assert_true(cwc_calendar_save(ca,all,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
   GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);gtk_container_add(GTK_CONTAINER(window),agenda);cwc_agenda_set_timezone(CWC_AGENDA(agenda),"UTC");GtkCalendar *cal=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));gtk_calendar_select_month(cal,2,2026);gtk_calendar_select_day(cal,1);gtk_widget_show_all(window);
-  g_assert_true(gtk_calendar_get_display_options(cal)&GTK_CALENDAR_SHOW_DETAILS);g_assert_cmpint(gtk_calendar_get_detail_height_rows(cal),==,1);
+  g_assert_false(gtk_calendar_get_display_options(cal)&GTK_CALENDAR_SHOW_DETAILS);g_assert_cmpint(gtk_calendar_get_detail_height_rows(cal),==,0);
   verify(agenda,0,TRUE,TRUE,"UTC all calendars");visible(b,FALSE);verify(agenda,0,TRUE,FALSE,"hidden B");
   cwc_agenda_set_timezone(CWC_AGENDA(agenda),"America/New_York");verify(agenda,1,TRUE,FALSE,"New York hidden B");visible(b,TRUE);verify(agenda,1,TRUE,TRUE,"New York restored B");
   e_source_set_enabled(account,FALSE);persist(account);verify(agenda,1,FALSE,FALSE,"disabled account, local remains");e_source_set_enabled(account,TRUE);persist(account);verify(agenda,1,TRUE,TRUE,"enabled account restored");
