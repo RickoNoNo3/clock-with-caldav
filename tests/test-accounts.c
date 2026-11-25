@@ -75,6 +75,7 @@ static void workflow(void) {
   g_autoptr(ESourceRegistry) registry = cwc_registry_open(NULL, &error); g_assert_no_error(error);
   g_autoptr(ESource) source = cwc_calendar_create_local(registry, "Settings fixture", NULL, &error); g_assert_no_error(error);
   GtkWidget *accounts = cwc_accounts_open(NULL, G_CALLBACK(changed), NULL); g_object_ref(accounts); wait_accounts(accounts);
+  g_assert_true(cwc_accounts_open(NULL,G_CALLBACK(changed),NULL)==accounts);
   gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add-open")));
   for (guint provider=0;provider<4;provider++) {
     g_autofree gchar *id=g_strdup_printf("accounts-provider-%u",provider);
@@ -95,9 +96,10 @@ static void workflow(void) {
   }
   g_list_free(rows); g_assert_nonnull(selected); gtk_list_box_select_row(list, selected);
   gtk_button_clicked(GTK_BUTTON(widget(accounts, "accounts-settings"))); pump();
-  GList *windows = gtk_window_list_toplevels(); GtkWidget *dialog = NULL;
-  for (GList *it = windows; it; it = it->next) if (!g_strcmp0(gtk_widget_get_name(it->data), "source-properties")) dialog = it->data;
-  g_list_free(windows); g_assert_nonnull(dialog); g_object_ref(dialog);
+  gtk_button_clicked(GTK_BUTTON(widget(accounts, "accounts-settings")));pump();
+  GList *windows = gtk_window_list_toplevels(); GtkWidget *dialog = NULL;guint property_windows=0;
+  for (GList *it = windows; it; it = it->next) if (!g_strcmp0(gtk_widget_get_name(it->data), "source-properties")) {dialog = it->data;property_windows++;}
+  g_list_free(windows);g_assert_cmpuint(property_windows,==,1);g_assert_nonnull(dialog); g_object_ref(dialog);
   gtk_entry_set_text(GTK_ENTRY(widget(dialog, "source-name")), "");
   gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
   gint64 until = g_get_monotonic_time() + 10*G_USEC_PER_SEC;

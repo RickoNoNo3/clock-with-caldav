@@ -205,6 +205,8 @@ static void page_changed(GtkNotebook *notebook, GtkWidget *page G_GNUC_UNUSED, g
 }
 static void busy(Editor *e, gboolean state) {
   e->busy = state; gtk_widget_set_sensitive(e->notebook, !state);
+  GtkWidget *close=gtk_dialog_get_widget_for_response(GTK_DIALOG(e->dialog),GTK_RESPONSE_CANCEL);
+  if(close) gtk_button_set_label(GTK_BUTTON(close),state || e->pending_id || !e->writable ? _("Close"):_("Cancel"));
   gtk_widget_set_sensitive(e->export_button, !state && !e->create);
   gtk_widget_set_sensitive(e->copy_button,!state && !e->create && !e->pending_id);
   gtk_widget_set_sensitive(e->move_button,!state && !e->create && !e->pending_id && e->writable);
@@ -322,6 +324,7 @@ static void submit(Editor *e, Mutation *m) {
     m->pending->create = m->create; m->pending->remove = m->remove; m->pending->scope = m->scope;
   }
   busy(e, TRUE);
+  gtk_label_set_text(GTK_LABEL(e->error),m->load ? _("Loading event…") : m->remove ? _("Deleting event…"):_("Saving changes…"));
   GTask *task = g_task_new(e->dialog, e->cancel, saved, NULL);
   g_task_set_task_data(task, m, mutation_free); g_task_run_in_thread(task, mutate); g_object_unref(task);
 }

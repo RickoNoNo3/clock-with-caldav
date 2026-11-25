@@ -74,7 +74,7 @@ static gboolean respond(gpointer data G_GNUC_UNUSED) {
 }
 static void wait_accounts(GtkWidget *accounts) {
   gint64 until = g_get_monotonic_time() + 20*G_USEC_PER_SEC;
-  while (!gtk_widget_get_sensitive(accounts) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
+  while ((!gtk_widget_get_sensitive(accounts) || !gtk_widget_get_sensitive(widget(accounts,"accounts-controls"))) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
   g_assert_true(gtk_widget_get_sensitive(accounts));
 }
 static void select_source(GtkWidget *accounts, ESource *source) {
@@ -154,6 +154,7 @@ static ESource *find_account(ESourceRegistry *registry,const gchar *name) {
 }
 static GtkWidget *new_account_form(const gchar *name) {
   GtkWidget *accounts=cwc_accounts_open(NULL,G_CALLBACK(changed),NULL);g_object_ref(accounts);wait_accounts(accounts);
+  gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add-open")));gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-provider-2")));
   gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-name")),name);
   gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-url")),g_getenv("CWC_TEST_PROXY_TLS") ? g_getenv("CWC_TEST_PROXY_ORIGIN"):g_getenv("CWC_TEST_DAV_URL"));
   gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-user")),"test");
@@ -172,7 +173,7 @@ static void first_connection(void) {
   const gchar *name="First connection fixture";guint before=changes;
   GtkWidget *accounts=new_account_form(name);guint timer=g_timeout_add(20,respond,NULL);
   if(tls) {
-    trust_response=GTK_RESPONSE_CANCEL;gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-discover")));wait_accounts(accounts);
+    trust_response=GTK_RESPONSE_CANCEL;gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add")));wait_accounts(accounts);
     g_assert_cmpuint(changes,==,before);g_assert_cmpuint(trust_prompts,==,1);g_assert_null(find_account(registry,name));
     trust_response=GTK_RESPONSE_REJECT;gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add")));wait_accounts(accounts);
     g_assert_cmpuint(changes,==,before);g_assert_cmpuint(trust_prompts,==,2);
@@ -180,15 +181,10 @@ static void first_connection(void) {
     g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(accounts,"accounts-status"))),!=,"");
     g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(widget(accounts,"accounts-password"))),==,g_getenv("CWC_TEST_DAV_PASSWORD"));
   }
-  gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-name")),"");
-  trust_response=GTK_RESPONSE_ACCEPT;gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-discover")));wait_accounts(accounts);
-  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(accounts,"accounts-status"))),==,"");
-  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(accounts,"accounts-results"))),!=,"");
-  g_assert_null(find_account(registry,name));g_assert_cmpuint(changes,==,before);
-  gtk_entry_set_text(GTK_ENTRY(widget(accounts,"accounts-name")),name);
+  trust_response=GTK_RESPONSE_ACCEPT;
   gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add")));wait_accounts(accounts);
   g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(accounts,"accounts-status"))),==,"");
-  g_assert_cmpuint(changes,==,before+1);g_assert_cmpuint(trust_prompts,==,tls ? 4:0);
+  g_assert_cmpuint(changes,==,before+1);g_assert_cmpuint(trust_prompts,==,tls ? 3:0);
   g_assert_cmpuint(password_prompts,==,0);
   g_autoptr(ESource) source=find_account(registry,name);g_assert_nonnull(source);
   g_autofree gchar *password=NULL;g_assert_true(e_source_lookup_password_sync(source,NULL,&password,&error));g_assert_no_error(error);
@@ -213,7 +209,7 @@ static void first_connection(void) {
   gtk_widget_destroy(accounts);g_object_unref(accounts);
   if(tls) {
     accounts=new_account_form("Destroyed first connection");login_parent=accounts;destroy_parent=TRUE;
-    gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-discover")));
+    gtk_button_clicked(GTK_BUTTON(widget(accounts,"accounts-add")));
     until=g_get_monotonic_time()+10*G_USEC_PER_SEC;
     while(gtk_widget_get_visible(accounts) && g_get_monotonic_time()<until) {pump();g_usleep(1000);}
     g_assert_false(gtk_widget_get_visible(accounts));g_assert_false(destroy_parent);

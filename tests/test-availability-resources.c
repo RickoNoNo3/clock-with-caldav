@@ -463,10 +463,8 @@ static void manager_template(GtkWidget *dialog) {
 static void manager_workflow(void) {
   Server server={.scheduling=TRUE};start_server(&server);g_autoptr(GError) error=NULL;g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);g_autoptr(ESource) source=fixture_source(registry,"Availability account UI",server.url);
   GtkWidget *accounts=cwc_accounts_open(NULL,NULL,NULL);gint64 until=g_get_monotonic_time()+10*G_USEC_PER_SEC;
-  while(!gtk_widget_get_sensitive(accounts)) {pump();g_assert_cmpint(g_get_monotonic_time(),<,until);g_usleep(10000);}
-  GtkWidget *list=find_widget(accounts,"accounts-list");GList *rows=gtk_container_get_children(GTK_CONTAINER(list));GtkListBoxRow *selected_row=NULL;
-  for(GList *i=rows;i;i=i->next) {ESource *candidate=g_object_get_data(G_OBJECT(i->data),"source");if(candidate && e_source_equal(candidate,source)) selected_row=i->data;}g_list_free(rows);g_assert_nonnull(selected_row);gtk_list_box_select_row(GTK_LIST_BOX(list),selected_row);click(accounts,"accounts-availability");
-  GtkWidget *dialog=find_window("availability-manager");g_assert_nonnull(dialog);manager_ready(dialog);g_assert_false(gtk_widget_get_sensitive(accounts));g_assert_true(gtk_text_view_get_editable(GTK_TEXT_VIEW(find_widget(dialog,"availability-editor"))));
+  while(!gtk_widget_get_sensitive(find_widget(accounts,"accounts-controls"))) {pump();g_assert_cmpint(g_get_monotonic_time(),<,until);g_usleep(10000);}
+  GtkWidget *dialog=cwc_availability_open(GTK_WINDOW(accounts),e_source_get_uid(source),server.url);g_assert_nonnull(dialog);manager_ready(dialog);g_assert_true(gtk_window_get_transient_for(GTK_WINDOW(dialog))==GTK_WINDOW(accounts));g_assert_true(gtk_text_view_get_editable(GTK_TEXT_VIEW(find_widget(dialog,"availability-editor"))));
   fill_entry(dialog,"availability-from","27:00");click(dialog,"availability-template");g_assert_false(gtk_widget_get_sensitive(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),GTK_RESPONSE_APPLY)));fill_entry(dialog,"availability-from","09:00");manager_template(dialog);
   GtkWidget *book=gtk_widget_get_parent(gtk_widget_get_parent(find_widget(dialog,"availability-editor")));g_assert_true(GTK_IS_NOTEBOOK(book));gtk_notebook_set_current_page(GTK_NOTEBOOK(book),1);manager_screenshot(dialog,"availability-template");
   fill_entry(dialog,"availability-preview-date","invalid");click(dialog,"availability-preview-button");manager_ready(dialog);g_assert_true(gtk_widget_get_sensitive(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),GTK_RESPONSE_APPLY)));g_autofree gchar *invalid_preview=view_text(find_widget(dialog,"availability-preview"));g_assert_cmpstr(invalid_preview,==,"");
@@ -478,7 +476,7 @@ static void manager_workflow(void) {
   mode(&server,UNAVAILABLE);gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_APPLY);manager_ready(dialog);g_assert_cmpuint(writes(&server),==,before);g_assert_true(gtk_widget_get_sensitive(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),1003)));g_assert_false(gtk_text_view_get_editable(GTK_TEXT_VIEW(find_widget(dialog,"availability-editor"))));manager_screenshot(dialog,"availability-pending");
   g_autoptr(GPtrArray) pending=cwc_outbox_list(NULL,&error);g_assert_no_error(error);g_assert_cmpuint(pending->len,==,1);CwcPending *queued=pending->pdata[0];g_assert_nonnull(queued->availability);g_assert_true(cwc_component_content_equal(queued->resource,updated));gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CLOSE);pump();g_assert_true(gtk_widget_get_sensitive(accounts));
   mode(&server,NORMAL);queued->retry_at=0;g_assert_true(cwc_outbox_store(NULL,queued,&error));g_assert_no_error(error);CwcReplayResult result=batch(registry,NULL);g_assert_cmpuint(result.completed,==,1);g_autoptr(CwcAvailabilityRemote) synced=property_load(registry,source);g_assert_true(cwc_component_content_equal(synced->calendar,updated));
-  click(accounts,"accounts-availability");dialog=find_window("availability-manager");manager_ready(dialog);before=writes(&server);g_timeout_add(10,cancel_confirm,NULL);gtk_dialog_response(GTK_DIALOG(dialog),1002);g_assert_cmpuint(writes(&server),==,before);g_timeout_add(10,confirm,NULL);gtk_dialog_response(GTK_DIALOG(dialog),1002);manager_ready(dialog);g_autoptr(CwcAvailabilityRemote) deleted=property_load(registry,source);g_assert_false(deleted->present);
+  dialog=cwc_availability_open(GTK_WINDOW(accounts),e_source_get_uid(source),server.url);manager_ready(dialog);before=writes(&server);g_timeout_add(10,cancel_confirm,NULL);gtk_dialog_response(GTK_DIALOG(dialog),1002);g_assert_cmpuint(writes(&server),==,before);g_timeout_add(10,confirm,NULL);gtk_dialog_response(GTK_DIALOG(dialog),1002);manager_ready(dialog);g_autoptr(CwcAvailabilityRemote) deleted=property_load(registry,source);g_assert_false(deleted->present);
   permissions(&server,FALSE,TRUE,TRUE);click(dialog,"availability-load");manager_ready(dialog);g_assert_false(gtk_text_view_get_editable(GTK_TEXT_VIEW(find_widget(dialog,"availability-editor"))));g_assert_false(gtk_widget_is_sensitive(find_widget(dialog,"availability-template")));gtk_widget_destroy(dialog);gtk_widget_destroy(accounts);pump();remove_source(registry,source);stop_server(&server);
 }
 static void manager_resources(void) {
@@ -551,11 +549,8 @@ static void manager_account_parent_destroy(void) {
   for(guint phase=0;phase<3;phase++) {
     GtkWidget *parent=gtk_window_new(GTK_WINDOW_TOPLEVEL),*accounts=cwc_accounts_open(GTK_WINDOW(parent),NULL,NULL);gtk_widget_show(parent);
     gint64 until=g_get_monotonic_time()+10*G_USEC_PER_SEC;
-    while(!gtk_widget_get_sensitive(accounts)) {pump();g_assert_cmpint(g_get_monotonic_time(),<,until);g_usleep(1000);}
-    GtkWidget *list=find_widget(accounts,"accounts-list");GList *rows=gtk_container_get_children(GTK_CONTAINER(list));GtkListBoxRow *selected_row=NULL;
-    for(GList *it=rows;it;it=it->next) {ESource *candidate=g_object_get_data(G_OBJECT(it->data),"source");if(candidate && e_source_equal(candidate,source)) selected_row=it->data;}
-    g_list_free(rows);g_assert_nonnull(selected_row);gtk_list_box_select_row(GTK_LIST_BOX(list),selected_row);click(accounts,"accounts-availability");
-    GtkWidget *dialog=find_window("availability-manager");g_assert_nonnull(dialog);g_assert_false(gtk_widget_get_sensitive(accounts));
+    while(!gtk_widget_get_sensitive(find_widget(accounts,"accounts-controls"))) {pump();g_assert_cmpint(g_get_monotonic_time(),<,until);g_usleep(1000);}
+    GtkWidget *dialog=cwc_availability_open(GTK_WINDOW(accounts),e_source_get_uid(source),server.url);g_assert_nonnull(dialog);g_assert_true(gtk_window_get_transient_for(GTK_WINDOW(dialog))==GTK_WINDOW(accounts));
     if(phase) manager_ready(dialog);
     if(phase==2) cwc_availability_check(dialog);
     gpointer live_manager=dialog,live_accounts=accounts;g_object_add_weak_pointer(G_OBJECT(dialog),&live_manager);g_object_add_weak_pointer(G_OBJECT(accounts),&live_accounts);

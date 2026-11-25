@@ -10,7 +10,7 @@ typedef struct {
   GtkWidget *proxy;
   gchar *uid;
   GCancellable *cancel;
-  gboolean destroyed;
+  gboolean destroyed, busy, writable;
   GCallback changed;
   gpointer changed_data;
 } Properties;
@@ -32,6 +32,7 @@ static void done(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UNU
   Properties *p = g_object_get_data(dialog, "properties");
   g_autoptr(GError) error = NULL; gboolean ok = g_task_propagate_boolean(G_TASK(result), &error);
   if (p->destroyed) return;
+  p->busy=FALSE;
   if (ok) {
     if (p->changed) ((void (*)(gpointer))p->changed)(p->changed_data);
     gtk_widget_destroy(p->dialog);
@@ -42,6 +43,7 @@ static void done(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_UNU
 }
 static void response(GtkDialog *dialog, gint id, Properties *p) {
   if (id != GTK_RESPONSE_ACCEPT) { gtk_widget_destroy(GTK_WIDGET(dialog)); return; }
+  if(p->destroyed || p->busy || !p->writable) return;
   CwcSourceSettings *s = g_new0(CwcSourceSettings, 1);
   s->name = g_strdup(gtk_entry_get_text(GTK_ENTRY(p->name)));
   s->enabled = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(p->enabled));
@@ -61,7 +63,7 @@ static void response(GtkDialog *dialog, gint id, Properties *p) {
     s->timeout = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(p->timeout));
     cwc_proxy_editor_read(p->proxy,&s->proxy);
   }
-  gtk_widget_set_sensitive(p->form, FALSE); gtk_dialog_set_response_sensitive(dialog, GTK_RESPONSE_ACCEPT, FALSE);
+  p->busy=TRUE;gtk_widget_set_sensitive(p->form, FALSE); gtk_dialog_set_response_sensitive(dialog, GTK_RESPONSE_ACCEPT, FALSE);
   gtk_label_set_text(GTK_LABEL(p->error), _("Saving settings…"));
   GTask *task = g_task_new(dialog, p->cancel, done, NULL);
   g_task_set_task_data(task, s, (GDestroyNotify)cwc_source_settings_free); g_task_run_in_thread(task, save); g_object_unref(task);
@@ -81,6 +83,7 @@ static GtkWidget *check(GtkGrid *grid, guint row, const gchar *label, const gcha
 }
 GtkWidget *cwc_source_properties_open(GtkWindow *parent, ESource *source, CwcSourceSettings *s, GCallback callback, gpointer data) {
   Properties *p = g_new0(Properties, 1); p->uid = e_source_dup_uid(source); p->cancel = g_cancellable_new();
+  p->writable=e_source_get_writable(source);
   p->changed = callback; p->changed_data = data;
   p->dialog = gtk_dialog_new_with_buttons(s->calendar ? _("Calendar settings") : _("Account settings"), parent,
     GTK_DIALOG_DESTROY_WITH_PARENT | GTK_DIALOG_MODAL, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"), GTK_RESPONSE_ACCEPT, NULL);

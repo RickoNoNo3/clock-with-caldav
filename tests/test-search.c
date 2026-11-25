@@ -66,7 +66,7 @@ static GtkWidget *window_containing(const gchar *name) {
 }
 static void visibility(GtkWidget *main, GtkWidget *search, ESource *source, gboolean visible) {
   gtk_menu_item_activate(GTK_MENU_ITEM(widget(main, "calendar-accounts-open"))); GtkWidget *accounts = window_containing("accounts-list");
-  gint64 end = g_get_monotonic_time() + 10*G_TIME_SPAN_SECOND; while (!gtk_widget_get_sensitive(accounts) && g_get_monotonic_time() < end) { pump(); g_usleep(1000); }
+  gint64 end = g_get_monotonic_time() + 10*G_TIME_SPAN_SECOND; while ((!gtk_widget_get_sensitive(accounts) || !gtk_widget_get_sensitive(widget(accounts,"accounts-controls"))) && g_get_monotonic_time() < end) { pump(); g_usleep(1000); }
   GtkListBox *list = GTK_LIST_BOX(widget(accounts, "accounts-list")); GList *rows = gtk_container_get_children(GTK_CONTAINER(list)); GtkListBoxRow *selected = NULL;
   for (GList *it = rows; it; it = it->next) if (e_source_equal(source, g_object_get_data(G_OBJECT(it->data), "source"))) selected = it->data;
   g_list_free(rows); g_assert_nonnull(selected); gtk_list_box_select_row(list, selected);
@@ -182,6 +182,8 @@ static void workflow(void) {
   gint64 closed_by = g_get_monotonic_time() + 2*G_TIME_SPAN_SECOND; while (gtk_widget_get_visible(escape) && g_get_monotonic_time() < closed_by) { pump(); g_usleep(1000); }
   g_assert_false(gtk_widget_get_visible(escape)); g_object_unref(escape);
   before = loads; set(search, "event-search-from", "2026-01-01"); gtk_button_clicked(GTK_BUTTON(widget(search, "event-search-submit"))); gtk_button_clicked(GTK_BUTTON(widget(search, "event-search-stop"))); pause_ms(200); g_assert_cmpuint(loads, ==, before); g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(search, "event-search-status"))), ==, T("Search cancelled"));
+  g_signal_emit_by_name(main,"accounts-changed");set(search,"event-search-query","cancelled search remains cancelled");pause_ms(200);
+  g_assert_cmpuint(loads,==,before);g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(search,"event-search-status"))),==,T("Search cancelled"));
   gtk_button_clicked(GTK_BUTTON(widget(search, "event-search-submit"))); gtk_widget_destroy(main); g_object_unref(main); pause_ms(200); g_assert_false(gtk_widget_get_visible(search)); g_object_unref(search);
   g_autoptr(CwcPending) stored = cwc_outbox_read(NULL, pending->id, &error); g_assert_no_error(error); g_assert_true(cwc_outbox_remove(NULL, stored->id, stored->generation, &error)); g_assert_no_error(error);
 }

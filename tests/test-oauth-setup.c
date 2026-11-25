@@ -91,9 +91,10 @@ gboolean __wrap_cwc_dav_sources_refresh(ESourceRegistry *r G_GNUC_UNUSED,ESource
   g_assert_true(can_process(service,source));backend_refreshes++;return TRUE;
 }
 static void pump(void) {while(g_main_context_iteration(NULL,FALSE));}
+static GtkWidget *named(GtkWidget *,const gchar *);
 static void wait_ready(GtkWidget *dialog) {
   gint64 end=g_get_monotonic_time()+15*G_USEC_PER_SEC;
-  while(!gtk_widget_get_sensitive(dialog) && g_get_monotonic_time()<end) {pump();g_usleep(1000);}
+  while((!gtk_widget_get_sensitive(dialog) || !gtk_widget_get_sensitive(named(dialog,"accounts-controls"))) && g_get_monotonic_time()<end) {pump();g_usleep(1000);}
   g_assert_true(gtk_widget_get_sensitive(dialog));
 }
 static GtkWidget *named(GtkWidget *root,const gchar *name) {
@@ -117,11 +118,10 @@ static gboolean confirm(gpointer data G_GNUC_UNUSED) {
   g_list_free(windows);return found ? G_SOURCE_REMOVE:G_SOURCE_CONTINUE;
 }
 static void ui_workflow(void) {
+  g_autoptr(ESourceRegistry) initial=registry();g_autoptr(ESource) prepared=prepare(initial,"ui-user");
   GtkWidget *dialog=cwc_accounts_open(NULL,NULL,NULL);g_object_ref(dialog);wait_ready(dialog);
-  GtkComboBox *combo=GTK_COMBO_BOX(widget(dialog,"accounts-authentication"));g_assert_true(gtk_combo_box_set_active_id(combo,method));
-  g_assert_false(gtk_widget_get_sensitive(widget(dialog,"accounts-password")));g_assert_false(gtk_widget_get_sensitive(widget(dialog,"accounts-discover")));
-  gtk_entry_set_text(GTK_ENTRY(widget(dialog,"accounts-name")),"UI OAuth account");gtk_entry_set_text(GTK_ENTRY(widget(dialog,"accounts-user")),"ui-user");gtk_entry_set_text(GTK_ENTRY(widget(dialog,"accounts-url")),"https://127.0.0.1:9/dav/");
-  cancel_authorization=TRUE;guint before=prompts;click(dialog,"accounts-add");g_assert_cmpuint(prompts,==,before+1);
+  g_autoptr(ESource) pending=select_setup(dialog,e_source_get_uid(prepared));
+  cancel_authorization=TRUE;guint before=prompts;click(dialog,"accounts-sign-in");g_assert_cmpuint(prompts,==,before+1);
   g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(dialog,"accounts-status"))),==,"Fixture authorization cancelled");
   g_autoptr(ESource) source=select_setup(dialog,NULL);g_autofree gchar *uid=g_strdup(e_source_get_uid(source));inspect(source,TRUE,FALSE);
   const gchar *artifacts=g_getenv("CWC_TEST_ARTIFACTS");
@@ -140,7 +140,7 @@ static void ui_workflow(void) {
   g_autoptr(ESource) completed=select_setup(dialog,uid);
   g_timeout_add(10,confirm,NULL);click(dialog,"accounts-remove");g_assert_cmpuint(password_deletes,==,0);
   g_autoptr(ESourceRegistry) fresh=registry();g_autoptr(ESource) removed=e_source_registry_ref_source(fresh,uid);g_assert_null(removed);
-  g_assert_true(gtk_combo_box_set_active_id(combo,"password"));g_assert_true(gtk_widget_get_sensitive(widget(dialog,"accounts-password")));g_assert_true(gtk_widget_get_sensitive(widget(dialog,"accounts-discover")));
+  click(dialog,"accounts-add-open");click(dialog,"accounts-provider-2");g_assert_true(gtk_widget_get_visible(widget(dialog,"accounts-password")));
   gtk_widget_destroy(dialog);g_object_unref(dialog);pump();
 }
 static gboolean authorization_done;

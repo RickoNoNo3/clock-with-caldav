@@ -866,7 +866,7 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
       }
       cwc_calendar_selector_set_snapshot(CWC_CALENDAR_SELECTOR(self->calendar_selector),self->snapshot);
       g_autofree gchar *status = cwc_snapshot_status(self->snapshot);
-      if (!*status) {
+      if (!*status && !self->location_missing) {
         guint selected=0;for(guint i=0;i<self->snapshot->calendars->len;i++) selected+=((CwcCalendar *)self->snapshot->calendars->pdata[i])->selected;
         const gchar *empty=!self->snapshot->calendars->len ? _("Add an account to display your calendars") : !selected ? _("All calendars are hidden — choose calendars to display") : !self->snapshot->events->len ? _("No events in this date range"):"";
         g_free(status);status=g_strdup(empty);
@@ -886,7 +886,7 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
             found = !g_strcmp0(event->calendar_uid, self->focus_calendar) && !g_strcmp0(i_cal_component_get_uid(event->component), self->focus_uid) && !g_strcmp0(rid, self->focus_rid);
           }
           if (!found) {
-            clear_location(self); self->location_missing=TRUE; g_autofree gchar *previous = g_strdup(gtk_label_get_text(GTK_LABEL(self->status)));
+            clear_location(self); self->location_missing=TRUE; g_autofree gchar *previous = cwc_snapshot_status(self->snapshot);
             g_autofree gchar *message = g_strconcat(previous, *previous ? "\n" : "", _("Refresh search results to locate this event."), NULL); gtk_label_set_text(GTK_LABEL(self->status), message);
           }
         }

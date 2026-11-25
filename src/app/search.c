@@ -5,6 +5,7 @@
 #include "calendar/pending-watch.h"
 #include <glib/gi18n-lib.h>
 #include <stdio.h>
+typedef enum { SEARCH_EMPTY, SEARCH_LOADING, SEARCH_READY, SEARCH_INVALID, SEARCH_FAILED, SEARCH_CANCELLED, SEARCH_CLOSED } SearchState;
 struct _CwcSearchWindow {
   GtkWindow parent;
   GtkWidget *query, *from, *through, *calendars, *list, *status, *errors, *submit, *stop;
@@ -12,6 +13,7 @@ struct _CwcSearchWindow {
   CwcPendingWatch *watch;
   GCancellable *cancel;
   guint generation, shown;
+  SearchState state;
   gboolean destroyed, updating;
 };
 G_DEFINE_TYPE(CwcSearchWindow, cwc_search_window, GTK_TYPE_WINDOW)
@@ -31,7 +33,8 @@ static GDateTime *parse_date(const gchar *text) {
   GDate date; if (!cwc_search_date(text, &date)) return NULL;
   return g_date_time_new_local(g_date_get_year(&date), g_date_get_month(&date), g_date_get_day(&date), 0, 0, 0);
 }
-static void changed(CwcSearchWindow *self) { g_signal_emit_by_name(self, "calendar-changed"); search(self); }
+static void refresh_current(CwcSearchWindow *self) {if(self->state==SEARCH_READY || self->state==SEARCH_LOADING) search(self);}
+static void changed(CwcSearchWindow *self) { g_signal_emit_by_name(self, "calendar-changed");refresh_current(self); }
 static void open_event(GtkButton *button, CwcSearchWindow *self) {
   CwcEvent *event = g_object_get_data(G_OBJECT(button), "event");
   if (event->pending_id) cwc_editor_open_pending(GTK_WINDOW(self), self->snapshot, event->pending_id, G_CALLBACK(changed), self);
@@ -93,6 +96,7 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
   if (self && !self->destroyed && self->generation == load->generation) {
     busy(self, FALSE);
     if (snapshot) {
+      self->state=SEARCH_READY;
       self->snapshot = g_steal_pointer(&snapshot); self->updating = TRUE;
       g_autofree gchar *selected = g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(self->calendars)));
       gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(self->calendars)); gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->calendars), "", _("All visible calendars"));
@@ -102,26 +106,28 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
       if (!selected || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(self->calendars), selected)) gtk_combo_box_set_active(GTK_COMBO_BOX(self->calendars), 0);
       self->updating = FALSE;
       g_autofree gchar *status = cwc_snapshot_status(self->snapshot); gtk_label_set_text(GTK_LABEL(self->errors), status); render(self); g_signal_emit_by_name(self, "search-loaded");
-    } else if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) { gtk_label_set_text(GTK_LABEL(self->status), _("Search failed")); gtk_label_set_text(GTK_LABEL(self->errors), error->message); }
+    } else if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {self->state=SEARCH_FAILED;gtk_label_set_text(GTK_LABEL(self->status), _("Search failed")); gtk_label_set_text(GTK_LABEL(self->errors), error->message); }
   }
   g_weak_ref_clear(&load->window); g_free(load);
 }
 static void reset(CwcSearchWindow *self) {
+  self->state=SEARCH_EMPTY;
   cancel(self); g_clear_pointer(&self->snapshot, cwc_snapshot_free); gtk_container_foreach(GTK_CONTAINER(self->list), clear_child, NULL); gtk_label_set_text(GTK_LABEL(self->errors), "");
 }
 static void search(CwcSearchWindow *self) {
   if (self->destroyed) return;
   g_autoptr(GTimeZone) zone = g_time_zone_new_local(); gint64 start, end;
   reset(self);
-  if (!cwc_search_bounds(gtk_entry_get_text(GTK_ENTRY(self->from)), gtk_entry_get_text(GTK_ENTRY(self->through)), zone, &start, &end)) { gtk_label_set_text(GTK_LABEL(self->status), _("Choose a valid date range (YYYY-MM-DD)")); return; }
+  if (!cwc_search_bounds(gtk_entry_get_text(GTK_ENTRY(self->from)), gtk_entry_get_text(GTK_ENTRY(self->through)), zone, &start, &end)) {self->state=SEARCH_INVALID;gtk_label_set_text(GTK_LABEL(self->status), _("Choose a valid date range (YYYY-MM-DD)")); return; }
+  self->state=SEARCH_LOADING;
   self->cancel = g_cancellable_new(); busy(self, TRUE); gtk_label_set_text(GTK_LABEL(self->status), _("Loading calendars…"));
   Load *load = g_new0(Load, 1); g_weak_ref_init(&load->window, self); load->generation = self->generation;
   cwc_snapshot_load_async(start, end, g_time_zone_get_identifier(zone), self->cancel, loaded, load);
 }
 static void submit(GtkWidget *button G_GNUC_UNUSED, CwcSearchWindow *self) { search(self); }
-static void stop(GtkButton *button G_GNUC_UNUSED, CwcSearchWindow *self) { cancel(self); gtk_label_set_text(GTK_LABEL(self->status), _("Search cancelled")); }
+static void stop(GtkButton *button G_GNUC_UNUSED, CwcSearchWindow *self) {if(self->state!=SEARCH_LOADING) return;cancel(self);self->state=SEARCH_CANCELLED;gtk_label_set_text(GTK_LABEL(self->status), _("Search cancelled")); }
 static void range_changed(GtkEntry *entry G_GNUC_UNUSED, CwcSearchWindow *self) { reset(self); gtk_label_set_text(GTK_LABEL(self->status), _("Press Search to load this date range")); }
-static void filter_changed(GtkWidget *widget G_GNUC_UNUSED, CwcSearchWindow *self) { if (!self->updating) render(self); }
+static void filter_changed(GtkWidget *widget G_GNUC_UNUSED, CwcSearchWindow *self) { if (!self->updating && self->state==SEARCH_READY) render(self); }
 static void picked(GtkCalendar *calendar, GtkEntry *entry) {
   guint y, m, d; gtk_calendar_get_date(calendar, &y, &m, &d); g_autofree gchar *text = g_strdup_printf("%04u-%02u-%02u", y, m+1, d); gtk_entry_set_text(entry, text);
   GtkWidget *popup = g_object_get_data(G_OBJECT(entry), "popup"); gtk_popover_popdown(GTK_POPOVER(popup));
@@ -144,7 +150,7 @@ static GtkWidget *date_entry(CwcSearchWindow *self, GtkGrid *grid, guint row, co
   gtk_grid_attach(grid, label, 0, row, 1, 1); gtk_grid_attach(grid, entry, 1, row, 1, 1); g_signal_connect(entry, "activate", G_CALLBACK(submit), self); return entry;
 }
 static void destroyed(GtkWidget *widget) {
-  CwcSearchWindow *self = CWC_SEARCH_WINDOW(widget); if (!self->destroyed) { self->destroyed = TRUE; cancel(self); g_clear_object(&self->watch); } GTK_WIDGET_CLASS(cwc_search_window_parent_class)->destroy(widget);
+  CwcSearchWindow *self = CWC_SEARCH_WINDOW(widget); if (!self->destroyed) { self->destroyed = TRUE;self->state=SEARCH_CLOSED;cancel(self); g_clear_object(&self->watch); } GTK_WIDGET_CLASS(cwc_search_window_parent_class)->destroy(widget);
 }
 static void finalize(GObject *object) {
   CwcSearchWindow *self = CWC_SEARCH_WINDOW(object); g_clear_pointer(&self->snapshot, cwc_snapshot_free); g_clear_object(&self->cancel); G_OBJECT_CLASS(cwc_search_window_parent_class)->finalize(object);
@@ -159,7 +165,7 @@ static void cwc_search_window_class_init(CwcSearchWindowClass *klass) {
   g_signal_new("calendar-changed", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
   g_signal_new("show-event", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 4, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT64);
 }
-static void watch_changed(CwcPendingWatch *watch G_GNUC_UNUSED, CwcSearchWindow *self) { search(self); }
+static void watch_changed(CwcPendingWatch *watch G_GNUC_UNUSED, CwcSearchWindow *self) { refresh_current(self); }
 static void cwc_search_window_init(CwcSearchWindow *self) {
   gtk_window_set_title(GTK_WINDOW(self), _("Search events")); gtk_window_set_default_size(GTK_WINDOW(self), 820, 640); gtk_widget_set_name(GTK_WIDGET(self), "event-search-window");
   GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10); gtk_container_set_border_width(GTK_CONTAINER(root), 12); gtk_container_add(GTK_CONTAINER(self), root);
@@ -181,7 +187,7 @@ static void cwc_search_window_init(CwcSearchWindow *self) {
   g_signal_connect(self->query, "search-changed", G_CALLBACK(filter_changed), self); g_signal_connect(self->query, "activate", G_CALLBACK(submit), self); g_signal_connect(self->calendars, "changed", G_CALLBACK(filter_changed), self);
   self->watch = cwc_pending_watch_new(); g_signal_connect(self->watch, "changed", G_CALLBACK(watch_changed), self); busy(self, FALSE);
 }
-static void preferences_changed(GtkWidget *parent G_GNUC_UNUSED, CwcSearchWindow *self) { search(self); }
+static void preferences_changed(GtkWidget *parent G_GNUC_UNUSED, CwcSearchWindow *self) { refresh_current(self); }
 GtkWidget *cwc_search_window_new(GtkWindow *parent, GDateTime *date, const gchar *query) {
   CwcSearchWindow *self = g_object_new(CWC_TYPE_SEARCH_WINDOW, NULL);
   gtk_window_set_transient_for(GTK_WINDOW(self), parent); gtk_window_set_destroy_with_parent(GTK_WINDOW(self), TRUE);

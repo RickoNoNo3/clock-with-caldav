@@ -39,7 +39,7 @@ static void workflow(void) {
     g_getenv("CWC_TEST_DAV_USER"), g_getenv("CWC_TEST_DAV_PASSWORD"), NULL, &error); g_assert_no_error(error);
   GtkWidget *accounts = cwc_accounts_open(NULL, G_CALLBACK(changed), NULL); g_object_ref(accounts);
   gint64 until = g_get_monotonic_time() + 20*G_USEC_PER_SEC;
-  while (!gtk_widget_get_sensitive(accounts) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
+  while ((!gtk_widget_get_sensitive(accounts) || !gtk_widget_get_sensitive(widget(accounts,"accounts-controls"))) && g_get_monotonic_time() < until) { pump(); g_usleep(1000); }
   GtkListBox *list = GTK_LIST_BOX(widget(accounts, "accounts-list")); GList *rows = gtk_container_get_children(GTK_CONTAINER(list)); GtkListBoxRow *chosen = NULL;
   for (GList *it = rows; it; it = it->next) if (e_source_equal(account, g_object_get_data(G_OBJECT(it->data), "source"))) chosen = it->data;
   g_list_free(rows); g_assert_nonnull(chosen); gtk_list_box_select_row(list, chosen);

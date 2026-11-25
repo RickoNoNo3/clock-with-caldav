@@ -12,9 +12,10 @@ typedef struct {
   GFileMonitor *monitor;
   GCancellable *cancel;
   guint wake;
-  gboolean destroyed, busy;
+  gboolean destroyed, busy, again;
   GCallback changed; gpointer data;
 } PendingWindow;
+static void refresh(PendingWindow *,const CwcPending *);
 static void calendar_free(gpointer data) { CwcCalendar *cal = data; g_free(cal->uid); g_free(cal->name); g_free(cal->color); g_free(cal); }
 static void pending_free(gpointer data) {
   PendingWindow *window = data;
@@ -52,10 +53,13 @@ static void loaded(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_U
   window->busy = FALSE;
   if (error) gtk_label_set_text(GTK_LABEL(window->status), error->message);
   else {
+    CwcPending *previous=selection(window);g_autofree gchar *wanted=previous ? g_strdup(previous->id):NULL;
+    guint visible=0;GtkListBoxRow *chosen=NULL;
     gtk_container_foreach(GTK_CONTAINER(window->list), clear, NULL);
     g_clear_pointer(&window->operations, g_ptr_array_unref); window->operations = items;
     for (guint i = 0; i < items->len; i++) {
       CwcPending *pending = items->pdata[i]; if(pending->record_kind || pending->meeting_action) continue; CwcCalendar *cal = cwc_snapshot_calendar(window->snapshot, pending->calendar_uid);
+      visible++;
       const gchar *kind = pending->availability ? _("Availability") : pending->move_calendar ? _("Move series") : pending->copy ? _("Copy series") : pending->resource ? _("Import series") : pending->remove ? _("Delete") : pending->create ? _("Create") : _("Edit event");
       g_autofree gchar *summary=pending->availability ? cwc_availability_pending_summary(pending):g_strdup(i_cal_component_get_summary(pending->draft) ?: _("Untitled event"));
       g_autofree gchar *text = g_strdup_printf("%s · %s\n%s · %s\n%s", kind, summary,
@@ -64,15 +68,20 @@ static void loaded(GObject *dialog, GAsyncResult *result, gpointer data G_GNUC_U
       gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_line_wrap(GTK_LABEL(label), TRUE); gtk_label_set_selectable(GTK_LABEL(label), TRUE);
       gtk_container_set_border_width(GTK_CONTAINER(row), 8); gtk_container_add(GTK_CONTAINER(row), label);
       g_object_set_data(G_OBJECT(row), "pending", pending); gtk_container_add(GTK_CONTAINER(window->list), row);
+      if(!g_strcmp0(wanted,pending->id)) chosen=GTK_LIST_BOX_ROW(row);
     }
-    gtk_label_set_text(GTK_LABEL(window->status), items->len ? _("Open a draft to review and retry. Discard removes only the local pending operation.") : _("No queued changes. For attachment requests, open Attachment operations."));
+    gtk_label_set_text(GTK_LABEL(window->status), visible ? _("Open a draft to review and retry. Discard removes only the local pending operation.") : _("No queued changes. For attachment requests, open Attachment operations."));
     gtk_widget_show_all(window->list);
+    if(chosen) gtk_list_box_select_row(GTK_LIST_BOX(window->list),chosen);
   }
   selected(NULL, NULL, window);
+  if(window->again) {window->again=FALSE;refresh(window,NULL);}
 }
 static void refresh(PendingWindow *window, const CwcPending *remove) {
-  if (window->busy) return;
+  if(window->destroyed) return;
+  if (window->busy) {if(!remove) window->again=TRUE;return;}
   window->busy = TRUE; selected(NULL, NULL, window);
+  gtk_label_set_text(GTK_LABEL(window->status),remove ? _("Discarding pending change…"):_("Loading pending changes…"));
   Request *request = g_new0(Request, 1);
   if (remove) { request->id = g_strdup(remove->id); request->generation = remove->generation; }
   GTask *task = g_task_new(window->dialog, window->cancel, loaded, NULL); g_task_set_task_data(task, request, request_free);
