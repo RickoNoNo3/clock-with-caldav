@@ -28,6 +28,8 @@ struct _CwcWindow {
   GtkWidget *view_buttons[4], *day_headers, *time_gutter, *header_scroll, *calendar_selector, *date_input, *date_error, *date_scroll;
   /* UTC midnight anchors carry calendar fields, not display instants. */
   GDateTime *date, *range_start, *new_event_date;
+  GDateTime *current_day;
+  guint clock_timer;
   gboolean new_event_all_day, date_focus_pending;
   CwcSnapshot *snapshot;
   GCancellable *cancel;
@@ -484,10 +486,18 @@ static void highlight_date(GtkWidget *button,CwcWindow *self) {
   if(old) gtk_style_context_remove_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(old));
   g_object_set_data(G_OBJECT(button),"date-highlight",NULL);
   gtk_widget_set_name(button,"calendar-date");
-  if(calendar_day(date)!=calendar_day(self->date)) return;
-  gtk_widget_set_name(button,"calendar-selected-date");
-  GdkRGBA color;if(!gtk_style_context_lookup_color(gtk_widget_get_style_context(button),"theme_selected_bg_color",&color)) gdk_rgba_parse(&color,"#3584e4");
-  g_autofree gchar *rgba=gdk_rgba_to_string(&color),*css=g_strdup_printf("button { background-image: none; background-color: alpha(%s,0.18); box-shadow: inset 0 0 0 2px %s; }",rgba,rgba);
+  gboolean selected=calendar_day(date)==calendar_day(self->date);
+  gboolean current=self->current_day && calendar_day(date)==calendar_day(self->current_day);
+  GtkStyleContext *style=gtk_widget_get_style_context(button);
+  if(current) gtk_style_context_add_class(style,"calendar-current-day");
+  else gtk_style_context_remove_class(style,"calendar-current-day");
+  atk_object_set_description(gtk_widget_get_accessible(button),current ? _("Today"):"");
+  if(selected) gtk_widget_set_name(button,"calendar-selected-date");
+  if(!selected && !current) return;
+  GdkRGBA color;if(!gtk_style_context_lookup_color(style,"theme_selected_bg_color",&color)) gdk_rgba_parse(&color,"#3584e4");
+  g_autofree gchar *rgba=gdk_rgba_to_string(&color),*css=g_strdup_printf(
+    "button { background-image: none; background-color: alpha(%s,%s); box-shadow: inset 0 0 0 %dpx %s; font-weight: %s; }",
+    rgba,current ? "0.18":"0",current ? 2:1,rgba,current ? "bold":"normal");
   GtkCssProvider *provider=gtk_css_provider_new();gtk_css_provider_load_from_data(provider,css,-1,NULL);
   gtk_style_context_add_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(provider),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION+1);
   g_object_set_data_full(G_OBJECT(button),"date-highlight",provider,g_object_unref);
@@ -1198,6 +1208,25 @@ static void select_visible_date(GtkWidget *widget,CwcWindow *self) {
   if(g_object_get_data(G_OBJECT(widget),"date-header-button")) {highlight_date(widget,self);focus_requested_date(widget);}
   if(GTK_IS_CONTAINER(widget)) {GList *children=gtk_container_get_children(GTK_CONTAINER(widget));for(GList *it=children;it;it=it->next) select_visible_date(it->data,self);g_list_free(children);}
 }
+/* Civil time and the browsed range are independent. Updating date decorations
+ * in place also preserves pointer targets, focus, open lists and scroll offsets. */
+static gboolean clock_tick(gpointer data) {
+  CwcWindow *self=data;
+  if(!gtk_widget_get_mapped(GTK_WIDGET(self))) return G_SOURCE_CONTINUE;
+  g_autoptr(GDateTime) now=g_date_time_new_now_local();
+  gboolean zone_changed=self->current_day &&
+    (g_strcmp0(g_time_zone_get_identifier(g_date_time_get_timezone(now)),g_time_zone_get_identifier(g_date_time_get_timezone(self->current_day))) ||
+     g_date_time_get_utc_offset(now)!=g_date_time_get_utc_offset(self->current_day));
+  gboolean day_changed=!self->current_day || calendar_day(now)!=calendar_day(self->current_day);
+  if(!day_changed && !zone_changed) return G_SOURCE_CONTINUE;
+  g_clear_pointer(&self->current_day,g_date_time_unref);self->current_day=g_date_time_ref(now);
+  select_visible_date(self->content,self);
+  if(self->navigation_old) select_visible_date(self->navigation_old,self);
+  /* Timed event placement must use the updated local timezone after a change. */
+  if(zone_changed) refresh(self);
+  return G_SOURCE_CONTINUE;
+}
+static void mapped(CwcWindow *self) { clock_tick(self);refresh(self); }
 static void today(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) {
   if(self->navigation_busy) return;
   g_autoptr(GDateTime) now = g_date_time_new_now_local(), date=calendar_date(now,0);
@@ -1290,7 +1319,9 @@ static void status_changed(GtkLabel *label,GParamSpec *param G_GNUC_UNUSED,CwcWi
 }
 static void pending_changes(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_pending_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
 static void destroyed(GtkWidget *widget) {
-  CwcWindow *self = CWC_WINDOW(widget); self->destroyed = TRUE; stop_drag_scroll(self);stop_period(self);g_clear_object(&self->drag_source);
+  CwcWindow *self = CWC_WINDOW(widget); self->destroyed = TRUE;
+  if(self->clock_timer) {g_source_remove(self->clock_timer);self->clock_timer=0;}
+  stop_drag_scroll(self);stop_period(self);g_clear_object(&self->drag_source);
   if(self->loading_delay) {g_source_remove(self->loading_delay);self->loading_delay=0;}
   if(self->navigation_finish) {g_source_remove(self->navigation_finish);self->navigation_finish=0;}
   if(self->interaction_check) { g_source_remove(self->interaction_check); self->interaction_check=0; }
@@ -1303,6 +1334,7 @@ static void finalize(GObject *object) {
   CwcWindow *self = CWC_WINDOW(object);
   g_clear_pointer(&self->snapshot, cwc_snapshot_free); g_clear_object(&self->cancel);
   g_clear_pointer(&self->date, g_date_time_unref); g_clear_pointer(&self->range_start, g_date_time_unref);
+  g_clear_pointer(&self->current_day,g_date_time_unref);
   g_clear_pointer(&self->new_event_date, g_date_time_unref);
   g_clear_pointer(&self->navigation_date,g_date_time_unref);g_clear_pointer(&self->navigation_range,g_date_time_unref);
   g_weak_ref_clear(&self->range_search); clear_location(self);
@@ -1335,7 +1367,7 @@ static gboolean search_key(GtkWidget *widget G_GNUC_UNUSED,GdkEventKey *event,Cw
   return gtk_search_bar_handle_event(GTK_SEARCH_BAR(self->search_bar),(GdkEvent *)event);
 }
 static void cwc_window_init(CwcWindow *self) {
-  self->minute_scale=1.0;
+  self->minute_scale=1.0;self->current_day=g_date_time_new_now_local();
   g_weak_ref_init(&self->range_search, NULL);self->timeline_gutter=56;
   GtkSettings *settings=gtk_widget_get_settings(GTK_WIDGET(self));
   g_signal_connect_object(settings,"notify::gtk-font-name",G_CALLBACK(timeline_settings),self,0);
@@ -1436,7 +1468,8 @@ static void cwc_window_init(CwcWindow *self) {
   g_signal_connect(self->status,"notify::label",G_CALLBACK(status_changed),self);
   self->watch = cwc_pending_watch_new(); g_signal_connect(self->watch, "changed", G_CALLBACK(pending_changed), self);
   self->live=cwc_calendar_watch_new(); g_signal_connect_object(self->live,"changed",G_CALLBACK(live_changed),self,0);
-  g_signal_connect_swapped(self,"map",G_CALLBACK(refresh),self);
+  g_signal_connect_swapped(self,"map",G_CALLBACK(mapped),self);
+  self->clock_timer=g_timeout_add_seconds(1,clock_tick,self);
   today(NULL, self);
 }
 GtkWidget *cwc_window_new(GtkApplication *app) { return g_object_new(CWC_TYPE_WINDOW, "application", app, NULL); }

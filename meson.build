@@ -232,7 +232,7 @@ if xvfb.found()
     shared_module('cwc-test-realtime', 'tests/clock-realtime.c', install: false)
     shared_module('cwc-panel-probe', 'tests/panel-probe.c', dependencies: [gtk, dependency('json-glib-1.0')])
     executable('panel-fixture', 'tests/panel-fixture.c', dependencies: coredep)
-    test_interaction = executable('test-interaction', 'tests/test-interaction.c', dependencies: [appuidep, widgetsdep, dependency('gmodule-2.0')], link_args: have_locale_week_info ? ['-Wl,--wrap=nl_langinfo'] : [])
+    test_interaction = executable('test-interaction', 'tests/test-interaction.c', dependencies: [appuidep, widgetsdep, dependency('gmodule-2.0')], link_args: ['-Wl,--wrap=g_date_time_new_now_local'] + (have_locale_week_info ? ['-Wl,--wrap=nl_langinfo'] : []))
     test('interaction', xvfb, args: ['-a', '-s', '-screen 0 1440x1000x24', find_program('tests/run-isolated.sh').full_path(), test_interaction], is_parallel: false, timeout: 300)
   endif
   test_calendar_live = executable('test-calendar-live', 'tests/test-calendar-live.c', dependencies: [appuidep, widgetsdep, remindersdep])

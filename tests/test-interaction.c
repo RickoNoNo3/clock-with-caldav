@@ -14,6 +14,11 @@
 typedef struct { ESourceRegistry *registry; ESource *source; ECalClient *client; GtkWidget *window; gchar *uid; guint loads,days; } Fixture;
 static GtkApplication *application;
 static GModule *xtest;
+static GDateTime *wall_clock;
+GDateTime *__real_g_date_time_new_now_local(void);
+GDateTime *__wrap_g_date_time_new_now_local(void) {
+  return wall_clock ? g_date_time_ref(wall_clock):__real_g_date_time_new_now_local();
+}
 #if HAVE_NL_TIME_WEEK_INFO
 #include <langinfo.h>
 static guint locale_padding_calls;
@@ -1490,6 +1495,44 @@ static void event_tooltips(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   while(!item && g_get_monotonic_time()<until) {pump(20);item=event_button(agenda,f->uid,e_source_get_uid(f->source));}
   g_assert_nonnull(item);g_object_ref(item);reveal_point(item,20,15);gint x=0,y=0;point(item,20,15,&x,&y);motion(x,y);expect_event_preview();gtk_widget_destroy(window);g_object_unref(item);pump(100);
 }
+static GtkWidget *current_day_header(GtkWidget *root) {
+  if(gtk_style_context_has_class(gtk_widget_get_style_context(root),"calendar-current-day")) return root;
+  if(GTK_IS_CONTAINER(root)) {
+    GList *children=gtk_container_get_children(GTK_CONTAINER(root));GtkWidget *found=NULL;
+    for(GList *it=children;it && !found;it=it->next) found=current_day_header(it->data);
+    g_list_free(children);return found;
+  }
+  return NULL;
+}
+static void set_wall_clock(gint day) {
+  g_clear_pointer(&wall_clock,g_date_time_unref);g_autoptr(GDateTime) start=g_date_time_new_local(2026,3,1,12,0,0);wall_clock=g_date_time_add_days(start,day-1);
+}
+static void midnight_stable_range(Fixture *f,gconstpointer unused G_GNUC_UNUSED) {
+  for(guint view=0;view<4;view++) {
+    set_wall_clock(1);cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-01");
+    cwc_window_set_view(CWC_WINDOW(f->window),view);f->loads=0;cwc_window_reload(CWC_WINDOW(f->window));wait_load(f);pump(1200);
+    GtkWidget *header=current_day_header(f->window);g_assert_nonnull(header);
+    GtkWidget *page=gtk_stack_get_visible_child(GTK_STACK(named(f->window,"calendar-pages")));
+    g_object_ref(page);g_object_ref(header);
+    g_autofree gchar *title=g_strdup(gtk_button_get_label(GTK_BUTTON(named(f->window,"date-picker-button"))));
+    GtkWidget *scroll=named(f->window,view==3 ? "calendar-month-scroll":"calendar-timeline-scroll");
+    GtkAdjustment *vertical=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scroll));
+    gtk_adjustment_set_value(vertical,200);double position=gtk_adjustment_get_value(vertical);guint before=f->loads;
+    set_wall_clock(2);pump(1400);
+    g_assert_cmpuint(f->loads,==,before);g_assert_true(page==gtk_stack_get_visible_child(GTK_STACK(named(f->window,"calendar-pages"))));
+    g_assert_false(gtk_style_context_has_class(gtk_widget_get_style_context(header),"calendar-current-day"));
+    GtkWidget *current=current_day_header(f->window);
+    if(view) {g_assert_nonnull(current);GDateTime *date=g_object_get_data(G_OBJECT(current),"date");g_assert_cmpint(g_date_time_get_day_of_month(date),==,2);} else g_assert_null(current);
+    g_assert_cmpfloat(gtk_adjustment_get_value(vertical),==,position);
+    g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(named(f->window,"date-picker-button"))),==,title);
+    set_wall_clock(70);pump(1400);g_assert_null(current_day_header(f->window));
+    f->loads=0;cwc_window_reload(CWC_WINDOW(f->window));wait_load(f);
+    GtkWidget *anchor=named(f->window,"calendar-selected-date");g_assert_nonnull(anchor);
+    GDateTime *date=g_object_get_data(G_OBJECT(anchor),"date");g_assert_cmpint(g_date_time_get_day_of_month(date),==,1);
+    g_object_unref(header);g_object_unref(page);
+  }
+  g_clear_pointer(&wall_clock,g_date_time_unref);
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
@@ -1500,6 +1543,7 @@ int main(int argc, char **argv) {
   g_assert_true(g_module_symbol(xtest, "XTestFakeKeyEvent", (gpointer *)&fake_key));
   application = gtk_application_new("org.xfce.ClockWithCalDAV.InteractionTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(application), NULL, &error)); g_assert_no_error(error);
+  g_test_add("/interaction/midnight-stable-range",Fixture,NULL,setup,midnight_stable_range,teardown);
   g_test_add("/interaction/event-tooltips",Fixture,NULL,setup,event_tooltips,teardown);
   g_test_add("/interaction/animated-navigation",Fixture,NULL,setup,animated_navigation,teardown);
   g_test_add("/interaction/header-and-month-create",Fixture,NULL,setup,header_and_month_create,teardown);
