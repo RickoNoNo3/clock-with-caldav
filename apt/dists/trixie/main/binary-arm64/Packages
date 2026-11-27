@@ -1,15 +1,15 @@
 Package: clock-with-caldav
-Version: 0.1.0-1+debian13
+Version: 0.1.1-1+debian13
 Architecture: arm64
 Maintainer: RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>
-Installed-Size: 2494
+Installed-Size: 2635
 Depends: libatk1.0-0t64 (>= 1.12.4), libc6 (>= 2.34), libcairo2 (>= 1.2.4), libecal-2.0-3 (>= 3.47.3), libedataserver-1.2-27t64 (>= 3.53.2), libedataserverui-1.2-4t64 (>= 3.40), libglib2.0-0t64 (>= 2.80.0), libgtk-3-0t64 (>= 3.24), libgtk-layer-shell0 (>= 0.5.1), libical3t64 (>= 3.0.8), libnotify4 (>= 0.7.0), libpango-1.0-0 (>= 1.14.0), libpangocairo-1.0-0 (>= 1.14.0), libsecret-1-0 (>= 0.7), libsoup-3.0-0 (>= 3.0.3), libxfce4panel-2.0-4 (>= 4.19.1), libxfce4ui-2-0 (>= 4.16), libxfconf-0-3 (>= 4.14), libxml2 (>= 2.9), evolution-data-server (>= 3.40), xfce4-panel (>= 4.16), dbus-user-session | dbus-x11, tzdata, ca-certificates, librsvg2-common, glib-networking, desktop-file-utils, libproxy1v5 (>= 0.5.0) | libproxy1-plugin-webkit
 Recommends: gnome-keyring, xfce4-notifyd | notification-daemon
-Filename: pool/trixie/main/c/clock-with-caldav/clock-with-caldav_0.1.0-1+debian13_arm64.deb
-Size: 738484
-MD5sum: 7bb7a1f4ec47a3aa1411cda80ee1d53c
-SHA1: 3d3120ff0ea879c5bc9c41b7a6ac68d24f790a0e
-SHA256: 604ec5dac637a73e5cbb79dff958249585d9effcd6ea8c74b258a05bfe57b3d2
+Filename: pool/trixie/main/c/clock-with-caldav/clock-with-caldav_0.1.1-1+debian13_arm64.deb
+Size: 751140
+MD5sum: 15e7e120815728d03354bd3bd3452a98
+SHA1: 673678454209f1605127d9d6096a95e7a6467bf0
+SHA256: 6b6f72d5ff9da1ff762c06075fbccaf1b0581fd8c9d6e8a90c3a4a5d75ff929b
 Section: x11
 Priority: optional
 Description: GTK calendar and Xfce panel clock with CalDAV

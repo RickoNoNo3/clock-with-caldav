@@ -5,20 +5,20 @@ Origin: Clock with CalDAV
 Label: Clock with CalDAV
 Suite: trixie
 Codename: trixie
-Date: Fri, 27 Nov 2026 08:05:39 GMT
+Date: Fri, 27 Nov 2026 10:48:07 GMT
 Architectures: amd64 arm64
 Components: main
 Description: Clock with CalDAV native Debian packages
 Acquire-By-Hash: yes
 SHA256:
- 9022488dfa1e182560c3d26c2733ef5adcee31ca24a986cf68d1c007408f07cb             1558 main/binary-amd64/Packages
- da7d48d4a31b8fdcc8de086b6ba50792d3ae5964bbdca2b58d81d92bf8823158              857 main/binary-amd64/Packages.gz
- d2182e7545cc9ce54a95599091ed15928bb285b99475b3f689de5aa90fad9b14             1558 main/binary-arm64/Packages
- b2c556e777dc4e6b835b37f9d1f4f2506ce54a7f140f421b2030b266e7c21a01              854 main/binary-arm64/Packages.gz
+ 116c51772e26c4d88c3fb723ec86442a4dca04741ec70c11b901ab8fee561f6c             1558 main/binary-amd64/Packages
+ e55b4c7738ecf7ba2aab70fd84cd9346fc98216c9b2ae2f600a16d620ce2ffe7              856 main/binary-amd64/Packages.gz
+ 41cf3cb6e659b1618dde5e2fdac7048252e1bda8165f7300e4d0422d155dc13d             1558 main/binary-arm64/Packages
+ e2aeccbd717d5dda9b8f64c140dd969d417762a4b80db77b97d1b9ea3c2b5ff9              855 main/binary-arm64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYIAB0WIQQ4obmGFdLBgHxzQXmqZjW2hCjc5wUCawk53QAKCRCqZjW2hCjc
-5wXQAP9asWMyYADHO5TbSnd0U9ji88Tae7nyaWDmJNEGpjRmrgD/Z8ZQE3ZKNWeH
-p8LvwX6x7Zf5N7w7BPV6AGGkI+t8uQc=
-=GVJm
+iHUEARYIAB0WIQQ4obmGFdLBgHxzQXmqZjW2hCjc5wUCawlf6QAKCRCqZjW2hCjc
+59khAQCStO8XR+UHrxAA9NnlBUQJMYjfU0ReJEtYgwurbVpKkAEA/X2OZ9fEXkO6
+gRW0U2Y6jdVslPM7vYnHYVcsVSRM5wk=
+=JBG2
 -----END PGP SIGNATURE-----
