@@ -932,12 +932,59 @@ static void selected_creation(void) {
   }
   g_assert_true(e_source_remove_sync(source,NULL,&error));g_assert_no_error(error);
 }
+static GtkWidget *date_time_popover(GtkWidget *dialog,const gchar *name) {
+  GtkWidget *entry=widget(dialog,name);g_signal_emit_by_name(entry,"icon-press",GTK_ENTRY_ICON_SECONDARY,NULL);pump();
+  GtkWidget *popover=g_object_get_data(G_OBJECT(entry),"date-time-popover");g_assert_nonnull(popover);g_assert_true(gtk_widget_get_visible(popover));return popover;
+}
+static void picker_choose(GtkWidget *popover,const gchar *name,gint day,gint hour,gint minute,gint second) {
+  g_autofree gchar *calendar=g_strconcat(name,"-calendar",NULL);gtk_calendar_select_month(GTK_CALENDAR(widget(popover,calendar)),2,2026);gtk_calendar_select_day(GTK_CALENDAR(widget(popover,calendar)),day);
+  const gchar *suffixes[]={"-hour","-minute","-second"};const gint values[]={hour,minute,second};
+  for(guint i=0;i<3;i++) {g_autofree gchar *field=g_strconcat(name,suffixes[i],NULL);gtk_spin_button_set_value(GTK_SPIN_BUTTON(widget(popover,field)),values[i]);}
+}
+static void picker_accept(GtkWidget *popover,const gchar *name) {
+  g_autofree gchar *button=g_strconcat(name,"-pick",NULL);gtk_button_clicked(GTK_BUTTON(widget(popover,button)));gint64 until=g_get_monotonic_time()+G_USEC_PER_SEC;while(gtk_widget_get_visible(popover) && g_get_monotonic_time()<until) {pump();g_usleep(1000);}g_assert_false(gtk_widget_get_visible(popover));
+}
+static void date_time_selection(void) {
+  saves=0;g_autoptr(GError) error=NULL;g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) source=cwc_calendar_create_local(registry,"Picker calendar",NULL,&error);g_assert_no_error(error);
+  g_autoptr(ECalClient) client=cwc_calendar_connect(source,NULL,&error);g_assert_no_error(error);
+  g_autoptr(GPtrArray) calendars=g_ptr_array_new();CwcCalendar calendar={.uid=(gchar *)e_source_get_uid(source),.name="Picker calendar",.writable=TRUE};g_ptr_array_add(calendars,&calendar);CwcSnapshot snapshot={.calendars=calendars};
+  g_autoptr(GDateTime) date=g_date_time_new_local(2026,3,1,9,0,0);GtkWidget *dialog=open_editor(&snapshot,NULL,date);
+  GtkWidget *popup=date_time_popover(dialog,"event-start");picker_choose(popup,"event-start",2,10,15,30);
+  g_assert_cmpstr(get(dialog,"event-start"),==,"2026-03-01 09:00:00");
+  gtk_button_clicked(GTK_BUTTON(widget(popup,"event-start-pick-cancel")));pump();g_assert_cmpstr(get(dialog,"event-start"),==,"2026-03-01 09:00:00");
+  popup=date_time_popover(dialog,"event-start");picker_choose(popup,"event-start",2,10,15,30);
+  assert_monitor_fit(dialog,"editor-date-time-picker.png");
+  const gchar *directory=g_getenv("CWC_TEST_ARTIFACTS");if(directory) {GdkWindow *root=gdk_get_default_root_window();g_autoptr(GdkPixbuf) image=cwc_test_pixbuf_from_window(root,0,0,gdk_window_get_width(root),gdk_window_get_height(root));g_autofree gchar *path=g_build_filename(directory,"editor-date-time-picker.png",NULL);if(image) {g_assert_true(gdk_pixbuf_save(image,path,"png",&error,NULL));g_assert_no_error(error);}}
+  picker_accept(popup,"event-start");g_assert_cmpstr(get(dialog,"event-start"),==,"2026-03-02 10:15:30");
+  popup=date_time_popover(dialog,"event-end");picker_choose(popup,"event-end",2,11,45,0);picker_accept(popup,"event-end");
+  set(dialog,"event-title","Chosen date and time");gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_ACCEPT);wait_saved(dialog,1);g_object_unref(dialog);
+  g_autoptr(GPtrArray) events=query(client);g_assert_cmpuint(events->len,==,1);CwcEvent *event=events->pdata[0];
+  g_autofree gchar *start=cwc_component_time_text(event->component,FALSE),*end=cwc_component_time_text(event->component,TRUE);
+  g_assert_cmpstr(start,==,"2026-03-02 10:15:30");g_assert_cmpstr(end,==,"2026-03-02 11:45:00");
+  dialog=open_editor(&snapshot,event,NULL);popup=date_time_popover(dialog,"event-start");
+  g_assert_cmpint(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(widget(popup,"event-start-second"))),==,30);
+  picker_choose(popup,"event-start",3,12,20,40);gtk_popover_popdown(GTK_POPOVER(popup));pump();g_assert_cmpstr(get(dialog,"event-start"),==,start);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(widget(dialog,"event-all-day")),TRUE);gtk_widget_show_all(dialog);
+  popup=date_time_popover(dialog,"event-start");g_assert_false(gtk_widget_get_visible(widget(popup,"event-start-time")));picker_choose(popup,"event-start",4,12,20,40);picker_accept(popup,"event-start");
+  popup=date_time_popover(dialog,"event-end");picker_choose(popup,"event-end",5,13,0,0);picker_accept(popup,"event-end");
+  g_assert_cmpstr(get(dialog,"event-start"),==,"2026-03-04");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-05");
+  gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_ACCEPT);wait_saved(dialog,2);g_object_unref(dialog);
+  g_clear_pointer(&events,g_ptr_array_unref);events=query(client);g_assert_cmpuint(events->len,==,1);event=events->pdata[0];g_assert_true(event->all_day);
+  g_autofree gchar *all_day_start=cwc_component_time_text(event->component,FALSE),*all_day_end=cwc_component_time_text(event->component,TRUE);
+  g_assert_cmpstr(all_day_start,==,"2026-03-04 00:00:00");g_assert_cmpstr(all_day_end,==,"2026-03-05 00:00:00");
+  calendar.writable=FALSE;dialog=open_editor(&snapshot,event,NULL);GtkWidget *entry=widget(dialog,"event-start");popup=g_object_get_data(G_OBJECT(entry),"date-time-popover");
+  g_signal_emit_by_name(entry,"icon-press",GTK_ENTRY_ICON_SECONDARY,NULL);pump();g_assert_false(gtk_widget_get_visible(popup));gtk_widget_destroy(dialog);g_object_unref(dialog);
+  g_autoptr(ESource) registered=e_source_registry_ref_source(registry,e_source_get_uid(source));g_assert_nonnull(registered);
+  g_assert_true(e_source_remove_sync(registered,NULL,&error));g_assert_no_error(error);
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
   if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");}
   test_application = gtk_application_new("org.xfce.ClockWithCalDAV.EditorTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(test_application), NULL, &error)); g_assert_no_error(error);
+  g_test_add_func("/editor/date-time-selection",date_time_selection);
   g_test_add_func("/editor/monitor-layout",monitor_layout);
   g_test_add_func("/editor/selected-instants",selected_creation);
   g_test_add_func("/editor/independent-time-zones",linked_time_zones);

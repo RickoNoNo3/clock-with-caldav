@@ -3,6 +3,7 @@
 #include "calendar/people.h"
 #include "app/managed-attachments.h"
 #include "app/editor.h"
+#include "app/date-time-picker.h"
 #include "app/availability-review.h"
 #include "app/export.h"
 #include "app/transfer.h"
@@ -87,7 +88,9 @@ static void zone_changed(GtkEditable *changed,Editor *e) {
   e->same_zone=!g_strcmp0(entry(e->zone),entry(e->end_zone_entry));
 }
 static void date_type_changed(GtkToggleButton *button,Editor *e) {
-  gboolean timed=e->writable && !gtk_toggle_button_get_active(button);
+  gboolean date_only=gtk_toggle_button_get_active(button);
+  cwc_date_time_picker_set_date_only(e->start,date_only);cwc_date_time_picker_set_date_only(e->end,date_only);
+  gboolean timed=e->writable && !date_only;
   gtk_widget_set_sensitive(e->zone,timed);gtk_widget_set_sensitive(e->end_zone_entry,timed);
 }
 static gchar *description(Editor *e) {
@@ -117,6 +120,7 @@ static void fill(Editor *e) {
   g_autoptr(ICalTime) dt = i_cal_component_get_dtstart(e->draft);
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->all_day), dt && i_cal_time_is_date(dt));
   date_type_changed(GTK_TOGGLE_BUTTON(e->all_day),e);
+  cwc_date_time_picker_set_writable(e->start,e->writable);cwc_date_time_picker_set_writable(e->end,e->writable);
   cwc_alarm_editor_set_component(CWC_ALARM_EDITOR(e->alarms), e->draft); gtk_widget_set_sensitive(e->alarms, e->writable);
   cwc_details_editor_set_component(CWC_DETAILS_EDITOR(e->details), e->draft); gtk_widget_set_sensitive(e->details, e->writable);
   cwc_attachment_editor_set_component(CWC_ATTACHMENT_EDITOR(e->attachments),e->draft); cwc_attachment_editor_set_writable(CWC_ATTACHMENT_EDITOR(e->attachments),e->writable); cwc_attachment_editor_set_source(CWC_ATTACHMENT_EDITOR(e->attachments),gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars)));
@@ -571,6 +575,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->title = field(GTK_GRID(grid), 0, _("Title"), "event-title");
   e->start = field(GTK_GRID(grid), 1, _("Start"), "event-start");
   e->end = field(GTK_GRID(grid), 2, _("End (exclusive for all-day)"), "event-end");
+  cwc_date_time_picker_attach(e->start,_("Start"));cwc_date_time_picker_attach(e->end,_("End (exclusive for all-day)"));
   e->zone=time_zone_field(GTK_GRID(grid),e->start,1,"event-zone",_("Start time zone"));
   e->end_zone_entry=time_zone_field(GTK_GRID(grid),e->end,2,"event-end-zone",_("End time zone"));
   g_signal_connect(e->zone,"changed",G_CALLBACK(zone_changed),e);g_signal_connect(e->end_zone_entry,"changed",G_CALLBACK(zone_changed),e);

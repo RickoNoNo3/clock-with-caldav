@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: clock-with-caldav 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 18:24+0800\n"
+"POT-Creation-Date: 2026-11-27 10:27+0800\n"
 "PO-Revision-Date: 2026-11-21 00:00+0800\n"
 "Last-Translator: Clock with CalDAV contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -20,7 +20,7 @@ msgstr "时钟与日历帮助"
 
 #: common/panel-utils.c:25 src/app/accounts.c:388 src/app/accounts.c:546
 #: src/app/availability-review.c:62 src/app/availability.c:507
-#: src/app/collections.c:159 src/app/editor.c:209 src/app/import-review.c:74
+#: src/app/collections.c:159 src/app/editor.c:213 src/app/import-review.c:74
 #: src/app/import.c:127 src/app/managed-attachments.c:164
 #: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:15
 #: src/app/preferences.c:51 src/app/transfer.c:54
@@ -120,8 +120,8 @@ msgid "Account"
 msgstr "账号"
 
 #: src/app/accounts.c:64 src/app/accounts.c:290 src/app/accounts.c:439
-#: src/app/agenda.c:179 src/app/collections.c:106 src/app/editor.c:589
-#: src/app/editor.c:599 src/app/window.c:982 src/app/window.c:987
+#: src/app/agenda.c:179 src/app/collections.c:106 src/app/editor.c:594
+#: src/app/editor.c:604 src/app/window.c:992 src/app/window.c:997
 #: data/clock-dialog.glade:295
 msgid "Calendar"
 msgstr "日历"
@@ -427,19 +427,19 @@ msgid "Arrow keys select a date; Page Up and Page Down change month."
 msgstr "方向键选择日期；Page Up 和 Page Down 切换月份。"
 
 #: src/app/agenda.c:202 src/app/event-tooltip.c:78 src/app/pending.c:66
-#: src/app/search.c:52 src/app/window.c:403
+#: src/app/search.c:52 src/app/window.c:405
 msgid "Needs review"
 msgstr "需要检查"
 
 #: src/app/agenda.c:202 src/app/event-tooltip.c:78 src/app/search.c:52
-#: src/app/window.c:403
+#: src/app/window.c:405
 msgid "Pending"
 msgstr "待同步"
 
 #: src/app/agenda.c:202 src/app/agenda.c:205 src/app/event-tooltip.c:48
 #: src/app/import.c:74 src/app/managed-pending.c:25
 #: src/app/managed-pending.c:49 src/app/pending.c:64 src/app/search.c:51
-#: src/app/window.c:402
+#: src/app/window.c:404
 msgid "Untitled event"
 msgstr "无标题日程"
 
@@ -448,7 +448,7 @@ msgid "No events available for this day"
 msgstr "暂无可显示的当日日程"
 
 #: src/app/agenda.c:226 src/app/agenda.c:309 src/app/calendar-selector.c:79
-#: src/app/search.c:123 src/app/window.c:1427 src/app/window.c:1498
+#: src/app/search.c:123 src/app/window.c:1459 src/app/window.c:1531
 msgid "Loading calendars…"
 msgstr "正在加载日历……"
 
@@ -466,13 +466,13 @@ msgstr[0] "当日有 %u 条日程"
 msgid "Calendar synchronization failed"
 msgstr "日历同步失败"
 
-#: src/app/agenda.c:421 src/app/agenda.c:500 src/app/window.c:1353
-#: src/app/window.c:1486
+#: src/app/agenda.c:421 src/app/agenda.c:500 src/app/window.c:494
+#: src/app/window.c:1385 src/app/window.c:1519
 msgid "Today"
 msgstr "今天"
 
-#: src/app/agenda.c:421 src/app/agenda.c:501 src/app/editor.c:365
-#: src/app/editor.c:550 src/app/window.c:1398 src/app/window.c:1486
+#: src/app/agenda.c:421 src/app/agenda.c:501 src/app/editor.c:369
+#: src/app/editor.c:554 src/app/window.c:1430 src/app/window.c:1519
 msgid "New event"
 msgstr "新建日程"
 
@@ -503,14 +503,16 @@ msgstr "添加提醒"
 #: src/app/alarm-editor.c:54 src/app/attachment-editor.c:49
 #: src/app/availability-details.c:81 src/app/availability-details.c:90
 #: src/app/availability-details.c:96 src/app/availability.c:375
-#: src/app/editor.c:209 src/app/editor.c:551 src/app/export.c:58
-#: src/app/managed-attachments.c:151 src/app/managed-pending.c:78
-#: src/app/oauth-login.c:139 src/app/repeat-editor.c:63
-#: src/app/source-properties.c:89 src/app/window.c:373
+#: src/app/date-time-picker.c:88 src/app/editor.c:213 src/app/editor.c:555
+#: src/app/export.c:58 src/app/managed-attachments.c:151
+#: src/app/managed-pending.c:78 src/app/oauth-login.c:139
+#: src/app/repeat-editor.c:63 src/app/source-properties.c:89
+#: src/app/window.c:375
 msgid "Cancel"
 msgstr "取消"
 
-#: src/app/alarm-editor.c:54 src/app/repeat-editor.c:63
+#: src/app/alarm-editor.c:54 src/app/date-time-picker.c:88
+#: src/app/repeat-editor.c:63
 msgid "Apply"
 msgstr "应用"
 
@@ -550,15 +552,15 @@ msgstr "相隔时间"
 msgid "Unit"
 msgstr "单位"
 
-#: src/app/alarm-editor.c:64
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
 msgid "Seconds"
 msgstr "秒"
 
-#: src/app/alarm-editor.c:64
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
 msgid "Minutes"
 msgstr "分钟"
 
-#: src/app/alarm-editor.c:64
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
 msgid "Hours"
 msgstr "小时"
 
@@ -580,7 +582,7 @@ msgstr "重复间隔（秒）"
 
 #: src/app/alarm-editor.c:70 src/app/alarm-editor.c:72
 #: src/app/availability-details.c:105 src/app/collections.c:182
-#: src/app/editor.c:415 src/app/editor.c:585 src/app/editor.c:588
+#: src/app/editor.c:419 src/app/editor.c:590 src/app/editor.c:593
 msgid "Description"
 msgstr "描述"
 
@@ -669,12 +671,12 @@ msgstr[0] "另重复 %u 次"
 msgid "%s; %s, every %s"
 msgstr "%s；%s，间隔 %s"
 
-#: src/app/alarm-editor.c:116 src/app/window.c:215
+#: src/app/alarm-editor.c:116 src/app/window.c:217
 msgid "Edit"
 msgstr "编辑"
 
-#: src/app/alarm-editor.c:116 src/app/editor.c:461 src/app/editor.c:616
-#: src/app/editor.c:617 src/app/import-review.c:82
+#: src/app/alarm-editor.c:116 src/app/editor.c:465 src/app/editor.c:621
+#: src/app/editor.c:622 src/app/import-review.c:82
 msgid "iCalendar"
 msgstr "iCalendar"
 
@@ -709,7 +711,7 @@ msgid "Embed a file"
 msgstr "嵌入文件"
 
 #: src/app/attachment-editor.c:49 src/app/availability.c:507
-#: src/app/editor.c:551 src/app/managed-pending.c:78
+#: src/app/editor.c:555 src/app/managed-pending.c:78
 #: src/app/source-properties.c:89
 msgid "Save"
 msgstr "保存"
@@ -908,15 +910,15 @@ msgid "Remove available period"
 msgstr "移除可用时段"
 
 #: src/app/availability-details.c:102 src/app/availability.c:517
-#: src/app/editor.c:413 src/app/editor.c:571
+#: src/app/editor.c:417 src/app/editor.c:575
 msgid "Title"
 msgstr "标题"
 
-#: src/app/availability-details.c:102 src/app/editor.c:414 src/app/editor.c:578
+#: src/app/availability-details.c:102 src/app/editor.c:418 src/app/editor.c:583
 msgid "Location"
 msgstr "地点"
 
-#: src/app/availability-details.c:102 src/app/editor.c:415 src/app/editor.c:579
+#: src/app/availability-details.c:102 src/app/editor.c:419 src/app/editor.c:584
 msgid "URL"
 msgstr "网址"
 
@@ -932,11 +934,11 @@ msgstr "PUBLIC、PRIVATE 或 CONFIDENTIAL"
 msgid "Start date and time"
 msgstr "开始日期与时间"
 
-#: src/app/availability-details.c:103 src/app/editor.c:574
+#: src/app/availability-details.c:103 src/app/editor.c:579
 msgid "Start time zone"
 msgstr "开始时区"
 
-#: src/app/availability-details.c:103 src/app/editor.c:575
+#: src/app/availability-details.c:103 src/app/editor.c:580
 msgid "End time zone"
 msgstr "结束时区"
 
@@ -944,8 +946,8 @@ msgstr "结束时区"
 msgid "Duration (instead of end)"
 msgstr "持续时间（替代结束时间）"
 
-#: src/app/availability-details.c:103 src/app/editor.c:414 src/app/editor.c:580
-#: src/app/editor.c:581
+#: src/app/availability-details.c:103 src/app/editor.c:418 src/app/editor.c:585
+#: src/app/editor.c:586
 msgid "Recurrence rule"
 msgstr "重复规则"
 
@@ -969,7 +971,7 @@ msgstr "重复日期…"
 msgid "Add recurrence exception…"
 msgstr "添加重复例外…"
 
-#: src/app/availability-review.c:18 src/app/editor.c:667
+#: src/app/availability-review.c:18 src/app/editor.c:672
 #: src/app/import-review.c:25 src/app/import-review.c:86 src/app/transfer.c:20
 #: src/app/transfer.c:79 src/backends/outbox.c:203
 #: src/backends/records-pending.c:105
@@ -987,8 +989,8 @@ msgid ""
 msgstr "替换所示服务器版本前，请比较各份完整的可用时间内容。"
 
 #: src/app/availability-review.c:36 src/app/availability.c:507
-#: src/app/editor.c:369 src/app/editor.c:557 src/app/pending.c:63
-#: src/app/window.c:215
+#: src/app/editor.c:373 src/app/editor.c:561 src/app/pending.c:63
+#: src/app/window.c:217
 msgid "Delete"
 msgstr "删除"
 
@@ -1414,8 +1416,8 @@ msgid "Visible calendars"
 msgstr "显示的日历"
 
 #: src/app/calendar-selector.c:117 src/app/calendar-selector.c:124
-#: src/app/window.c:1403 src/app/window.c:1435 src/app/window.c:1494
-#: src/app/window.c:1498
+#: src/app/window.c:1435 src/app/window.c:1467 src/app/window.c:1527
+#: src/app/window.c:1531
 msgid "Accounts"
 msgstr "账号"
 
@@ -1484,6 +1486,20 @@ msgstr "组件类型"
 #: src/app/collections.c:187
 msgid "Delete from server…"
 msgstr "从服务器删除…"
+
+#: src/app/date-time-picker.c:67 src/app/date-time-picker.c:100
+msgid "Choose date and time (Alt+Down)"
+msgstr "选择日期和时间（Alt+↓）"
+
+#: src/app/date-time-picker.c:73 src/app/window.c:1398 src/app/window.c:1530
+#: data/clock-dialog.glade:700
+msgid "Date"
+msgstr "日期"
+
+#: src/app/date-time-picker.c:100 src/app/search.c:144 src/app/window.c:1395
+#: src/app/window.c:1523
+msgid "Choose a date"
+msgstr "选择日期"
 
 #: src/app/details-editor.c:10
 msgid "Not specified"
@@ -1565,15 +1581,15 @@ msgstr "保留当前值（iCalendar）"
 msgid "Categories contain unsupported control characters"
 msgstr "分类包含不支持的控制字符"
 
-#: src/app/editor.c:171
+#: src/app/editor.c:175
 msgid "An existing event keeps its UID"
 msgstr "编辑已有日程时保留其 UID"
 
-#: src/app/editor.c:176
+#: src/app/editor.c:180
 msgid "An occurrence keeps its recurrence identifier"
 msgstr "编辑单次日程时保留其重复实例标识"
 
-#: src/app/editor.c:240 src/app/editor.c:485 src/app/export.c:21
+#: src/app/editor.c:244 src/app/editor.c:489 src/app/export.c:21
 #: src/app/import-review.c:37 src/app/managed-attachments.c:83
 #: src/app/transfer.c:26 src/backends/dav-collections.c:161
 #: src/backends/dav-sync-source.c:125 src/backends/inbox-actions.c:128
@@ -1581,97 +1597,97 @@ msgstr "编辑单次日程时保留其重复实例标识"
 msgid "Calendar is unavailable"
 msgstr "日历当前不可用"
 
-#: src/app/editor.c:241 src/app/import-review.c:38
+#: src/app/editor.c:245 src/app/import-review.c:38
 #: src/backends/inbox-actions.c:112 src/backends/inbox-actions.c:126
 #: src/backends/inbox-actions.c:129 src/backends/inbox-search.c:46
 msgid "Enable the calendar account before saving changes"
 msgstr "请启用日历账号后再保存修改"
 
-#: src/app/editor.c:262
+#: src/app/editor.c:266
 msgid "The event could not be loaded"
 msgstr "加载日程失败"
 
-#: src/app/editor.c:269 src/backends/meeting.c:75 src/backends/meeting.c:127
+#: src/app/editor.c:273 src/backends/meeting.c:75 src/backends/meeting.c:127
 #: src/backends/meeting.c:134 src/backends/meeting.c:156
 #: src/backends/replay.c:53
 msgid "Review conflicting changes before retrying"
 msgstr "请先查看冲突的变更，再重试"
 
-#: src/app/editor.c:321
+#: src/app/editor.c:325
 msgid "Your draft is saved in Pending changes."
 msgstr "您的草稿已保存在“待处理变更”中。"
 
-#: src/app/editor.c:351
+#: src/app/editor.c:355
 msgid "Loading event…"
 msgstr "正在加载日程…"
 
-#: src/app/editor.c:351
+#: src/app/editor.c:355
 msgid "Deleting event…"
 msgstr "正在删除日程…"
 
-#: src/app/editor.c:351
+#: src/app/editor.c:355
 msgid "Saving changes…"
 msgstr "正在保存更改…"
 
-#: src/app/editor.c:365 src/app/editor.c:550 src/app/pending.c:63
+#: src/app/editor.c:369 src/app/editor.c:554 src/app/pending.c:63
 msgid "Edit event"
 msgstr "编辑日程"
 
-#: src/app/editor.c:408 src/app/managed-attachments.c:116
+#: src/app/editor.c:412 src/app/managed-attachments.c:116
 msgid "This event or occurrence has been removed from the calendar."
 msgstr "此日程或重复实例已从日历中删除。"
 
-#: src/app/editor.c:413 src/app/editor.c:572
+#: src/app/editor.c:417 src/app/editor.c:576 src/app/editor.c:578
 msgid "Start"
 msgstr "开始"
 
-#: src/app/editor.c:413 src/app/editor.c:573
+#: src/app/editor.c:417 src/app/editor.c:577 src/app/editor.c:578
 msgid "End (exclusive for all-day)"
 msgstr "结束（全天日程不含该日期）"
 
-#: src/app/editor.c:414
+#: src/app/editor.c:418
 msgid "Does not repeat"
 msgstr "不重复"
 
-#: src/app/editor.c:418 src/app/editor.c:577
+#: src/app/editor.c:422 src/app/editor.c:582
 msgid "All day"
 msgstr "全天"
 
-#: src/app/editor.c:432
+#: src/app/editor.c:436
 msgid "Review calendar changes"
 msgstr "查看日历变更"
 
-#: src/app/editor.c:434
+#: src/app/editor.c:438
 msgid "Keep editing"
 msgstr "继续编辑"
 
-#: src/app/editor.c:435
+#: src/app/editor.c:439
 msgid "Load latest version"
 msgstr "载入最新版本"
 
-#: src/app/editor.c:436
+#: src/app/editor.c:440
 msgid "Delete latest version"
 msgstr "删除最新版本"
 
-#: src/app/editor.c:436
+#: src/app/editor.c:440
 msgid "Finish deletion"
 msgstr "完成删除"
 
-#: src/app/editor.c:438
+#: src/app/editor.c:442
 msgid "Save this draft as a copy"
 msgstr "将草稿另存为副本"
 
-#: src/app/editor.c:439
+#: src/app/editor.c:443
 msgid "Apply my field changes"
 msgstr "应用我修改的字段"
 
-#: src/app/editor.c:442
+#: src/app/editor.c:446
 msgid ""
 "The calendar changed after this event was opened. Review the latest version "
 "before deleting."
 msgstr "打开此日程后，日历发生了变更。请在删除前查看最新版本。"
 
-#: src/app/editor.c:443
+#: src/app/editor.c:447
 msgid ""
 "The calendar changed after this event was opened. Applying your field "
 "changes preserves unrelated changes from the latest version."
@@ -1679,101 +1695,101 @@ msgstr ""
 "打开此日程后，日历发生了变更。应用您修改的字段时，会保留最新版本中其他字段的"
 "变更。"
 
-#: src/app/editor.c:446
+#: src/app/editor.c:450
 msgid "Original version"
 msgstr "原始版本"
 
-#: src/app/editor.c:446
+#: src/app/editor.c:450
 msgid "Your draft"
 msgstr "您的草稿"
 
-#: src/app/editor.c:446
+#: src/app/editor.c:450
 msgid "Latest calendar version"
 msgstr "日历中的最新版本"
 
-#: src/app/editor.c:461
+#: src/app/editor.c:465
 msgid "Fields"
 msgstr "字段"
 
-#: src/app/editor.c:478
+#: src/app/editor.c:482
 msgid "Load this editing scope and discard unsaved changes?"
 msgstr "载入所选编辑范围并放弃尚未保存的修改？"
 
-#: src/app/editor.c:497 src/app/transfer.c:46
+#: src/app/editor.c:501 src/app/transfer.c:46
 msgid "Select a writable calendar"
 msgstr "请选择可写日历"
 
-#: src/app/editor.c:501
+#: src/app/editor.c:505
 msgid "Recurrence rules apply to the series or future scope"
 msgstr "请在整个系列或本次及以后范围中设置重复规则"
 
-#: src/app/editor.c:505
+#: src/app/editor.c:509
 msgid "Delete this event in the selected scope?"
 msgstr "删除所选范围内的日程？"
 
-#: src/app/editor.c:555
+#: src/app/editor.c:559
 msgid "Save (Ctrl+S)"
 msgstr "保存（Ctrl+S）"
 
-#: src/app/editor.c:556
+#: src/app/editor.c:560
 msgid "Export saved series…"
 msgstr "导出已保存系列…"
 
-#: src/app/editor.c:561 src/app/editor.c:614
+#: src/app/editor.c:565 src/app/editor.c:619
 msgid "Event"
 msgstr "日程"
 
-#: src/app/editor.c:565
+#: src/app/editor.c:569
 msgid "Copy saved series…"
 msgstr "复制已保存系列…"
 
-#: src/app/editor.c:566
+#: src/app/editor.c:570
 msgid "Move saved series…"
 msgstr "移动已保存系列…"
 
-#: src/app/editor.c:568
+#: src/app/editor.c:572
 msgid "Manage server attachments…"
 msgstr "管理服务器附件…"
 
-#: src/app/editor.c:582
+#: src/app/editor.c:587
 msgid "Configure…"
 msgstr "配置…"
 
-#: src/app/editor.c:600 src/app/editor.c:607
+#: src/app/editor.c:605 src/app/editor.c:612
 msgid "Apply to"
 msgstr "应用范围"
 
-#: src/app/editor.c:601 src/app/window.c:373
+#: src/app/editor.c:606 src/app/window.c:375
 msgid "This occurrence"
 msgstr "本次日程"
 
-#: src/app/editor.c:602 src/app/window.c:373
+#: src/app/editor.c:607 src/app/window.c:375
 msgid "Entire series"
 msgstr "整个系列"
 
-#: src/app/editor.c:603 src/app/window.c:373
+#: src/app/editor.c:608 src/app/window.c:375
 msgid "This and future occurrences"
 msgstr "本次及以后的日程"
 
-#: src/app/editor.c:609
+#: src/app/editor.c:614
 msgid "Reminders"
 msgstr "提醒"
 
-#: src/app/editor.c:611
+#: src/app/editor.c:616
 msgid "Details"
 msgstr "详细信息"
 
-#: src/app/editor.c:612
+#: src/app/editor.c:617
 msgid "Attachments"
 msgstr "附件"
 
-#: src/app/editor.c:660
+#: src/app/editor.c:665
 msgid ""
 "A series change is pending. Save to resume it before changing the editing "
 "scope or deleting the series."
 msgstr "系列变更正在等待完成。请先保存以继续处理，再更改编辑范围或删除系列。"
 
-#: src/app/editor.c:661
+#: src/app/editor.c:666
 msgid ""
 "Pending deletion. Review the event and choose Delete to retry, or Save to "
 "retain an edited event."
@@ -1781,18 +1797,18 @@ msgstr ""
 "此日程有待处理的删除操作。查看后可选择“删除”重试，或选择“保存”保留编辑后的日"
 "程。"
 
-#: src/app/editor.c:661
+#: src/app/editor.c:666
 msgid "Recovered draft. Save to retry synchronization."
 msgstr "草稿已恢复。保存以重试同步。"
 
-#: src/app/editor.c:663
+#: src/app/editor.c:668
 msgid ""
 "The original calendar is unavailable. The saved draft can be reviewed and "
 "copied from the iCalendar page."
 msgstr ""
 "原日历已不可用。您仍可查看已保存的草稿，并从 iCalendar 页复制其完整内容。"
 
-#: src/app/editor.c:678
+#: src/app/editor.c:683
 msgid ""
 "This pending change has been completed or discarded. Refresh the calendar to "
 "view its current state."
@@ -2351,7 +2367,7 @@ msgstr "回调地址(_A)："
 msgid "Could not configure the OAuth callback handler"
 msgstr "无法配置 OAuth 回调处理器"
 
-#: src/app/oauth-response.c:23 src/app/window.c:1344 src/app/window.c:1485
+#: src/app/oauth-response.c:23 src/app/window.c:1376 src/app/window.c:1518
 #: src/panel/clock.c:604
 msgid "Clock with CalDAV"
 msgstr "时钟与日历"
@@ -2416,7 +2432,7 @@ msgid ""
 "preserved."
 msgstr "丢弃此本地待处理操作？服务器上的日历数据将保留。"
 
-#: src/app/pending.c:135 src/app/window.c:1405 src/app/window.c:1494
+#: src/app/pending.c:135 src/app/window.c:1437 src/app/window.c:1527
 msgid "Pending changes"
 msgstr "待处理变更"
 
@@ -2432,8 +2448,8 @@ msgstr "丢弃待处理变更"
 msgid "Attachment operations…"
 msgstr "附件操作记录…"
 
-#: src/app/preferences.c:14 src/app/preferences.c:51 src/app/window.c:1411
-#: src/app/window.c:1494
+#: src/app/preferences.c:14 src/app/preferences.c:51 src/app/window.c:1443
+#: src/app/window.c:1527
 msgid "Preferences"
 msgstr "偏好设置"
 
@@ -2708,10 +2724,6 @@ msgstr "搜索已取消"
 msgid "Press Search to load this date range"
 msgstr "点击“搜索”加载此日期范围"
 
-#: src/app/search.c:144 src/app/window.c:1363 src/app/window.c:1490
-msgid "Choose a date"
-msgstr "选择日期"
-
 #: src/app/search.c:170
 msgid "Search events"
 msgstr "搜索日程"
@@ -2720,7 +2732,7 @@ msgstr "搜索日程"
 msgid "Search text"
 msgstr "搜索内容"
 
-#: src/app/search.c:172 src/app/window.c:1414 src/app/window.c:1496
+#: src/app/search.c:172 src/app/window.c:1446 src/app/window.c:1529
 msgid "Search title, location and description"
 msgstr "搜索标题、地点和描述"
 
@@ -2732,8 +2744,8 @@ msgstr "开始日期"
 msgid "Through (inclusive)"
 msgstr "结束日期（含当天）"
 
-#: src/app/search.c:178 src/app/window.c:1397 src/app/window.c:1400
-#: src/app/window.c:1490
+#: src/app/search.c:178 src/app/window.c:1429 src/app/window.c:1432
+#: src/app/window.c:1523
 msgid "Search"
 msgstr "搜索"
 
@@ -2871,89 +2883,85 @@ msgstr ""
 msgid "Keep calendars"
 msgstr "保留两端日历"
 
-#: src/app/window.c:360
+#: src/app/window.c:362
 msgid "Choose another date for a timed event; this date has no local time."
 msgstr "此日期没有本地时刻，请为定时日程选择其他日期。"
 
-#: src/app/window.c:372
+#: src/app/window.c:374
 msgid "Apply change to"
 msgstr "修改范围"
 
-#: src/app/window.c:375
+#: src/app/window.c:377
 msgid "Choose which occurrences to move. Review the change before saving."
 msgstr "选择要移动的重复范围，核对后保存。"
 
-#: src/app/window.c:535
+#: src/app/window.c:545
 #, c-format
 msgid "+%u more event"
 msgid_plural "+%u more events"
 msgstr[0] "另有 %u 个日程"
 
-#: src/app/window.c:655 src/app/window.c:1379 src/app/window.c:1487
+#: src/app/window.c:665 src/app/window.c:1411 src/app/window.c:1520
 msgid "Month"
 msgstr "月"
 
-#: src/app/window.c:1051
+#: src/app/window.c:1061
 msgid "Add an account to display your calendars"
 msgstr "添加账号以显示日历"
 
-#: src/app/window.c:1051
+#: src/app/window.c:1061
 msgid "All calendars are hidden — choose calendars to display"
 msgstr "所有日历已隐藏，请选择要显示的日历"
 
-#: src/app/window.c:1051
+#: src/app/window.c:1061
 msgid "No events in this date range"
 msgstr "此日期范围内没有日程"
 
-#: src/app/window.c:1054 src/app/window.c:1070
+#: src/app/window.c:1064 src/app/window.c:1080
 msgid "Refresh search results to locate this event."
 msgstr "请刷新搜索结果以定位此日程。"
 
-#: src/app/window.c:1253
+#: src/app/window.c:1282
 msgid "Enter a valid date in YYYY-MM-DD format"
 msgstr "请输入有效日期，格式为 YYYY-MM-DD"
 
-#: src/app/window.c:1355 src/app/window.c:1490
+#: src/app/window.c:1387 src/app/window.c:1523
 msgid "Previous period"
 msgstr "上一时段"
 
-#: src/app/window.c:1356 src/app/window.c:1490
+#: src/app/window.c:1388 src/app/window.c:1523
 msgid "Next period"
 msgstr "下一时段"
 
-#: src/app/window.c:1366 src/app/window.c:1497 data/clock-dialog.glade:700
-msgid "Date"
-msgstr "日期"
-
-#: src/app/window.c:1372 src/app/window.c:1497
+#: src/app/window.c:1404 src/app/window.c:1530
 msgid "Go to date"
 msgstr "转到日期"
 
-#: src/app/window.c:1379 src/app/window.c:1487
+#: src/app/window.c:1411 src/app/window.c:1520
 msgid "Day"
 msgstr "日"
 
-#: src/app/window.c:1379 src/app/window.c:1487
+#: src/app/window.c:1411 src/app/window.c:1520
 msgid "Three days"
 msgstr "三日"
 
-#: src/app/window.c:1379 src/app/window.c:1487
+#: src/app/window.c:1411 src/app/window.c:1520
 msgid "Week"
 msgstr "周"
 
-#: src/app/window.c:1401 src/app/window.c:1402 src/app/window.c:1490
+#: src/app/window.c:1433 src/app/window.c:1434 src/app/window.c:1523
 msgid "Calendar menu"
 msgstr "日历菜单"
 
-#: src/app/window.c:1407 src/app/window.c:1494
+#: src/app/window.c:1439 src/app/window.c:1527
 msgid "Import ICS…"
 msgstr "导入 ICS…"
 
-#: src/app/window.c:1408 src/app/window.c:1494
+#: src/app/window.c:1440 src/app/window.c:1527
 msgid "Export calendar…"
 msgstr "导出日历…"
 
-#: src/app/window.c:1409 src/app/window.c:1494
+#: src/app/window.c:1441 src/app/window.c:1527
 msgid "Search dates…"
 msgstr "按日期范围搜索…"
 

@@ -10,6 +10,7 @@ src/app/availability-review.c
 src/app/availability.c
 src/app/calendar-selector.c
 src/app/collections.c
+src/app/date-time-picker.c
 src/app/details-editor.c
 src/app/editor.c
 src/app/event-tooltip.c
