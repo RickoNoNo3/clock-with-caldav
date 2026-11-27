@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "package": "clock-with-caldav",
+  "version": "0.1.0-1",
+  "signed": true,
+  "signing_key": "38A1B98615D2C1807C734179AA6635B68428DCE7",
+  "suites": {
+    "bookworm": "debian12",
+    "trixie": "debian13"
+  },
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "source_manifest_sha256": "13a0cc12a2249c4bd01483743bd4e65042ea281aa705b312d48e58ce9874d027"
+}

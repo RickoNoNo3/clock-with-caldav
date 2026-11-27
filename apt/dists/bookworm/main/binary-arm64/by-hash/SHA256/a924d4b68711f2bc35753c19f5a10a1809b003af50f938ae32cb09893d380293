@@ -1,0 +1,20 @@
+Package: clock-with-caldav
+Version: 0.1.0-1+debian12
+Architecture: arm64
+Maintainer: RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>
+Installed-Size: 2495
+Depends: libatk1.0-0 (>= 1.12.4), libc6 (>= 2.34), libcairo2 (>= 1.2.4), libecal-2.0-2 (>= 3.40), libedataserver-1.2-27 (>= 3.45.2), libedataserverui-1.2-4 (>= 3.40), libglib2.0-0 (>= 2.70.0), libgtk-3-0 (>= 3.24), libgtk-layer-shell0 (>= 0.5.1), libical3 (>= 3.0.8), libnotify4 (>= 0.7.0), libpango-1.0-0 (>= 1.14.0), libpangocairo-1.0-0 (>= 1.14.0), libsecret-1-0 (>= 0.7), libsoup-3.0-0 (>= 3.0.3), libxfce4panel-2.0-4 (>= 4.16), libxfce4ui-2-0 (>= 4.16), libxfconf-0-3 (>= 4.14), libxml2 (>= 2.9), evolution-data-server (>= 3.40), xfce4-panel (>= 4.16), dbus-user-session | dbus-x11, tzdata, ca-certificates, librsvg2-common, glib-networking, desktop-file-utils, libproxy1v5 (>= 0.5.0) | libproxy1-plugin-webkit
+Recommends: gnome-keyring, xfce4-notifyd | notification-daemon
+Filename: pool/bookworm/main/c/clock-with-caldav/clock-with-caldav_0.1.0-1+debian12_arm64.deb
+Size: 745552
+MD5sum: dc90c0cdc08da52551d0b1f489b51898
+SHA1: f33966c88813332a1eba28978134c124d6f379b1
+SHA256: 4a79728786db55446b9a8dd0c8006b2d5db3d9ed98fbace5bb93d7dfb3d36252
+Section: x11
+Priority: optional
+Description: GTK calendar and Xfce panel clock with CalDAV
+ Native GTK 3 calendar with day, three-day, week and month views,
+ CalDAV accounts, event management and desktop reminders. Its Xfce panel
+ clock opens a monthly calendar and daily agenda with access to the main
+ calendar application.
+

@@ -1,0 +1,24 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: Clock with CalDAV
+Label: Clock with CalDAV
+Suite: bookworm
+Codename: bookworm
+Date: Fri, 27 Nov 2026 08:05:39 GMT
+Architectures: amd64 arm64
+Components: main
+Description: Clock with CalDAV native Debian packages
+Acquire-By-Hash: yes
+SHA256:
+ de192d4bd8db4f7f549de872955d392cec06dc61b437674ab4434522a5bfd2b3             1538 main/binary-amd64/Packages
+ 51c9257b0c4de7e51ed8e61e9010c2c3f9c5d9677bd64f543cde07f2e5ba77e7              842 main/binary-amd64/Packages.gz
+ a924d4b68711f2bc35753c19f5a10a1809b003af50f938ae32cb09893d380293             1538 main/binary-arm64/Packages
+ 683c5f4e1a6622cfbcad30c793bdcd2c7d650bd0e587ec6eadf21df28f48bfc1              843 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYIAB0WIQQ4obmGFdLBgHxzQXmqZjW2hCjc5wUCawk53AAKCRCqZjW2hCjc
+52MsAQCsPrZWC+1zYbGqhfy4DJP1em6kjRpKrHCKoEhjUV7giwEAzJ01fCkbtZnr
+LGBuv3rmthgdCH3WQRWRqXiISwh4mAs=
+=YV4N
+-----END PGP SIGNATURE-----
