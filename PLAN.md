@@ -264,9 +264,8 @@ stateDiagram-v2
 - [x] Launchpad PPA 已启用 amd64、arm64，Ubuntu 22.04、24.04、26.04 的签署源码包已上传至接收目录。
 - [x] Ubuntu 22.04、24.04、26.04 的源码包已被 Launchpad 接收，并安排 amd64、arm64 构建。
 - [x] Ubuntu 22.04 的偏好设置检查使用最低支持 GLib 版本可用的子进程标志；v0.1.0 的 PPA 源码通过版本专用 quilt 补丁应用该兼容处理，原始归档及已发布包保持固定。
-- [x] Ubuntu 24.04、26.04 的 amd64、arm64 构建日志均确认成功，日程与偏好设置检查各两项通过。
+- [x] Ubuntu 22.04、24.04、26.04 的 amd64、arm64 共六个原生构建成功，日程与偏好设置检查均通过。
 - [x] Launchpad 已生成 PPA 仓库签名密钥，通过官方 API 取回公钥并核对完整指纹。
-- [ ] 完成 Ubuntu 22.04 修订源码包的 amd64、arm64 构建。
 - [ ] Launchpad 发布仓库索引后，使用隔离 APT 配置确认三套 Ubuntu、两种架构的签名与安装包索引。
 - [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
 - [x] 创建 Fedora Copr 项目，提交 Fedora 44 x86_64 与 aarch64 的原生构建。
