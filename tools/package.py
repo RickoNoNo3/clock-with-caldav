@@ -234,7 +234,7 @@ def direct_deb(tree, work, output, epoch, sdk):
     build, stage = work / "build", work / "package-root"
     subprocess.run([meson, "setup", build, tree, "--prefix=/usr", "--libdir=lib/" + multiarch,
                     "--buildtype=release", "--wrap-mode=nodownload"], env=env, check=True)
-    subprocess.run([meson, "compile", "-C", build], env=env, check=True)
+    subprocess.run([meson, "compile", "-C", build, "-j", env.get("CWC_BUILD_JOBS", "4")], env=env, check=True)
     install_env = dict(env, DESTDIR=str(stage))
     subprocess.run([meson, "install", "-C", build, "--no-rebuild"], env=install_env, check=True)
     install_debian_metadata(tree, stage, epoch)

@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('cwc_package', ROOT / 'tools/package.py')
@@ -57,18 +59,25 @@ def build(kind, target, output, sdk=None):
     output.mkdir(parents=True, exist_ok=True)
     epoch = os.environ.get('SOURCE_DATE_EPOCH', '0')
     if kind == 'deb':
-        # Include the target in package metadata as well as the filename.
-        changelog = ROOT / 'packaging/debian/changelog'
-        original = changelog.read_text()
-        try:
+        source = package.archive(output, int(epoch))
+        # Target metadata belongs to a private source tree. The checkout and
+        # canonical source archive retain identical contents across targets.
+        with tempfile.TemporaryDirectory(prefix='cwc-release-', dir=output) as temporary:
+            work = Path(temporary)
+            with tarfile.open(source) as bundle:
+                bundle.extractall(work)
+            tree = work / ('clock-with-caldav-' + package.version())
+            changelog = tree / 'packaging/debian/changelog'
+            text = changelog.read_text()
             release = package.debian_version()
-            changelog.write_text(original.replace(f'({release})', f'({release}+{target})', 1))
-            command = ['python3', ROOT / 'tools/package.py', 'deb', '--output', output, '--deb-backend', 'direct']
+            changelog.write_text(text.replace(f'({release})', f'({release}+{target})', 1))
+            command = ['python3', tree / 'tools/package.py', 'deb', '--output', work / 'binary', '--deb-backend', 'direct']
             if sdk:
                 command += ['--sdk', sdk.resolve()]
             run(*command)
-        finally:
-            changelog.write_text(original)
+            for path in (work / 'binary').iterdir():
+                if path.name.endswith(('.deb', '.deb.sha256')):
+                    shutil.copy2(path, output / path.name)
     elif kind == 'rpm':
         source = package.archive(output, int(epoch))
         top = output / 'rpmbuild'
