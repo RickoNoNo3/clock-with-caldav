@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import importlib.util
 import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -86,10 +87,12 @@ def build(kind, target, output, sdk=None):
         shutil.copy2(source, top / 'SOURCES' / source.name)
         dist = '.fc' + target.removeprefix('fedora')
         run('rpmbuild', '-ba', '--define', '_topdir ' + str(top), '--define', 'dist ' + dist, ROOT / 'packaging/rpm/clock-with-caldav.spec')
-        for path in (top / 'RPMS').rglob('*.rpm'):
+        for path in (top / 'RPMS').rglob('clock-with-caldav-[0-9]*.rpm'):
             shutil.copy2(path, output / path.name)
-        for path in (top / 'SRPMS').rglob('*.rpm'):
-            shutil.copy2(path, output / path.name)
+        # The SRPM is architecture-independent; publish one copy.
+        if platform.machine() == 'x86_64':
+            for path in (top / 'SRPMS').rglob('*.rpm'):
+                shutil.copy2(path, output / path.name)
         shutil.rmtree(top)
     elif kind == 'arch':
         source = package.archive(output, int(epoch))
@@ -101,7 +104,7 @@ def build(kind, target, output, sdk=None):
             run('runuser', '-u', 'package-builder', '--', 'makepkg', '--cleanbuild', '--force', cwd=recipe)
         else:
             run('makepkg', '--cleanbuild', '--force', cwd=recipe)
-        for path in recipe.glob('*.pkg.tar.zst'):
+        for path in recipe.glob('clock-with-caldav-[0-9]*.pkg.tar.zst'):
             shutil.copy2(path, output / path.name)
     else:
         raise ValueError('Unknown native package kind')

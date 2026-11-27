@@ -9,6 +9,9 @@ if [ "$kind" = rpm ]; then
   mkdir -p /etc/rpm
   printf '%%_install_langs all\n' > /etc/rpm/macros.zz-cwc-languages
 fi
+if [ "$kind" = arch ]; then
+  sed -i '/^[[:space:]]*NoExtract[[:space:]]*=/d' /etc/pacman.conf
+fi
 case "$kind" in
   deb) apt-get -o "Dpkg::Options::=--path-include=/usr/share/locale/*/LC_MESSAGES/clock-with-caldav.mo" install -y "$output"/*.deb ;;
   rpm) dnf install -y "$output"/clock-with-caldav-[0-9]*."$(rpm --eval '%{_arch}')".rpm ;;
