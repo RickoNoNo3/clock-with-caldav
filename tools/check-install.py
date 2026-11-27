@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Verify staged installation, required non-Markdown assets and removal."""
+"""Verify staged installation, documentation assets and removal."""
 import argparse
 import json
 import os
@@ -47,10 +47,11 @@ def main():
             assert f"TryExec={prefix}/bin/clock-with-caldav\n" in handler
             assert f'Exec="{prefix}/bin/clock-with-caldav" --oauth-response %u\n' in handler
             docs = staged / "share/doc/clock-with-caldav"
-            for path in ("LICENSE", "PLAN.md", "docs/OAUTH_REFERENCES.json"):
+            for path in ("LICENSE", "PLAN.md", "README.md", "docs/OAUTH_REFERENCES.json",
+                         "docs/screenshots/calendar-week.png", "docs/screenshots/panel-agenda.png"):
                 assert (docs / path).is_file(), path
             files = [path for path in Path(temporary).rglob("*") if path.is_file()]
-            assert all(path.suffix != ".md" or path.name == "PLAN.md" for path in files)
+            assert all(path.suffix != ".md" or path.name in ("PLAN.md", "README.md") for path in files)
             catalog = staged / "share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"
             messages = catalog.read_bytes()
             for text in ("时钟与日历帮助", "日历", "账号", "新建日程", "当日日程", "打开日历",
@@ -74,7 +75,7 @@ def main():
             assert all(not path.exists() and not path.is_symlink() for path in files)
             assert unrelated.read_text() == "unrelated application data\n"
             summary = {"files": len(files),
-                       "documentation_files": ["LICENSE", "PLAN.md", "docs/OAUTH_REFERENCES.json"],
+                       "documentation_files": ["LICENSE", "PLAN.md", "README.md", "docs/OAUTH_REFERENCES.json"],
                        "chinese_catalog": True, "panel_module": True, "uninstall_files": True,
                        "unrelated_file_preserved": True}
     finally:

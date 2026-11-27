@@ -41,7 +41,7 @@ class SourceArchive(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name) / "source"
+        self.root = Path(self.temporary.name).resolve() / "source"
         self.root.mkdir()
         (self.root / "meson.build").write_text("project('clock-with-caldav', 'c', version: '1.2.3')\n")
         (self.root / "LICENSE").write_text("license text\n")
@@ -81,6 +81,18 @@ class SourceArchive(unittest.TestCase):
                 digest, name = line.split("  ", 1)
                 self.assertEqual(digest, hashlib.sha256(bundle.extractfile("clock-with-caldav-1.2.3/" + name).read()).hexdigest())
         self.assertTrue(first.with_name(first.name + ".sha256").read_text().startswith(hashlib.sha256(first.read_bytes()).hexdigest()))
+
+    def test_public_documents_and_screenshots(self):
+        for name in ("README.md", "PLAN.md"):
+            (self.root / name).write_text("# Clock with CalDAV\n")
+        (self.root / "docs/screenshots").mkdir(parents=True)
+        (self.root / "docs/screenshots/calendar-week.png").write_bytes(b"screenshot")
+        with patch.object(package, "SOURCE_ITEMS", ("README.md", "PLAN.md", "docs")):
+            names = [name for name, _ in package.source_files()]
+            self.assertEqual(names, ["PLAN.md", "README.md", "docs/screenshots/calendar-week.png"])
+            (self.root / "docs/extra.md").write_text("unlisted document\n")
+            with self.assertRaisesRegex(ValueError, "Markdown documents"):
+                package.source_files()
 
     def test_symlinks_are_rejected(self):
         (self.root / "src/outside").symlink_to(Path(self.temporary.name) / "secret")

@@ -18,6 +18,8 @@
 #include "backends/future.h"
 #include "calendar/revision.h"
 #include <glib/gi18n-lib.h>
+#include <stdio.h>
+#include <string.h>
 
 /* GTK dimensions are logical pixels; reserve space for window decorations. */
 static void fit_dialog(GtkWidget *dialog,GtkWindow *parent,gint width,gint height) {
@@ -45,13 +47,14 @@ typedef struct {
   ICalTimezone *repeat_zone,*end_zone;
   GCancellable *cancel;
   gchar *saved_calendar, *uid, *revision, *pending_id, *split_plan, *repeat_zone_id;
+  gchar *auto_start, *auto_end;
   guint64 pending_generation;
   CwcOutboxLease *lease;
   GtkWidget *conflict;
   ICalComponent *pending;
   CwcEditVersion *latest;
   gint page, scope_index;
-  gboolean create, destroyed, setting_scope, busy, writable, setting_times, same_zone;
+  gboolean create, destroyed, setting_scope, busy, writable, setting_times, same_zone, end_edited;
 } Editor;
 enum { EXPORT_SAVED = 1100 };
 static void export_saved(GtkButton *, Editor *);
@@ -60,6 +63,7 @@ static void editor_free(gpointer data) {
   Editor *e = data;
   cwc_snapshot_free(e->transfer_calendars);
   g_clear_object(&e->draft); g_clear_object(&e->base); g_clear_object(&e->occurrence);
+  g_free(e->auto_start);g_free(e->auto_end);
   g_clear_object(&e->end_zone); g_clear_object(&e->repeat_zone); g_free(e->repeat_zone_id);
   g_clear_object(&e->pending); cwc_edit_version_free(e->latest);
   g_clear_object(&e->cancel); g_free(e->saved_calendar); g_free(e->uid); g_free(e->revision); g_free(e->pending_id); g_free(e->split_plan); g_clear_pointer(&e->lease, cwc_outbox_lease_unref); g_free(e);
@@ -81,6 +85,61 @@ static GtkWidget *time_zone_field(GtkGrid *grid,GtkWidget *time,gint row,const g
   gtk_widget_set_name(zone,name);gtk_widget_set_tooltip_text(zone,caption);atk_object_set_name(gtk_widget_get_accessible(zone),caption);
   gtk_entry_set_placeholder_text(GTK_ENTRY(zone),"Europe/Berlin, UTC, floating");
   gtk_box_pack_start(GTK_BOX(box),zone,TRUE,TRUE,0);gtk_grid_attach(grid,box,1,row,1,1);return zone;
+}
+/* Complete wall values are interpreted with the same libical rules as saved
+ * events. Partial keyboard input leaves the last valid automatic pair intact. */
+static ICalTime *editor_time(Editor *e,const gchar *text,const gchar *id,gboolean date,gboolean allow_date,ICalTimezone **resolved) {
+  gsize length=strlen(text);
+  if(length!=19 && !(allow_date && length==10)) return NULL;
+  for(guint i=0;i<length;i++) {
+    if(i==4 || i==7) {if(text[i]!='-') return NULL;}
+    else if(i==10) {if(text[i]!=' ') return NULL;}
+    else if(i==13 || i==16) {if(text[i]!=':') return NULL;}
+    else if(!g_ascii_isdigit(text[i])) return NULL;
+  }
+  gint y,m,d,h=0,min=0,sec=0;
+  gint fields=sscanf(text,"%d-%d-%d %d:%d:%d",&y,&m,&d,&h,&min,&sec);
+  if((fields!=6 && fields!=3) || y<1 || y>9999 || !g_date_valid_dmy(d,m,y) || h>23 || min>59 || sec>59) return NULL;
+  ICalTimezone *zone=i_cal_timezone_get_utc_timezone();
+  if(!date && g_strcmp0(id,"UTC") && g_strcmp0(id,"floating")) {
+    zone=NULL;ICalTimezone *known[]={e->repeat_zone,e->end_zone};
+    for(guint i=0;i<G_N_ELEMENTS(known);i++) if(known[i] &&
+      (!g_strcmp0(i_cal_timezone_get_tzid(known[i]),id) || !g_strcmp0(i_cal_timezone_get_location(known[i]),id))) {zone=known[i];break;}
+    if(!zone) zone=i_cal_timezone_get_builtin_timezone(id);
+    if(!zone) zone=i_cal_timezone_get_builtin_timezone_from_tzid(id);
+    if(!zone) return NULL;
+  }
+  g_autofree gchar *value=date ? g_strdup_printf("%04d%02d%02d",y,m,d):g_strdup_printf("%04d%02d%02dT%02d%02d%02d",y,m,d,h,min,sec);
+  ICalTime *time=i_cal_time_new_from_string(value);if(resolved) *resolved=zone;return time;
+}
+static void remember_times(Editor *e) {
+  g_free(e->auto_start);e->auto_start=g_strdup(entry(e->start));
+  g_free(e->auto_end);e->auto_end=g_strdup(entry(e->end));
+}
+static void end_changed(GtkEditable *changed G_GNUC_UNUSED,Editor *e) {
+  if(e->setting_times || e->busy || !e->writable) return;
+  if(g_strcmp0(e->auto_end,entry(e->end))) e->end_edited=TRUE;
+  g_free(e->auto_end);e->auto_end=g_strdup(entry(e->end));
+}
+static void start_changed(GtkEditable *changed G_GNUC_UNUSED,Editor *e) {
+  if(e->setting_times || e->busy || !e->writable || e->end_edited || !e->auto_start || !e->auto_end || !g_strcmp0(e->auto_start,entry(e->start))) return;
+  gboolean date=gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->all_day));
+  ICalTimezone *start_zone=NULL,*end_zone=NULL;
+  g_autoptr(ICalTime) before=editor_time(e,e->auto_start,entry(e->zone),date,TRUE,&start_zone);
+  g_autoptr(ICalTime) after=editor_time(e,entry(e->start),entry(e->zone),date,date,NULL);
+  g_autoptr(ICalTime) end=editor_time(e,entry(e->end),entry(e->end_zone_entry),date,TRUE,&end_zone);
+  if(!before || !after || !end) return;
+  gint64 shift=cwc_time_as_unix(after,start_zone)-cwc_time_as_unix(before,start_zone);
+  g_autoptr(ICalTime) moved=cwc_time_from_unix(cwc_time_as_unix(end,end_zone)+shift,date,end_zone);
+  if(!moved) return;
+  gint y=i_cal_time_get_year(moved);if(y<1 || y>9999) return;
+  g_autofree gchar *text=date ? g_strdup_printf("%04d-%02d-%02d",y,i_cal_time_get_month(moved),i_cal_time_get_day(moved)):
+    g_strdup_printf("%04d-%02d-%02d %02d:%02d:%02d",y,i_cal_time_get_month(moved),i_cal_time_get_day(moved),i_cal_time_get_hour(moved),i_cal_time_get_minute(moved),i_cal_time_get_second(moved));
+  e->setting_times=TRUE;
+  /* A repeated clock value's second occurrence uses UTC to retain its instant. */
+  if(!date && i_cal_time_is_utc(moved)) gtk_entry_set_text(GTK_ENTRY(e->end_zone_entry),"UTC");
+  gtk_entry_set_text(GTK_ENTRY(e->end),text);
+  e->same_zone=!g_strcmp0(entry(e->zone),entry(e->end_zone_entry));e->setting_times=FALSE;remember_times(e);
 }
 static void zone_changed(GtkEditable *changed,Editor *e) {
   if(e->setting_times) return;
@@ -107,6 +166,7 @@ static gchar *url_text(ICalComponent *comp) {
   return property ? g_strdup(i_cal_property_get_url(property)) : g_strdup("");
 }
 static void fill(Editor *e) {
+  e->setting_times=TRUE;
   gtk_entry_set_text(GTK_ENTRY(e->title), i_cal_component_get_summary(e->draft) ?: "");
   gtk_entry_set_text(GTK_ENTRY(e->location), i_cal_component_get_location(e->draft) ?: "");
   g_autofree gchar *url = url_text(e->draft);
@@ -115,7 +175,7 @@ static void fill(Editor *e) {
   g_autofree gchar *start = cwc_component_time_text(e->draft, FALSE), *end = cwc_component_time_text(e->draft, TRUE);
   g_autofree gchar *zone = cwc_component_timezone(e->draft), *end_zone = cwc_component_end_timezone(e->draft), *repeat = repeat_text(e->draft);
   gtk_entry_set_text(GTK_ENTRY(e->start), start); gtk_entry_set_text(GTK_ENTRY(e->end), end);
-  e->setting_times=TRUE;gtk_entry_set_text(GTK_ENTRY(e->zone),zone);gtk_entry_set_text(GTK_ENTRY(e->end_zone_entry),end_zone);e->same_zone=!g_strcmp0(zone,end_zone);e->setting_times=FALSE;gtk_entry_set_text(GTK_ENTRY(e->repeat),repeat);
+  e->setting_times=TRUE;gtk_entry_set_text(GTK_ENTRY(e->zone),zone);gtk_entry_set_text(GTK_ENTRY(e->end_zone_entry),end_zone);e->same_zone=!g_strcmp0(zone,end_zone);gtk_entry_set_text(GTK_ENTRY(e->repeat),repeat);
   gtk_widget_set_sensitive(e->repeat_button, e->scope_index != 0 && e->writable);
   g_autoptr(ICalTime) dt = i_cal_component_get_dtstart(e->draft);
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->all_day), dt && i_cal_time_is_date(dt));
@@ -126,6 +186,7 @@ static void fill(Editor *e) {
   cwc_attachment_editor_set_component(CWC_ATTACHMENT_EDITOR(e->attachments),e->draft); cwc_attachment_editor_set_writable(CWC_ATTACHMENT_EDITOR(e->attachments),e->writable); cwc_attachment_editor_set_source(CWC_ATTACHMENT_EDITOR(e->attachments),gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars)));
   g_autofree gchar *raw = cwc_component_serialize(e->draft);
   gtk_text_buffer_set_text(e->raw, raw, -1);
+  remember_times(e);e->setting_times=FALSE;
 }
 static ICalComponent *form_draft(Editor *e, GError **error) {
   g_autoptr(ICalComponent) comp = cwc_component_clone(e->draft);
@@ -579,6 +640,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->zone=time_zone_field(GTK_GRID(grid),e->start,1,"event-zone",_("Start time zone"));
   e->end_zone_entry=time_zone_field(GTK_GRID(grid),e->end,2,"event-end-zone",_("End time zone"));
   g_signal_connect(e->zone,"changed",G_CALLBACK(zone_changed),e);g_signal_connect(e->end_zone_entry,"changed",G_CALLBACK(zone_changed),e);
+  g_signal_connect(e->start,"changed",G_CALLBACK(start_changed),e);g_signal_connect(e->end,"changed",G_CALLBACK(end_changed),e);
   e->all_day = gtk_check_button_new_with_label(_("All day")); gtk_widget_set_name(e->all_day, "event-all-day"); gtk_grid_attach(GTK_GRID(grid), e->all_day, 1, 4, 1, 1);g_signal_connect(e->all_day,"toggled",G_CALLBACK(date_type_changed),e);
   e->location = field(GTK_GRID(grid), 5, _("Location"), "event-location");
   e->url = field(GTK_GRID(grid), 6, _("URL"), "event-url");

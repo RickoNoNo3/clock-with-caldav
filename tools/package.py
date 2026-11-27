@@ -16,7 +16,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ITEMS = ("AUTHORS", "COPYING.GPL-2", "COPYING.LGPL-2.1",
-                "LICENSE", "PLAN.md", "meson.build",
+                "LICENSE", "PLAN.md", "README.md", "meson.build",
                 "common", "data", "docs", "packaging", "po", "src", "tests", "tools")
 
 
@@ -58,8 +58,8 @@ def source_files():
             if path.is_symlink():
                 raise ValueError("Source exports require regular files: " + str(relative))
             if path.is_file():
-                if path.suffix == ".md" and relative.as_posix() != "PLAN.md":
-                    raise ValueError("Only PLAN.md may be included as Markdown: " + str(relative))
+                if path.suffix == ".md" and relative.as_posix() not in ("PLAN.md", "README.md"):
+                    raise ValueError("Markdown documents must be root PLAN.md or README.md: " + str(relative))
                 result.append((relative.as_posix(), path))
     return sorted(result)
 
@@ -161,6 +161,7 @@ def validate_install_tree(stage):
                 stage / "usr/share/dbus-1/services/org.xfce.ClockWithCalDAV.service",
                 stage / "usr/share/xfce4/panel/plugins/clock-with-caldav.desktop",
                 stage / "usr/share/doc/clock-with-caldav/PLAN.md",
+                stage / "usr/share/doc/clock-with-caldav/README.md",
                 stage / "usr/share/doc/clock-with-caldav/changelog.Debian.gz",
                 stage / "usr/share/doc/clock-with-caldav/copyright",
                 stage / "usr/share/doc/clock-with-caldav/docs/OAUTH_REFERENCES.json",
@@ -168,9 +169,11 @@ def validate_install_tree(stage):
     missing = [str(path.relative_to(stage)) for path in required if not path.is_file()]
     if missing:
         raise ValueError("Staged package is missing: " + ", ".join(missing))
-    markdown = [path.relative_to(stage).as_posix() for path in stage.rglob("*.md")]
-    if markdown != ["usr/share/doc/clock-with-caldav/PLAN.md"]:
-        raise ValueError("Installed Markdown must contain only PLAN.md: " + ", ".join(markdown))
+    markdown = sorted(path.relative_to(stage).as_posix() for path in stage.rglob("*.md"))
+    expected_markdown = ["usr/share/doc/clock-with-caldav/PLAN.md",
+                         "usr/share/doc/clock-with-caldav/README.md"]
+    if markdown != expected_markdown:
+        raise ValueError("Installed Markdown must contain PLAN.md and README.md: " + ", ".join(markdown))
     executable = stage / "usr/bin/clock-with-caldav"
     if not os.access(executable, os.X_OK):
         raise ValueError("Installed application is not executable")

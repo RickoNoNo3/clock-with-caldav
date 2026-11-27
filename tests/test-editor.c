@@ -975,8 +975,46 @@ static void date_time_selection(void) {
   g_assert_cmpstr(all_day_start,==,"2026-03-04 00:00:00");g_assert_cmpstr(all_day_end,==,"2026-03-05 00:00:00");
   calendar.writable=FALSE;dialog=open_editor(&snapshot,event,NULL);GtkWidget *entry=widget(dialog,"event-start");popup=g_object_get_data(G_OBJECT(entry),"date-time-popover");
   g_signal_emit_by_name(entry,"icon-press",GTK_ENTRY_ICON_SECONDARY,NULL);pump();g_assert_false(gtk_widget_get_visible(popup));gtk_widget_destroy(dialog);g_object_unref(dialog);
+  calendar.writable=TRUE;dialog=open_editor(&snapshot,NULL,date);date_time_popover(dialog,"event-start");gtk_widget_destroy(dialog);g_object_unref(dialog);pump();
   g_autoptr(ESource) registered=e_source_registry_ref_source(registry,e_source_get_uid(source));g_assert_nonnull(registered);
   g_assert_true(e_source_remove_sync(registered,NULL,&error));g_assert_no_error(error);
+}
+static void end_follows_start(void) {
+  saves=0;
+  g_autoptr(GError) error=NULL;g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) created=cwc_calendar_create_local(registry,"Automatic end",NULL,&error);g_assert_no_error(error);
+  g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_source_get_uid(created));g_assert_nonnull(source);
+  g_autoptr(GPtrArray) calendars=g_ptr_array_new();CwcCalendar calendar={.uid=(gchar *)e_source_get_uid(source),.name="Automatic end",.writable=TRUE};g_ptr_array_add(calendars,&calendar);CwcSnapshot snapshot={.calendars=calendars};
+  g_autoptr(GDateTime) date=g_date_time_new_utc(2026,3,1,9,0,0),end=g_date_time_add_minutes(date,90);
+  GtkWidget *dialog=open_editor(&snapshot,NULL,date);
+  GtkWidget *popup=date_time_popover(dialog,"event-start");picker_choose(popup,"event-start",2,10,15,30);picker_accept(popup,"event-start");
+  g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-02 11:15:30");
+  set(dialog,"event-start","2026-03-03 12:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-03 13:00:00");
+  set(dialog,"event-end","2026-03-03 14:00:00");set(dialog,"event-end","2026-03-03 13:00:00");
+  set(dialog,"event-start","2026-03-03 11:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-03 13:00:00");
+  gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(dialog,"event-pages")),1);gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(dialog,"event-pages")),0);
+  set(dialog,"event-start","2026-03-03 10:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-03 13:00:00");
+  GtkWidget *other=open_editor(&snapshot,NULL,date);set(other,"event-start","");set(other,"event-start","2026-03-02");g_assert_cmpstr(get(other,"event-end"),==,"2026-03-01 10:00:00");
+  set(other,"event-start","2026-03-02 12:00:00");g_assert_cmpstr(get(other,"event-end"),==,"2026-03-02 13:00:00");
+  g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-03 13:00:00");gtk_widget_destroy(other);g_object_unref(other);gtk_widget_destroy(dialog);g_object_unref(dialog);
+  dialog=open_editor(&snapshot,NULL,date);set(dialog,"event-end","2026-03-01 10:30:00");set(dialog,"event-start","2026-03-01 11:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-01 10:30:00");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  g_autoptr(ICalComponent) comp=cwc_event_build("Existing event",date,end,FALSE,&error);g_assert_no_error(error);CwcEvent event={.calendar_uid=calendar.uid,.component=comp};
+  dialog=open_editor(&snapshot,&event,NULL);set(dialog,"event-start","2026-03-02 11:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-02 12:30:00");
+  set(dialog,"event-end","2026-03-02 15:00:00");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  dialog=open_editor(&snapshot,&event,NULL);set(dialog,"event-start","2026-03-01 10:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-01 11:30:00");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  g_autoptr(GDateTime) from=g_date_time_new_utc(2026,3,1,0,0,0),until=g_date_time_add_days(from,2);
+  g_autoptr(ICalComponent) all_day=cwc_event_build("Two days",from,until,TRUE,&error);g_assert_no_error(error);event.component=all_day;
+  dialog=open_editor(&snapshot,&event,NULL);set(dialog,"event-start","2026-03-05");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-07");
+  set(dialog,"event-end","2026-03-08");set(dialog,"event-start","2026-03-06");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-08");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  g_autoptr(ICalComponent) zones=i_cal_component_new_from_string("BEGIN:VEVENT\r\nUID:follow-dst\r\nDTSTART;TZID=America/New_York:20260307T090000\r\nDTEND:20260307T153000Z\r\nSUMMARY:Across DST\r\nEND:VEVENT\r\n");event.component=zones;
+  dialog=open_editor(&snapshot,&event,NULL);set(dialog,"event-start","2026-03-08 09:00:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-08 14:30:00");g_assert_cmpstr(get(dialog,"event-end-zone"),==,"UTC");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  g_autoptr(ICalComponent) fold=i_cal_component_new_from_string("BEGIN:VEVENT\r\nUID:follow-fold\r\nDTSTART;TZID=America/New_York:20261101T003000\r\nDTEND;TZID=America/New_York:20261101T013000\r\nSUMMARY:Repeated hour\r\nEND:VEVENT\r\n");event.component=fold;
+  dialog=open_editor(&snapshot,&event,NULL);set(dialog,"event-start","2026-11-01 01:30:00");g_assert_cmpstr(get(dialog,"event-end"),==,"2026-11-01 06:30:00");g_assert_cmpstr(get(dialog,"event-end-zone"),==,"UTC");gtk_widget_destroy(dialog);g_object_unref(dialog);
+  dialog=open_editor(&snapshot,NULL,date);set(dialog,"event-title","Keep the duration");set(dialog,"event-start","2026-03-02 11:45:00");
+  g_assert_cmpstr(get(dialog,"event-end"),==,"2026-03-02 12:45:00");gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_ACCEPT);wait_saved(dialog,1);g_object_unref(dialog);
+  g_autoptr(ECalClient) client=cwc_calendar_connect(source,NULL,&error);g_assert_no_error(error);g_autoptr(GPtrArray) stored=query(client);g_assert_cmpuint(stored->len,==,1);
+  g_autofree gchar *stored_end=cwc_component_time_text(((CwcEvent *)stored->pdata[0])->component,TRUE);g_assert_cmpstr(stored_end,==,"2026-03-02 12:45:00");
+  g_assert_true(e_source_remove_sync(source,NULL,&error));g_assert_no_error(error);
 }
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
@@ -984,6 +1022,7 @@ int main(int argc, char **argv) {
   if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");}
   test_application = gtk_application_new("org.xfce.ClockWithCalDAV.EditorTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(test_application), NULL, &error)); g_assert_no_error(error);
+  g_test_add_func("/editor/end-follows-start",end_follows_start);
   g_test_add_func("/editor/date-time-selection",date_time_selection);
   g_test_add_func("/editor/monitor-layout",monitor_layout);
   g_test_add_func("/editor/selected-instants",selected_creation);

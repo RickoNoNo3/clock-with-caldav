@@ -236,8 +236,8 @@ static void render(CwcAgenda *self) {
   gtk_widget_queue_resize(self->calendar);
 }
 static gboolean calendar_dots(GtkWidget *widget,cairo_t *cr,gpointer data G_GNUC_UNUSED) {
-  /* The calendar's date input window follows native padding, week numbers and
-   * allocation. Draw within its cells without enabling GTK's detail rows. */
+  /* Native day-number padding reserves a small footer for the indicator.
+   * The date input window tracks that row geometry and optional week numbers. */
   GdkRectangle area={0};GdkWindow *window=gtk_widget_get_window(widget);if(!window) return FALSE;
   GList *children=gdk_window_get_children(window);
   for(GList *it=children;it;it=it->next) {
@@ -412,6 +412,13 @@ static void cwc_agenda_init(CwcAgenda *self) {
   gtk_container_add(GTK_CONTAINER(self->body_scroll),body);gtk_box_pack_start(GTK_BOX(self),self->body_scroll,TRUE,TRUE,0);
   self->zone = g_time_zone_new_local();
   self->calendar = gtk_calendar_new();
+  GtkStyleContext *calendar_style=gtk_widget_get_style_context(self->calendar);
+  gtk_style_context_add_class(calendar_style,"cwc-agenda-calendar");
+  GtkCssProvider *calendar_css=gtk_css_provider_new();
+  /* Day padding participates in GTK's native row sizing, leaving the number
+   * above a separate indicator footer at every font size and display scale. */
+  gtk_css_provider_load_from_data(calendar_css,"calendar.cwc-agenda-calendar.day-number { padding-bottom: 8px; }",-1,NULL);
+  gtk_style_context_add_provider(calendar_style,GTK_STYLE_PROVIDER(calendar_css),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);g_object_unref(calendar_css);
   gtk_widget_set_name(self->calendar, "agenda-calendar");
   g_signal_connect(self->calendar,"key-press-event",G_CALLBACK(calendar_key),self);
   gtk_calendar_set_display_options(GTK_CALENDAR(self->calendar),gtk_calendar_get_display_options(GTK_CALENDAR(self->calendar)) & ~GTK_CALENDAR_SHOW_DETAILS);

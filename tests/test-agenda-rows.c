@@ -67,4 +67,40 @@ static void workflow(void) {
   gtk_widget_destroy(window);pump();g_autoptr(ESource) registered=e_source_registry_ref_source(registry,e_source_get_uid(source));g_assert_nonnull(registered);g_assert_true(e_source_remove_sync(registered,NULL,&error));g_assert_no_error(error);
   g_test_message("Today, five selected dates, timed/DATE spans, exclusive midnight, RRULE/EXDATE/detached and RDATE labels verified");
 }
-int main(int argc,char **argv) {gtk_test_init(&argc,&argv,NULL);if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");textdomain(GETTEXT_PACKAGE);zh=TRUE;}g_test_add_func("/agenda-rows/types-and-selected-date",workflow);return g_test_run();}
+static GdkPixbuf *calendar_image(GtkWidget *calendar) {
+  gtk_container_check_resize(GTK_CONTAINER(gtk_widget_get_toplevel(calendar)));
+  gint width=gtk_widget_get_allocated_width(calendar),height=gtk_widget_get_allocated_height(calendar);
+  cairo_surface_t *surface=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,width,height);cairo_t *cr=cairo_create(surface);
+  gtk_widget_draw(calendar,cr);cairo_destroy(cr);GdkPixbuf *image=gdk_pixbuf_get_from_surface(surface,0,0,width,height);cairo_surface_destroy(surface);return image;
+}
+static void dot_spacing(void) {
+  GtkSettings *settings=gtk_settings_get_default();g_autofree gchar *old_font=NULL,*old_theme=NULL;gboolean old_dark=FALSE;
+  g_object_get(settings,"gtk-font-name",&old_font,"gtk-theme-name",&old_theme,"gtk-application-prefer-dark-theme",&old_dark,NULL);
+  const gchar *fonts[]={"Sans 10","Sans 10","Sans 16","Sans 16"};
+  for(guint mode=0;mode<4;mode++) {
+    g_object_set(settings,"gtk-theme-name","Adwaita","gtk-font-name",fonts[mode],"gtk-application-prefer-dark-theme",mode!=0,NULL);
+    GtkWidget *agenda=cwc_agenda_new("UTC");g_object_ref_sink(agenda);
+    GtkWidget *calendar=cwc_agenda_calendar(CWC_AGENDA(agenda));g_object_ref(calendar);gtk_container_remove(GTK_CONTAINER(gtk_widget_get_parent(calendar)),calendar);
+    g_signal_handlers_disconnect_by_data(calendar,agenda);gtk_widget_destroy(agenda);
+    GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL);gtk_container_add(GTK_CONTAINER(window),calendar);
+    gtk_calendar_select_month(GTK_CALENDAR(calendar),10,2026);gtk_calendar_set_display_options(GTK_CALENDAR(calendar),GTK_CALENDAR_SHOW_HEADING|GTK_CALENDAR_SHOW_DAY_NAMES|(mode==3 ? GTK_CALENDAR_SHOW_WEEK_NUMBERS:0));
+    gtk_widget_set_direction(calendar,mode==3 ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);gtk_widget_show_all(window);
+    gint64 until=g_get_monotonic_time()+150000;while(g_get_monotonic_time()<until) pump();
+    for(guint selected=0;selected<2;selected++) {
+      gtk_calendar_unmark_day(GTK_CALENDAR(calendar),25);gtk_calendar_select_day(GTK_CALENDAR(calendar),selected ? 25:0);pump();
+      g_autoptr(GdkPixbuf) before=calendar_image(calendar);gtk_calendar_mark_day(GTK_CALENDAR(calendar),25);pump();g_autoptr(GdkPixbuf) after=calendar_image(calendar);
+      gint height=gdk_pixbuf_get_height(after),width=gdk_pixbuf_get_width(after),stride=gdk_pixbuf_get_rowstride(after),channels=gdk_pixbuf_get_n_channels(after);
+      const guchar *a=gdk_pixbuf_get_pixels(before),*b=gdk_pixbuf_get_pixels(after);g_autofree gboolean *rows=g_new0(gboolean,height);
+      for(gint y=0;y<height;y++) for(gint x=0;x<width;x++) for(gint c=0;c<3;c++) if(ABS((gint)a[y*stride+x*channels+c]-(gint)b[y*stride+x*channels+c])>3) rows[y]=TRUE;
+      gint last=height-1;while(last>=0 && !rows[last]) last--;g_assert_cmpint(last,>=,0);
+      gint top=last;while(top>0 && rows[top-1]) top--;
+      gint number=top-1;while(number>=0 && !rows[number]) number--;
+      g_test_message("Calendar mode %u selected %u: marker %d px, number gap %d px",mode,selected,last-top+1,top-number-1);
+      g_assert_cmpint(last-top+1,>=,4);g_assert_cmpint(last-top+1,<=,7);g_assert_cmpint(number,>=,0);g_assert_cmpint(top-number-1,>=,2);
+      const gchar *directory=g_getenv("CWC_TEST_ARTIFACTS");if(directory && selected) {g_autofree gchar *filename=g_strdup_printf("agenda-dot-spacing-%u.png",mode),*path=g_build_filename(directory,filename,NULL);g_assert_true(gdk_pixbuf_save(after,path,"png",NULL,NULL));}
+    }
+    gtk_widget_destroy(window);g_object_unref(calendar);gtk_widget_destroy(agenda);g_object_unref(agenda);pump();
+  }
+  g_object_set(settings,"gtk-theme-name",old_theme,"gtk-font-name",old_font,"gtk-application-prefer-dark-theme",old_dark,NULL);
+}
+int main(int argc,char **argv) {gtk_test_init(&argc,&argv,NULL);if(g_getenv("CWC_TEST_LOCALEDIR")) {g_assert_nonnull(setlocale(LC_ALL,""));bindtextdomain(GETTEXT_PACKAGE,g_getenv("CWC_TEST_LOCALEDIR"));bind_textdomain_codeset(GETTEXT_PACKAGE,"UTF-8");textdomain(GETTEXT_PACKAGE);zh=TRUE;}g_test_add_func("/agenda-rows/types-and-selected-date",workflow);g_test_add_func("/agenda-rows/dot-spacing",dot_spacing);return g_test_run();}

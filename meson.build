@@ -86,7 +86,7 @@ configure_file(input: 'data/org.xfce.ClockWithCalDAV.OAuth2.desktop.in', output:
 configure_file(input: 'data/org.xfce.ClockWithCalDAV.service.in', output: 'org.xfce.ClockWithCalDAV.service',
   configuration: {'BINDIR': get_option('prefix') / get_option('bindir')}, install: true,
   install_dir: get_option('datadir') / 'dbus-1/services')
-install_data('LICENSE', 'COPYING.GPL-2', 'COPYING.LGPL-2.1', 'AUTHORS', 'PLAN.md',
+install_data('LICENSE', 'COPYING.GPL-2', 'COPYING.LGPL-2.1', 'AUTHORS', 'PLAN.md', 'README.md',
   install_dir: get_option('datadir') / 'doc/clock-with-caldav')
 install_subdir('docs', install_dir: get_option('datadir') / 'doc/clock-with-caldav')
 executable('test-resource-live', 'tests/test-resource-live.c', dependencies: coredep)

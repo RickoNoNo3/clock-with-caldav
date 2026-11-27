@@ -59,6 +59,19 @@ static gboolean entry_key(GtkWidget *entry G_GNUC_UNUSED,GdkEventKey *event,Pick
   if((event->state&GDK_MOD1_MASK) && (event->keyval==GDK_KEY_Down || event->keyval==GDK_KEY_KP_Down)) {show(self);return TRUE;}
   return FALSE;
 }
+static void owner_closed(GtkWidget *owner G_GNUC_UNUSED,GtkWidget *entry) {
+  Picker *self=g_object_get_data(G_OBJECT(entry),"date-time-picker");
+  if(self) gtk_widget_hide(self->popover);
+}
+static void owner_changed(GtkWidget *entry,GtkWidget *previous,gpointer data G_GNUC_UNUSED) {
+  if(GTK_IS_WINDOW(previous)) g_signal_handlers_disconnect_by_func(previous,owner_closed,entry);
+  GtkWidget *owner=gtk_widget_get_toplevel(entry);
+  if(GTK_IS_WINDOW(owner)) {
+    /* Release the popover grab while the dialog's focus/default widgets live. */
+    g_signal_connect_object(owner,"unmap",G_CALLBACK(owner_closed),entry,0);
+    g_signal_connect_object(owner,"destroy",G_CALLBACK(owner_closed),entry,0);
+  }
+}
 void cwc_date_time_picker_attach(GtkWidget *entry,const gchar *caption) {
   Picker *self=g_new0(Picker,1);self->entry=entry;self->hour=9;
   g_object_set_data_full(G_OBJECT(entry),"date-time-picker",self,g_free);
@@ -92,6 +105,7 @@ void cwc_date_time_picker_attach(GtkWidget *entry,const gchar *caption) {
   gtk_container_add(GTK_CONTAINER(self->popover),box);gtk_widget_show_all(box);gtk_widget_set_no_show_all(self->time,TRUE);
   g_signal_connect(close,"clicked",G_CALLBACK(cancel),self);g_signal_connect(use,"clicked",G_CALLBACK(apply),self);
   g_signal_connect(self->calendar,"key-press-event",G_CALLBACK(accept_key),self);
+  g_signal_connect(entry,"hierarchy-changed",G_CALLBACK(owner_changed),NULL);owner_changed(entry,NULL,NULL);
   g_signal_connect(entry,"icon-press",G_CALLBACK(icon_pressed),self);g_signal_connect(entry,"key-press-event",G_CALLBACK(entry_key),self);
 }
 void cwc_date_time_picker_set_date_only(GtkWidget *entry,gboolean date_only) {
