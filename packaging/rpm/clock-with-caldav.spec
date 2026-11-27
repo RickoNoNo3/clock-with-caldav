@@ -3,12 +3,14 @@ Version:        0.1.0
 Release:        1%{?dist}
 Summary:        GTK calendar and Xfce panel clock with CalDAV
 License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later
-Source0:        %{name}-%{version}.tar.xz
+URL:            https://github.com/RickoNoNo3/clock-with-caldav
+Source0:        https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v%{version}/%{name}-%{version}.tar.xz
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  python3
 BuildRequires:  meson >= 0.59
 BuildRequires:  gettext
+BuildRequires:  glibc-langpack-en
 BuildRequires:  pkgconfig(gtk+-3.0) >= 3.24
 BuildRequires:  pkgconfig(gtk-layer-shell-0) >= 0.6
 BuildRequires:  pkgconfig(gio-2.0) >= 2.66
