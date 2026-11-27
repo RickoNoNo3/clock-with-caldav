@@ -261,6 +261,7 @@ stateDiagram-v2
 - [ ] 发布 AUR 稳定包；官方当前暂停新账号注册，投递目录保持可提交状态。
 - [x] 准备并签署 Ubuntu 22.04、24.04、26.04 的 PPA 源码包，保持已发布原始源码归档不变；构建使用私有 UTF-8 locale 和必要检查。
 - [x] Launchpad 账户绑定用于验证源码包签名的 OpenPGP 公钥。
+- [x] Launchpad PPA 已启用 amd64、arm64，Ubuntu 22.04、24.04、26.04 的签署源码包已上传至接收目录。
 - [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
 - [x] 创建 Fedora Copr 项目，提交 Fedora 44 x86_64 与 aarch64 的原生构建。
 - [x] Fedora 44 x86_64 与 aarch64 构建成功，公开软件源索引包含两架构的 0.1.0-2.fc44 安装包；README 提供实际安装入口。
