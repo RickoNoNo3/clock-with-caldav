@@ -33,7 +33,29 @@
 
 ---
 
-## Building and Installation
+## Direct Installation — Coming Soon
+
+**We're working on bringing Clock with CalDAV to package repositories.** Native packages are the primary distribution route for the complete panel clock and calendar application. Public download links and repository setup commands will appear here as each channel becomes available; progress is tracked in [TODO](#todo).
+
+| System | Planned channel | Priority |
+| --- | --- | --- |
+| Arch Linux | AUR stable package | First wave |
+| Ubuntu / Xubuntu | Launchpad PPA | First wave |
+| Fedora | Copr RPM repository | Next |
+| Debian | Signed APT repository with Debian-specific builds | As needed |
+
+### Install a Package File
+
+If you already have a `.deb` built for your distribution release and CPU architecture, install it directly from the directory containing the file. For example, using the current amd64 package filename:
+
+```sh
+sudo apt install ./clock-with-caldav_0.1.0-1_amd64.deb
+clock-with-caldav
+```
+
+Add **Clock with CalDAV** through **Panel Preferences → Items → Add**. If the panel needs to rescan newly installed items, restart it with `xfce4-panel -r`.
+
+## Build from Source
 
 ### 1. Install Dependencies
 
@@ -170,3 +192,40 @@ python3 tools/package.py rpm --output dist
 Original code in **Clock with CalDAV** is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**; see [`LICENSE`](LICENSE).
 
 Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`, `common/`) and OAuth/WebDAV helpers referenced from Evolution Data Server and GNOME Online Accounts retain their upstream copyright notices and license terms; see [`COPYING.GPL-2`](COPYING.GPL-2), [`COPYING.LGPL-2.1`](COPYING.LGPL-2.1), [`AUTHORS`](AUTHORS), and [`docs/OAUTH_REFERENCES.json`](docs/OAUTH_REFERENCES.json).
+
+---
+
+## TODO
+
+### Distribution Roadmap
+
+**Priority: AUR + Ubuntu PPA → Fedora Copr → Debian APT repository as needed → official distribution repositories.** Native channels deliver the complete panel plugin and calendar application together. Maintainer-run repositories and official distribution inclusion have separate publication and review processes.
+
+#### Release Foundation
+
+- [x] Maintain Debian packaging metadata, an RPM spec, and local source / `.deb` build tooling in this repository.
+- [x] Include the README, screenshots, license notices, and SHA-256 checksums in local release artifacts.
+- [ ] Publish a tagged GitHub release with immutable source archives and checksums; declare the distribution-release and CPU-architecture build matrix against the GTK, Xfce, and EDS requirements.
+- [ ] Set publishable maintainer contacts and signing identities, and automate clean target builds with install, upgrade, removal, panel discovery, and calendar-startup checks. Preserve user accounts and calendar data across package upgrades and removal.
+
+#### First Wave: AUR + Ubuntu PPA
+
+- [ ] **AUR:** add a stable `PKGBUILD` and generated `.SRCINFO`, pinned release sources and checksums, dependencies, maintainer metadata, and recipe licensing; check existing package names, validate in a clean Arch build environment, and submit the package. See the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines).
+- [ ] **Ubuntu / Xubuntu PPA:** prepare signed Debian source packages for the selected Ubuntu releases, build them in Launchpad, and publish the actual PPA address and APT installation instructions. See [Launchpad package uploads](https://ubuntu.com/docs/launchpad/user/how-to/packaging/ppa-package-upload/).
+- [ ] Add the live channel links and verified installation commands to **Direct Installation**, together with supported releases, architectures, and update instructions.
+
+#### Next: Fedora Copr
+
+- [ ] Adapt the RPM spec to the selected Fedora targets, confirm native plugin paths and dependencies, produce an SRPM, and configure Copr builds from tagged releases. Publish the project address and repository-enable instructions after successful target builds. See the [Copr user documentation](https://docs.copr.fedorainfracloud.org/user_documentation.html).
+
+#### Expansion and Maintenance
+
+- [ ] **Debian APT repository, as needed:** build separately for supported Debian releases, publish signed repository metadata, distribute the signing key with `Signed-By` configuration, and document installation and upgrades.
+- [ ] **Official repositories:** pursue distribution-specific review once releases and maintenance are established. For Debian, prepare an ITP, policy-compliant source package, and sponsorship review; follow the respective Arch and Fedora inclusion processes. See the [Debian maintainer introduction](https://mentors.debian.net/intro-maintainers/).
+- [ ] Maintain version and checksum updates, signing-key rotation, dependency transitions, and retirement of obsolete build targets across published channels.
+
+#### Optional Channels
+
+- [ ] **Flatpak:** evaluate a standalone calendar release, including EDS accounts and background reminders; define any host-panel integration separately.
+- [ ] **Snap:** assess standalone-calendar demand and the confinement / host-integration work before committing to publication.
+- [ ] **Homebrew on Linux:** consider a tap when there is user demand, with explicit checks for host Xfce plugin discovery and EDS compatibility.
