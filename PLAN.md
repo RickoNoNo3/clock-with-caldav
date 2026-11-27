@@ -230,6 +230,7 @@ stateDiagram-v2
 
 ## 本机调试与交付
 
+- [x] README 首图同时展示真实 Xfce 面板中的显示桌面、音量、通知、时钟和打开的日历浮窗；截图使用隔离账户与虚构日程，周视图紧随其后。
 - [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release、Fedora Copr 和 Debian APT 源，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。

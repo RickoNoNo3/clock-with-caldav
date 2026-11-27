@@ -4,13 +4,13 @@
 
 **Clock with CalDAV** pairs the familiar Xfce panel clock and an instant click-to-open monthly calendar and daily agenda with a full four-view native GTK 3 CalDAV calendar application.
 
+![Xfce panel with desktop, volume and notification controls beside Clock with CalDAV and its open calendar popup](docs/screenshots/panel-agenda.png)
+
+*Clock with CalDAV in the Xfce panel, beside the desktop, volume and notification controls. Clicking the clock opens the monthly calendar, daily agenda and an Open Calendar button.*
+
 ![Main calendar window in Week view](docs/screenshots/calendar-week.png)
 
 *Main calendar window in Week view with a single-row toolbar, color-coded calendars, and timeline layout.*
-
-![Panel clock popup showing the monthly calendar and daily agenda](docs/screenshots/panel-agenda.png)
-
-*Clicking the Xfce panel clock opens a compact monthly calendar with event indicator dots, the selected day's agenda, and direct access to the main calendar.*
 
 <details>
 <summary><strong>More Screenshots (Month View & Date-Time Picker)</strong></summary>
