@@ -255,7 +255,7 @@ stateDiagram-v2
 - [x] 阿拉伯语窗口控件及浮窗使用 RTL；主窗日期网格维持与选择和拖动一致的时间顺序；语言切换保持未保存内容。
 - [x] 准备 GitHub Actions：Ubuntu 22.04/24.04/26.04 与 Debian 12/13 的 amd64/arm64 DEB、Fedora 44 的 x86_64/aarch64 RPM、Arch x86_64 包；目标环境原生编译，包含安装、启动、重装、卸载及目录检查。
 - [x] 生成固定版本、源码 SHA-256 的 PKGBUILD 与 .SRCINFO，配方采用 0BSD；Release 草稿收集源码、原生包、源码 RPM、AUR 配方与总校验文件。
-- [ ] 完成远端构建并处理失败目标。
+- [x] 十三个远端目标完成原生编译、安装、启动、重装与卸载检查；发行版最小镜像在检查时保留项目的全部语言目录。
 - [ ] 发布 GitHub Release、AUR、PPA、Copr 和按需建设的 Debian APT 源；README TODO 显示公开渠道状态。
 
 ## 开发文档
