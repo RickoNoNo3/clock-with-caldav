@@ -230,7 +230,7 @@ stateDiagram-v2
 
 ## 本机调试与交付
 
-- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release 和 Debian APT 源，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
+- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release、Fedora Copr 和 Debian APT 源，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。
 - [x] 日历集合地址兼容等价的百分号编码，保留来源和路径分隔符检查。
@@ -260,11 +260,14 @@ stateDiagram-v2
 - [x] AUR 配方及独立提交目录已按公开版本核对。
 - [ ] 发布 AUR 稳定包；官方当前暂停新账号注册，投递目录保持可提交状态。
 - [x] 准备并签署 Ubuntu 22.04、24.04、26.04 的 PPA 源码包，保持已发布原始源码归档不变；构建使用私有 UTF-8 locale 和必要检查。
+- [x] Launchpad 账户绑定用于验证源码包签名的 OpenPGP 公钥。
 - [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
-- [ ] 发布 Fedora Copr，覆盖 Fedora 44 的 x86_64 与 aarch64。
+- [x] 创建 Fedora Copr 项目，提交 Fedora 44 x86_64 与 aarch64 的原生构建。
+- [x] Fedora 44 x86_64 与 aarch64 构建成功，公开软件源索引包含两架构的 0.1.0-2.fc44 安装包；README 提供实际安装入口。
 - [x] 准备并签署 Debian 12、13 的 amd64 与 arm64 APT 索引、By-Hash 文件及公钥；隔离 APT 配置实际验证签名信任链和四套包索引。
 - [x] GitHub Pages 已托管签名 Debian APT 源；线上公钥、两套 InRelease 和真实 APT 客户端读取的四套包索引均核对通过。
-- [ ] README 链接已公开 APT 源的安装页面；PPA、Copr 与 AUR 在发布后展示各自实际安装入口。
+- [x] README 链接已公开 Debian APT 源的安装页面和 Fedora Copr 软件源，并展示适用版本与架构。
+- [ ] README 展示已发布的 Ubuntu PPA 与 AUR 安装入口。
 
 ## 开发文档
 

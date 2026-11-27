@@ -45,8 +45,15 @@
 | --- | --- | --- |
 | Arch Linux | AUR stable package | Prepared; new AUR registrations are temporarily closed |
 | Ubuntu / Xubuntu | Launchpad PPA | In preparation |
-| Fedora | Copr RPM repository | In preparation |
+| Fedora 44 | [Copr RPM repository](https://copr.fedorainfracloud.org/coprs/rickonono3/clock-with-caldav/) | Available for x86_64 and aarch64 |
 | Debian 12 / 13 | [Signed APT repository](https://rickonono3.github.io/clock-with-caldav/) | Available for amd64 and arm64 |
+
+On Fedora 44, enable the repository and install:
+
+```sh
+sudo dnf copr enable rickonono3/clock-with-caldav
+sudo dnf install clock-with-caldav
+```
 
 For manual package installation, source builds, and development instructions, see the [Developer Guide](doc/DEV_GUIDE.md).
 
@@ -100,7 +107,7 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 - [x] Publish GitHub release downloads for supported systems and architectures.
 - [ ] Publish the stable Arch Linux AUR package.
 - [ ] Open an Ubuntu / Xubuntu PPA.
-- [ ] Publish Fedora packages through Copr.
+- [x] Publish Fedora packages through Copr.
 - [x] Provide a signed Debian 12 / 13 APT repository for amd64 and arm64.
 - [ ] Pursue official distribution repository inclusion.
 
