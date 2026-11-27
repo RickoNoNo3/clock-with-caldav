@@ -44,7 +44,7 @@
 | System | Repository | Status |
 | --- | --- | --- |
 | Arch Linux | AUR stable package | Prepared; new AUR registrations are temporarily closed |
-| Ubuntu / Xubuntu | [Launchpad PPA](https://launchpad.net/~rickonono3/+archive/ubuntu/clock-with-caldav) | Source packages submitted for 22.04, 24.04 and 26.04; awaiting processing |
+| Ubuntu / Xubuntu | [Launchpad PPA](https://launchpad.net/~rickonono3/+archive/ubuntu/clock-with-caldav) | Sources accepted for 22.04, 24.04 and 26.04; amd64 and arm64 builds in progress |
 | Fedora 44 | [Copr RPM repository](https://copr.fedorainfracloud.org/coprs/rickonono3/clock-with-caldav/) | Available for x86_64 and aarch64 |
 | Debian 12 / 13 | [Signed APT repository](https://rickonono3.github.io/clock-with-caldav/) | Available for amd64 and arm64 |
 
