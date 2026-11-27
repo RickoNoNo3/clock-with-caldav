@@ -234,7 +234,7 @@ stateDiagram-v2
 ## 本机调试与交付
 
 - [x] README 首图同时展示真实 Xfce 面板中的显示桌面、音量、通知、时钟和打开的日历浮窗；截图使用隔离账户与虚构日程，周视图紧随其后。
-- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release、Fedora Copr 和 Debian APT 源，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
+- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release、Ubuntu PPA、Fedora Copr 和 Debian APT 源及 Arch 原生包，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。
 - [x] 日历集合地址兼容等价的百分号编码，保留来源和路径分隔符检查。
@@ -268,22 +268,22 @@ stateDiagram-v2
 - [x] 十三个远端目标完成原生编译、安装、启动、重装与卸载检查；发行版最小镜像在检查时保留项目的全部语言目录。
 - [x] 发布 v0.1.1 GitHub Release，提供十三个目标的原生安装包、源码、源码 RPM、AUR 配方和 SHA-256 校验文件。
 - [x] AUR 配方及独立提交目录已按公开 v0.1.1 源码及 SHA-256 核对并提交。
-- [ ] 发布 AUR 稳定包；官方当前暂停新账号注册，投递目录保持可提交状态。
+- [ ] 发布 AUR 稳定包；公开配方及独立提交目录保持可提交状态，Arch 安装入口使用已发布的 x86_64 原生包。
 - [x] 准备并签署 v0.1.1 在 Ubuntu 22.04、24.04、26.04 的 PPA 源码包，保持已发布原始源码归档不变；构建使用私有 UTF-8 locale 和必要检查。
 - [x] Launchpad 账户绑定用于验证源码包签名的 OpenPGP 公钥。
 - [x] Launchpad PPA 已启用 amd64、arm64，Ubuntu 22.04、24.04、26.04 的 v0.1.1 签署源码包已上传至接收目录。
 - [x] Launchpad 接收 v0.1.1 的三套源码包；Ubuntu 22.04、24.04、26.04 的 amd64、arm64 六个构建任务全部启动。
-- [ ] 确认 v0.1.1 的六个 Launchpad 原生构建成功并通过包内检查。
+- [x] v0.1.1 的六个 Launchpad 原生构建成功并通过包内检查。
 - [x] Ubuntu 22.04 的偏好设置检查使用最低支持 GLib 版本可用的子进程标志；v0.1.0 的 PPA 源码通过版本专用 quilt 补丁应用该兼容处理，原始归档及已发布包保持固定。
 - [x] Launchpad 已生成 PPA 仓库签名密钥，通过官方 API 取回公钥并核对完整指纹。
-- [ ] Launchpad 发布仓库索引后，使用隔离 APT 配置确认三套 Ubuntu、两种架构的签名与安装包索引。
-- [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
+- [x] 使用隔离 APT 配置确认三套 Ubuntu、两种架构的 InRelease 签名、候选版本、实际远端下载和包内容 SHA-256。
+- [x] Launchpad PPA 已发布 v0.1.1，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
 - [x] 创建 Fedora Copr 项目，提交 Fedora 44 x86_64 与 aarch64 的原生构建。
 - [x] Fedora 44 x86_64 与 aarch64 构建成功，公开软件源索引包含两架构的 0.1.1-1.fc44 安装包；README 提供实际安装入口。
 - [x] 准备并签署 Debian 12、13 的 amd64 与 arm64 APT 索引、By-Hash 文件及公钥；隔离 APT 配置实际验证签名信任链和四套包索引。
 - [x] GitHub Pages 已托管签名 Debian APT 源；线上公钥、两套 InRelease 和真实 APT 客户端读取的四套 v0.1.1 包索引均核对通过。
 - [x] README 链接已公开 Debian APT 源的安装页面和 Fedora Copr 软件源，并展示适用版本与架构。
-- [ ] README 展示已发布的 Ubuntu PPA 与 AUR 安装入口。
+- [x] README 按 Ubuntu/Xubuntu、Debian、Fedora 和 Arch 分别提供可直接复制的添加源、公钥、安装及更新命令；Ubuntu、Debian、Fedora 使用公开远端源，Arch 使用已发布原生包并校验 SHA-256。
 
 ## 开发文档
 
