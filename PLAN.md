@@ -230,7 +230,7 @@ stateDiagram-v2
 
 ## 本机调试与交付
 
-- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区呈现正在筹备的软件源状态，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、按需建设 Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
+- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release 和 Debian APT 源，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。
 - [x] 日历集合地址兼容等价的百分号编码，保留来源和路径分隔符检查。
@@ -263,8 +263,8 @@ stateDiagram-v2
 - [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
 - [ ] 发布 Fedora Copr，覆盖 Fedora 44 的 x86_64 与 aarch64。
 - [x] 准备并签署 Debian 12、13 的 amd64 与 arm64 APT 索引、By-Hash 文件及公钥；隔离 APT 配置实际验证签名信任链和四套包索引。
-- [ ] 启用 GitHub Pages 托管的 Debian APT 源并核对公开访问。
-- [ ] README 展示各已公开软件源的实际安装命令。
+- [x] GitHub Pages 已托管签名 Debian APT 源；线上公钥、两套 InRelease 和真实 APT 客户端读取的四套包索引均核对通过。
+- [ ] README 链接已公开 APT 源的安装页面；PPA、Copr 与 AUR 在发布后展示各自实际安装入口。
 
 ## 开发文档
 
