@@ -48,7 +48,7 @@ def main():
             assert f"TryExec={prefix}/bin/clock-with-caldav\n" in handler
             assert f'Exec="{prefix}/bin/clock-with-caldav" --oauth-response %u\n' in handler
             docs = staged / "share/doc/clock-with-caldav"
-            for path in ("LICENSE", "PLAN.md", "README.md", "doc/DEV_GUIDE.md", "docs/OAUTH_REFERENCES.json",
+            for path in ("LICENSE", "PLAN.md", "README.md", "UPSTREAM_TRANSLATORS", "doc/DEV_GUIDE.md", "docs/OAUTH_REFERENCES.json",
                          "docs/screenshots/calendar-week.png", "docs/screenshots/panel-agenda.png"):
                 assert (docs / path).is_file(), path
             files = [path for path in Path(temporary).rglob("*") if path.is_file()]

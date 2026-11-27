@@ -254,4 +254,5 @@ if xvfb.found()
 endif
 test('licenses', find_program('python3'), args: [files('tools/check-licenses.py'), '--output', meson.current_build_dir() / 'validation/license-audit.json'], timeout: 30)
 test('source-package', find_program('python3'), args: [files('tests/test-package.py')], timeout: 30)
+install_data('po/UPSTREAM_TRANSLATORS', install_dir: get_option('datadir') / 'doc/clock-with-caldav')
 subdir('po')

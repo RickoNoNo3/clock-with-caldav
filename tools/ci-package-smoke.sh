@@ -1,10 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-set -eu
+set -eux
 kind=$1
 output=$2
+# Minimal container images can filter translations while installing packages.
+# This validation exercises every catalog shipped by the project.
+if [ "$kind" = rpm ]; then
+  mkdir -p /etc/rpm
+  printf '%%_install_langs all\n' > /etc/rpm/macros.zz-cwc-languages
+fi
 case "$kind" in
-  deb) apt-get install -y "$output"/*.deb ;;
+  deb) apt-get -o "Dpkg::Options::=--path-include=/usr/share/locale/*/LC_MESSAGES/clock-with-caldav.mo" install -y "$output"/*.deb ;;
   rpm) dnf install -y "$output"/clock-with-caldav-[0-9]*."$(rpm --eval '%{_arch}')".rpm ;;
   arch) pacman -U --noconfirm "$output"/*.pkg.tar.zst ;;
   *) exit 2 ;;

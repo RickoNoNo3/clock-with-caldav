@@ -5,7 +5,8 @@ credits in their source files. See source SPDX identifiers and PLAN.md for the m
 
 Translations reuse shared messages from Xfce Panel, GNOME Calendar,
 Evolution Data Server and GTK, with their upstream copyright and license
-terms. Xfce translator credits are preserved in po/UPSTREAM_TRANSLATORS.
+terms. Xfce translator credits are preserved in UPSTREAM_TRANSLATORS
+(source path: po/UPSTREAM_TRANSLATORS).
 Other upstream translation credits accompany their respective projects:
 https://github.com/GNOME/gnome-calendar/tree/main/po
 https://github.com/GNOME/evolution-data-server/tree/master/po

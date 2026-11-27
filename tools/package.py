@@ -165,6 +165,7 @@ def validate_install_tree(stage):
                 stage / "usr/share/doc/clock-with-caldav/doc/DEV_GUIDE.md",
                 stage / "usr/share/doc/clock-with-caldav/changelog.Debian.gz",
                 stage / "usr/share/doc/clock-with-caldav/copyright",
+                stage / "usr/share/doc/clock-with-caldav/UPSTREAM_TRANSLATORS",
                 stage / "usr/share/doc/clock-with-caldav/docs/OAUTH_REFERENCES.json",
                 stage / "usr/share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"]
     required += [stage / "usr/share/locale" / language / "LC_MESSAGES/clock-with-caldav.mo"
@@ -234,7 +235,7 @@ def direct_deb(tree, work, output, epoch, sdk):
     build, stage = work / "build", work / "package-root"
     subprocess.run([meson, "setup", build, tree, "--prefix=/usr", "--libdir=lib/" + multiarch,
                     "--buildtype=release", "--wrap-mode=nodownload"], env=env, check=True)
-    subprocess.run([meson, "compile", "-C", build, "-j", env.get("CWC_BUILD_JOBS", "4")], env=env, check=True)
+    subprocess.run(["python3", tree / "tools/build-package.py", build], env=env, check=True)
     install_env = dict(env, DESTDIR=str(stage))
     subprocess.run([meson, "install", "-C", build, "--no-rebuild"], env=install_env, check=True)
     install_debian_metadata(tree, stage, epoch)

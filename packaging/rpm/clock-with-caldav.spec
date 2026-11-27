@@ -59,7 +59,7 @@ clock opens a monthly calendar and daily agenda.
 
 %build
 %meson --wrap-mode=nodownload
-%meson_build
+python3 tools/build-package.py %{_vpath_builddir} --checks
 
 %install
 %meson_install

@@ -8,7 +8,7 @@ arch=('x86_64')
 url='https://github.com/RickoNoNo3/clock-with-caldav'
 license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.1-or-later')
 depends=('gtk3' 'libxfce4ui' 'libxfce4util' 'xfconf' 'xfce4-panel' 'gtk-layer-shell' 'evolution-data-server' 'libical' 'libxml2' 'libnotify' 'libsecret' 'glib-networking' 'librsvg' 'desktop-file-utils' 'ca-certificates' 'tzdata')
-makedepends=('meson' 'ninja' 'pkgconf' 'gettext' 'json-glib')
+makedepends=('meson' 'ninja' 'pkgconf' 'gettext' 'json-glib' 'python')
 checkdepends=('xorg-server-xvfb' 'xorg-xauth' 'dbus' 'glibc')
 optdepends=('gnome-keyring: credential storage' 'xfce4-notifyd: desktop reminders')
 source=("$pkgname-$pkgver.tar.xz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.xz")
@@ -16,7 +16,7 @@ sha256sums=('@SHA256@')
 
 build() {
   arch-meson "$pkgname-$pkgver" build --wrap-mode=nodownload
-  meson compile -C build
+  python "$pkgname-$pkgver/tools/build-package.py" build --checks
 }
 
 check() {

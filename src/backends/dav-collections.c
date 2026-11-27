@@ -200,7 +200,11 @@ static gchar *unescape_xml_text(const gchar *text) {
 }
 static gboolean davical_server(EWebDAVSession *session, const gchar *url, GCancellable *cancel) {
   g_autoptr(GError) ignored = NULL;
+#if EDS_CHECK_VERSION(3, 46, 0)
   g_autoptr(SoupMessage) message = e_soup_session_new_message(E_SOUP_SESSION(session), SOUP_METHOD_OPTIONS, url, &ignored);
+#else
+  g_autoptr(SoupMessage) message = soup_message_new(SOUP_METHOD_OPTIONS, url);
+#endif
   if (!message) return FALSE;
   g_autoptr(GInputStream) response = e_soup_session_send_message_sync(E_SOUP_SESSION(session), message, cancel, &ignored);
   if (!response) return FALSE;
