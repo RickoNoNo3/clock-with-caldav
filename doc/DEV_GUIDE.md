@@ -11,7 +11,7 @@ This guide covers manual installation, source builds, command-line operation, pr
 If you already have a `.deb` built for your distribution release and CPU architecture, install it directly from the directory containing the file. For example, using the current amd64 package filename:
 
 ```sh
-sudo apt install ./clock-with-caldav_0.1.0-1_amd64.deb
+sudo apt install ./clock-with-caldav_0.1.1-1_amd64.deb
 clock-with-caldav
 ```
 
@@ -179,7 +179,7 @@ python3 tools/update-translations.py --check-only
 | Fedora 44 | x86_64, aarch64 | `.rpm` |
 | Arch Linux | x86_64 | `.pkg.tar.zst` |
 
-DEB package versions include the distribution target, for example `0.1.0-1+ubuntu24.04`. RPM releases use the Fedora distribution suffix. Arch packages use the target distribution's current dependencies. Install the build matching the target system's distribution version and architecture.
+DEB package versions include the distribution target, for example `0.1.1-1+ubuntu24.04`. RPM releases use the Fedora distribution suffix. Arch packages use the target distribution's current dependencies. Install the build matching the target system's distribution version and architecture.
 
 Local native builds use the same entry point:
 
@@ -195,7 +195,7 @@ The source archive is generated separately from rendered AUR recipes, so its che
 
 ```sh
 python3 tools/package.py source --output dist
-python3 tools/release.py recipes dist/clock-with-caldav-0.1.0.tar.xz --output dist/aur
+python3 tools/release.py recipes dist/clock-with-caldav-0.1.1.tar.xz --output dist/aur
 python3 tools/release.py checksums dist
 ```
 

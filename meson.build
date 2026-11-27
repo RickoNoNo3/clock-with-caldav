@@ -1,4 +1,4 @@
-project('clock-with-caldav', 'c', version: '0.1.0', license: 'GPL-3.0-or-later',
+project('clock-with-caldav', 'c', version: '0.1.1', license: 'GPL-3.0-or-later',
   meson_version: '>=0.59', default_options: ['c_std=gnu11', 'warning_level=2'])
 gnome = import('gnome')
 i18n = import('i18n')

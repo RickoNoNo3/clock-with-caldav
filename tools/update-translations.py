@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import package
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +27,7 @@ def main():
         (ROOT / "po/POTFILES").write_text("\n".join(files) + "\n")
         run("xgettext", "--from-code=UTF-8", "--keyword=_", "--keyword=N_", "--keyword=NC_:1c,2",
             "--keyword=C_:1c,2", "--keyword=ngettext:1,2", "--keyword=g_dngettext:2,3", "--files-from=po/POTFILES",
-            "--package-name=clock-with-caldav", "--package-version=0.1.0", "--output=po/clock-with-caldav.pot")
+            "--package-name=clock-with-caldav", "--package-version=" + package.version(), "--output=po/clock-with-caldav.pot")
         for language in languages:
             catalog = ROOT / "po" / f"{language}.po"
             run("msgmerge", "--update", "--backup=none", "--no-fuzzy-matching", catalog, "po/clock-with-caldav.pot")

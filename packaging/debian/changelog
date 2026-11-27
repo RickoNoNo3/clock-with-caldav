@@ -1,3 +1,11 @@
+clock-with-caldav (0.1.1-1) unstable; urgency=medium
+
+  * Configure default timed and all-day reminders and the first weekday.
+  * Deliver desktop reminders alongside other calendar services.
+  * Schedule all-day reminders at local civil times across DST changes.
+
+ -- RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>  Fri, 27 Nov 2026 10:45:00 +0000
+
 clock-with-caldav (0.1.0-1) unstable; urgency=medium
 
   * Package the native GTK calendar and Xfce panel clock.

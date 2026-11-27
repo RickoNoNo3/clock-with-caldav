@@ -1,6 +1,6 @@
 Name:           clock-with-caldav
-Version:        0.1.0
-Release:        2%{?dist}
+Version:        0.1.1
+Release:        1%{?dist}
 Summary:        GTK calendar and Xfce panel clock with CalDAV
 License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later
 URL:            https://github.com/RickoNoNo3/clock-with-caldav
