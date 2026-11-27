@@ -1,14 +1,30 @@
 #!/usr/bin/make -f
+include /usr/share/dpkg/architecture.mk
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+build_dir = obj-$(DEB_HOST_GNU_TYPE)
+locale_dir = $(CURDIR)/$(build_dir)/package-locales
+package_checks = $(if $(filter nocheck,$(DEB_BUILD_OPTIONS) $(DEB_BUILD_PROFILES)),,--checks)
 
 %:
-	dh $@ --buildsystem=meson
+	dh $@ --buildsystem=meson --builddirectory=$(build_dir)
 
 override_dh_auto_configure:
-	dh_auto_configure -- --wrap-mode=nodownload
+	dh_auto_configure --builddirectory=$(build_dir) -- --wrap-mode=nodownload
+
+override_dh_auto_build:
+	python3 tools/build-package.py $(build_dir) $(package_checks)
 
 override_dh_auto_test:
-	dh_auto_test -- --print-errorlogs
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS) $(DEB_BUILD_PROFILES)))
+	mkdir -p "$(locale_dir)"
+	localedef --no-archive -i en_US -f UTF-8 "$(locale_dir)/en_US.UTF-8"
+	LOCPATH="$(locale_dir)" LC_ALL=en_US.UTF-8 dh_auto_test --builddirectory=$(build_dir) -- --print-errorlogs event preferences
+else
+	:
+endif
+
+override_dh_auto_install:
+	DESTDIR="$(CURDIR)/debian/clock-with-caldav" meson install -C $(build_dir) --no-rebuild
 
 override_dh_compress:
 	dh_compress -X.md -XLICENSE -XCOPYING
