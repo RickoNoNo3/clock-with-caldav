@@ -200,3 +200,15 @@ python3 tools/release.py checksums dist
 The recipe directory contains `PKGBUILD`, `.SRCINFO`, and its 0BSD license; the application retains its own licenses. `makepkg --printsrcinfo` generates `.SRCINFO` when available. The recipe pins the release source archive and SHA-256 checksum. The source and recipe versions must match `meson.build`, the Debian changelog, and the RPM spec.
 
 A `vVERSION` tag must match the project version. After all build jobs pass, the workflow collects source archives, AUR recipes, native binary packages, source RPMs, and `SHA256SUMS` into a GitHub Release draft. Build jobs use read-only repository access; only the draft-release job receives permission to write release assets. Public repository installation links belong in the [README](../README.md) once their channels are available.
+
+## Distribution Metadata
+
+`tools/prepare-ppa.py` prepares source-only Debian uploads from a published upstream archive and the current Debian metadata overlay. The packaging name and email are command-line inputs; the upstream archive bytes remain fixed. The tool emits an original archive, Debian overlay, `.dsc`, `.buildinfo`, `.changes`, and checksums for each selected Ubuntu suite. Sign upload files with `debsign` and regenerate checksums after signing.
+
+`tools/apt-repository.py` verifies the four published Debian 12/13 packages against their release checksum manifest and internal package identities. It generates per-suite and architecture indexes, By-Hash files, and signed Release metadata. Supply an input directory containing those four DEBs and `SHA256SUMS`, a fresh output directory, and a full local signing-key fingerprint. Explicit unsigned mode creates a marked staging directory. Deployment uses signed output containing `InRelease`, `Release.gpg`, and the exported public key.
+
+The APT repository check accepts the real release packages:
+
+```sh
+python3 tests/test-apt-repository.py --input-dir RELEASE_DIRECTORY
+```

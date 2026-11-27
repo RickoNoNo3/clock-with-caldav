@@ -37,9 +37,9 @@
 
 ---
 
-## Direct Installation — Coming Soon
+## Direct Installation
 
-**We're working on bringing Clock with CalDAV to package repositories.** Native packages are the primary distribution route for the complete panel clock and calendar application. The [GitHub Releases page](https://github.com/RickoNoNo3/clock-with-caldav/releases) is the download location for `.deb`, `.rpm`, and `.pkg.tar.zst` files, source archives, AUR recipes, and SHA-256 checksums. Choose a file matching your distribution version and processor architecture. Published packages appear there after a release is approved; repository progress is tracked in [TODO](#todo).
+**We're working on bringing Clock with CalDAV to package repositories.** Native packages are the primary distribution route for the complete panel clock and calendar application. The [GitHub Releases page](https://github.com/RickoNoNo3/clock-with-caldav/releases) is the download location for `.deb`, `.rpm`, and `.pkg.tar.zst` files, source archives, AUR recipes, and SHA-256 checksums. Choose a file matching your distribution version and processor architecture. Version [0.1.0](https://github.com/RickoNoNo3/clock-with-caldav/releases/tag/v0.1.0) provides tested packages for Ubuntu 22.04/24.04/26.04, Debian 12/13, Fedora 44, and Arch Linux. Repository progress is tracked in [TODO](#todo).
 
 | System | Planned channel | Priority |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 
 **Priority: AUR + Ubuntu PPA → Fedora Copr → Debian APT repository as needed → official distribution repositories.**
 
-- [ ] Publish GitHub release downloads for supported systems and architectures.
+- [x] Publish GitHub release downloads for supported systems and architectures.
 - [ ] Publish the stable Arch Linux AUR package.
 - [ ] Open an Ubuntu / Xubuntu PPA.
 - [ ] Publish Fedora packages through Copr.

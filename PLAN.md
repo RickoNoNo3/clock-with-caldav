@@ -13,7 +13,7 @@
 - 使用 EDS 与 CalDAV 条件写入，维护离线草稿、冲突审查、重试和原始 iCalendar 字段；参与者和组织者作为服务器日程数据保留。
 - 产品管理 VEVENT 普通日程。后台仅执行当前支持的事件操作，旧的非事件操作保存在本地。
 - 提醒通过 freedesktop.org Notifications 投递，支持确定或关闭，持久记录去重状态并在唤醒后重新核对。
-- 使用 gettext 维护英文与简体中文，遵循系统主题、locale、键盘导航与 AT-SPI 规范。
+- 使用 gettext 维护英、中、日、韩、俄、阿拉伯、越南、泰、德、法和斯瓦希里语，遵循系统主题、locale、键盘导航与 AT-SPI 规范。
 
 项目的 Markdown 文档为 `README.md`、`PLAN.md` 和 `doc/DEV_GUIDE.md`：README 展示产品、日常使用与发布进度，PLAN 定义功能范围与验收状态，开发指南集中说明手动安装、构建、命令行、诊断、验证、打包及发布维护；源码归档和安装包包含三者及配套截图。原创代码使用 GPL-3.0-or-later；第三方版权、授权和固定 OAuth 参考来源分别保存在源码头、LICENSE、COPYING、AUTHORS 和 `docs/OAUTH_REFERENCES.json`。
 
@@ -256,7 +256,15 @@ stateDiagram-v2
 - [x] 准备 GitHub Actions：Ubuntu 22.04/24.04/26.04 与 Debian 12/13 的 amd64/arm64 DEB、Fedora 44 的 x86_64/aarch64 RPM、Arch x86_64 包；目标环境原生编译，包含安装、启动、重装、卸载及目录检查。
 - [x] 生成固定版本、源码 SHA-256 的 PKGBUILD 与 .SRCINFO，配方采用 0BSD；Release 草稿收集源码、原生包、源码 RPM、AUR 配方与总校验文件。
 - [x] 十三个远端目标完成原生编译、安装、启动、重装与卸载检查；发行版最小镜像在检查时保留项目的全部语言目录。
-- [ ] 发布 GitHub Release、AUR、PPA、Copr 和按需建设的 Debian APT 源；README TODO 显示公开渠道状态。
+- [x] 发布 v0.1.0 GitHub Release，提供十三个目标的原生安装包、源码、源码 RPM、AUR 配方和 SHA-256 校验文件。
+- [x] AUR 配方及独立提交目录已按公开版本核对。
+- [ ] 发布 AUR 稳定包；官方当前暂停新账号注册，投递目录保持可提交状态。
+- [x] 准备并签署 Ubuntu 22.04、24.04、26.04 的 PPA 源码包，保持已发布原始源码归档不变；构建使用私有 UTF-8 locale 和必要检查。
+- [ ] 发布 Launchpad PPA，覆盖三套 Ubuntu 版本的 amd64 与 arm64。
+- [ ] 发布 Fedora Copr，覆盖 Fedora 44 的 x86_64 与 aarch64。
+- [x] 准备并签署 Debian 12、13 的 amd64 与 arm64 APT 索引、By-Hash 文件及公钥；隔离 APT 配置实际验证签名信任链和四套包索引。
+- [ ] 启用 GitHub Pages 托管的 Debian APT 源并核对公开访问。
+- [ ] README 展示各已公开软件源的实际安装命令。
 
 ## 开发文档
 
