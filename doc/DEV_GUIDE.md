@@ -203,7 +203,7 @@ A `vVERSION` tag must match the project version. After all build jobs pass, the 
 
 ## Distribution Metadata
 
-`tools/prepare-ppa.py` prepares source-only Debian uploads from a published upstream archive and the current Debian metadata overlay. The packaging name and email are command-line inputs; the upstream archive bytes remain fixed. The tool emits an original archive, Debian overlay, `.dsc`, `.buildinfo`, `.changes`, and checksums for each selected Ubuntu suite. Sign upload files with `debsign` and regenerate checksums after signing.
+`tools/prepare-ppa.py` prepares source-only Debian uploads from a published upstream archive and the current Debian metadata overlay. Version-specific quilt patches in `packaging/ppa-patches/VERSION/` are included in the overlay. The packaging name and email are command-line inputs; the upstream archive bytes remain fixed. The tool emits an original archive, Debian overlay, `.dsc`, `.buildinfo`, `.changes`, and checksums for each selected Ubuntu suite. Sign upload files with `debsign` and regenerate checksums after signing.
 
 `tools/apt-repository.py` verifies the four published Debian 12/13 packages against their release checksum manifest and internal package identities. It generates per-suite and architecture indexes, By-Hash files, and signed Release metadata. Supply an input directory containing those four DEBs and `SHA256SUMS`, a fresh output directory, and a full local signing-key fingerprint. Explicit unsigned mode creates a marked staging directory. Deployment uses signed output containing `InRelease`, `Release.gpg`, and the exported public key.
 

@@ -83,7 +83,7 @@ static void first_language(void) {
   }
   g_autofree gchar *saved=g_strdup(g_getenv("LANGUAGE"));
   g_setenv("LANGUAGE","xx_XX:ja_JP.UTF-8:en",TRUE);
-  g_test_trap_subprocess(NULL,10*G_USEC_PER_SEC,G_TEST_SUBPROCESS_DEFAULT);
+  g_test_trap_subprocess(NULL,10*G_USEC_PER_SEC,0);
   if(saved) g_setenv("LANGUAGE",saved,TRUE);else g_unsetenv("LANGUAGE");
   g_test_trap_assert_passed();
 }

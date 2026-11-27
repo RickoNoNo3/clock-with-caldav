@@ -69,6 +69,9 @@ def prepare(archive, output, name, email, revision, suites, epoch):
             tree = work / directory
             # Debian metadata is an upload-specific overlay; upstream bytes stay fixed.
             shutil.copytree(ROOT / 'packaging/debian', tree / 'debian')
+            patches = ROOT / 'packaging/ppa-patches' / version
+            if patches.is_dir():
+                shutil.copytree(patches, tree / 'debian/patches')
             control = tree / 'debian/control'
             text = control.read_text()
             control.write_text(re.sub(r'^Maintainer: .*$', 'Maintainer: ' + identity, text, count=1, flags=re.M))
