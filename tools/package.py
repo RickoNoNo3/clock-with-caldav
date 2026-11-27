@@ -15,7 +15,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_ITEMS = ("AUTHORS", "COPYING.GPL-2", "COPYING.LGPL-2.1",
+SOURCE_ITEMS = (".github", "AUTHORS", "COPYING.GPL-2", "COPYING.LGPL-2.1",
                 "LICENSE", "PLAN.md", "README.md", "meson.build",
                 "common", "data", "doc", "docs", "packaging", "po", "src", "tests", "tools")
 
@@ -167,6 +167,8 @@ def validate_install_tree(stage):
                 stage / "usr/share/doc/clock-with-caldav/copyright",
                 stage / "usr/share/doc/clock-with-caldav/docs/OAUTH_REFERENCES.json",
                 stage / "usr/share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"]
+    required += [stage / "usr/share/locale" / language / "LC_MESSAGES/clock-with-caldav.mo"
+                 for language in (ROOT / "po/LINGUAS").read_text().split()]
     missing = [str(path.relative_to(stage)) for path in required if not path.is_file()]
     if missing:
         raise ValueError("Staged package is missing: " + ", ".join(missing))

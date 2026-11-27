@@ -1447,7 +1447,9 @@ static void cwc_window_init(CwcWindow *self) {
   g_signal_connect(self->search,"search-changed",G_CALLBACK(search_changed),self);g_object_bind_property(search_button,"active",self->search_bar,"search-mode-enabled",G_BINDING_BIDIRECTIONAL|G_BINDING_SYNC_CREATE);
   g_signal_connect(self->search_bar,"notify::search-mode-enabled",G_CALLBACK(search_mode_changed),self);g_signal_connect(self,"key-press-event",G_CALLBACK(search_key),self);gtk_box_pack_start(GTK_BOX(root),self->search_bar,FALSE,FALSE,0);
   GtkWidget *overlay=gtk_overlay_new(); gtk_box_pack_start(GTK_BOX(root),overlay,TRUE,TRUE,0);
-  self->stack=gtk_stack_new();gtk_widget_set_name(self->stack,"calendar-pages");
+  self->stack=gtk_stack_new();
+  /* Timeline coordinates and month drag spans progress chronologically left to right. */
+  gtk_widget_set_direction(self->stack,GTK_TEXT_DIR_LTR);gtk_widget_set_name(self->stack,"calendar-pages");
   gtk_stack_set_hhomogeneous(GTK_STACK(self->stack),FALSE);gtk_stack_set_vhomogeneous(GTK_STACK(self->stack),FALSE);
   gtk_stack_set_transition_duration(GTK_STACK(self->stack),240);
   g_signal_connect(self->stack,"notify::transition-running",G_CALLBACK(navigation_transition),self);

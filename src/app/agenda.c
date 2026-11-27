@@ -3,6 +3,7 @@
 #include "app/agenda.h"
 #include "app/event-tooltip.h"
 #include "calendar/layout.h"
+#include "calendar/preferences.h"
 #include "calendar/pending-watch.h"
 #include "calendar/watch.h"
 #include "i18n.h"
@@ -399,6 +400,7 @@ static void agenda_style_changed(GtkWidget *widget G_GNUC_UNUSED,CwcAgenda *self
     self->height_idle=g_idle_add_full(G_PRIORITY_DEFAULT_IDLE,refresh_height,g_object_ref(self),g_object_unref);
 }
 static void cwc_agenda_init(CwcAgenda *self) {
+  gtk_widget_set_direction(GTK_WIDGET(self),cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
   cwc_event_tooltip_watch(GTK_WIDGET(self));
   gtk_orientable_set_orientation(GTK_ORIENTABLE(self), GTK_ORIENTATION_VERTICAL);
   gtk_box_set_spacing(GTK_BOX(self), 8);
@@ -504,6 +506,7 @@ void cwc_agenda_select_date(CwcAgenda *self,guint year,guint month,guint day) {
 }
 
 void cwc_agenda_language_changed(CwcAgenda *self) {
+  gtk_widget_set_direction(GTK_WIDGET(self),cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
   gtk_button_set_label(GTK_BUTTON(g_object_get_data(G_OBJECT(self),"language-today")),_("Today"));
   gtk_button_set_label(GTK_BUTTON(g_object_get_data(G_OBJECT(self),"language-new")),_("New event"));
   gtk_button_set_label(GTK_BUTTON(self->open),_("Open Calendar"));atk_object_set_name(gtk_widget_get_accessible(self->list),_("Daily agenda"));

@@ -2,3 +2,11 @@ Clock with CalDAV contributors
 
 Xfce Clock and panel helpers retain the copyright holders and translator
 credits in their source files. See source SPDX identifiers and PLAN.md for the maintained project scope and license checks.
+
+Translations reuse shared messages from Xfce Panel, GNOME Calendar,
+Evolution Data Server and GTK, with their upstream copyright and license
+terms. Xfce translator credits are preserved in po/UPSTREAM_TRANSLATORS.
+Other upstream translation credits accompany their respective projects:
+https://github.com/GNOME/gnome-calendar/tree/main/po
+https://github.com/GNOME/evolution-data-server/tree/master/po
+https://github.com/GNOME/gtk/tree/gtk-3-24/po

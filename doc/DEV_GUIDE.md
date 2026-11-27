@@ -104,7 +104,7 @@ clock-with-caldav [OPTION…]
 - `src/calendar/` — Recurrence, time zones, layout, cached snapshot queries, and iCalendar field preservation
 - `src/backends/` — EDS integration, CalDAV discovery & delta sync, OAuth setup, proxy/TLS, local cache, and offline outbox
 - `src/service/` — Background sync monitor, authentication handler, and desktop notification reminders
-- `data/`, `po/`, `packaging/`, `tests/`, `tools/` — Desktop/panel descriptors, translations (`en`, `zh_CN`), packaging metadata, tests, and build utilities
+- `data/`, `po/`, `packaging/`, `tests/`, `tools/` — Desktop/panel descriptors, translations for eleven languages, packaging metadata, tests, and build utilities
 - `doc/DEV_GUIDE.md` — Manual installation, development, diagnostics, and release engineering
 - `docs/` — Product screenshots and upstream OAuth reference material
 
@@ -149,29 +149,54 @@ The direct Debian backend uses a Meson release build, staged installation, dynam
 
 Source archives and installed documentation contain `README.md`, `PLAN.md`, and `doc/DEV_GUIDE.md`, together with the referenced screenshots and license files.
 
-## Distribution Roadmap
+## Localization
 
-**Priority: AUR + Ubuntu PPA → Fedora Copr → Debian APT repository as needed → official distribution repositories.** Native channels deliver the complete panel plugin and calendar application together. Maintainer-run repositories and official distribution inclusion have separate publication and review processes.
+The message language choices are English (`en`), Simplified Chinese (`zh_CN`), Japanese (`ja`), Korean (`ko`), Russian (`ru`), Arabic (`ar`), Vietnamese (`vi`), Thai (`th`), German (`de`), French (`fr`), and Swahili (`sw`). English is the source language. The catalogs cover the main calendar, account, event, reminder, search, and preferences interfaces; untranslated technical diagnostics fall back to English.
 
-### Release Foundation
+With no saved language selection, the application checks `LANGUAGE` priorities, then `LC_ALL`, `LC_MESSAGES`, and `LANG`. Matching ignores encoding and locale modifiers and accepts regional variants. Chinese regional variants use the Simplified Chinese catalog. Unsupported languages fall back to English. The system-language choice remains automatic; selecting a language explicitly persists that choice. Date formats and the first day of the week follow the system region settings.
 
-- [x] Maintain Debian packaging metadata, an RPM spec, and local source / `.deb` build tooling in this repository.
-- [x] Include the README, developer guide, screenshots, license notices, and SHA-256 checksums in local release artifacts.
-- [ ] Publish a tagged GitHub release with immutable source archives and checksums; declare the distribution-release and CPU-architecture build matrix against the GTK, Xfce, and EDS requirements.
-- [ ] Set publishable maintainer contacts and signing identities, and automate clean target builds with install, upgrade, removal, panel discovery, and calendar-startup checks. Preserve user accounts and calendar data across package upgrades and removal.
+Arabic window controls and the panel agenda use right-to-left layout. The main chronological grid keeps its left-to-right coordinate system so event positions, selection, and drag operations agree. URI values, iCalendar fields, and date-time input retain their data formats.
 
-### First Wave: AUR + Ubuntu PPA
+Update and check the catalogs with:
 
-- [ ] **AUR:** add a stable `PKGBUILD` and generated `.SRCINFO`, pinned release sources and checksums, dependencies, maintainer metadata, and recipe licensing; check existing package names, validate in a clean Arch build environment, and submit the package. See the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines).
-- [ ] **Ubuntu / Xubuntu PPA:** prepare signed Debian source packages for the selected Ubuntu releases, build them in Launchpad, and publish the actual PPA address and APT installation instructions. See [Launchpad package uploads](https://ubuntu.com/docs/launchpad/user/how-to/packaging/ppa-package-upload/).
-- [ ] Add the live channel links and verified package-manager installation commands to the [README installation section](../README.md), together with supported releases, architectures, and update instructions.
+```sh
+python3 tools/update-translations.py
+python3 tools/update-translations.py --check-only
+```
 
-### Next: Fedora Copr
+`po/UPSTREAM_TRANSLATORS` preserves credits for reused Xfce translations. Gettext message translation requires a generated regional UTF-8 locale, such as `en_US.UTF-8`; `C` and `C.UTF-8` environments use an available regional locale for messages while retaining the system date formats.
 
-- [ ] Adapt the RPM spec to the selected Fedora targets, confirm native plugin paths and dependencies, produce an SRPM, and configure Copr builds from tagged releases. Publish the project address and repository-enable instructions after successful target builds. See the [Copr user documentation](https://docs.copr.fedorainfracloud.org/user_documentation.html).
+## Release Automation
 
-### Expansion and Maintenance
+`.github/workflows/native-packages.yml` builds native packages on pushes to `main`, pull requests, version tags, and manual dispatch. Each target uses its distribution libraries in a matching native CPU runner. The package installation check validates shared libraries, desktop entries, the panel module, all language catalogs, isolated background startup, reinstallation, and removal.
 
-- [ ] **Debian APT repository, as needed:** build separately for supported Debian releases, publish signed repository metadata, distribute the signing key with `Signed-By` configuration, and document installation and upgrades.
-- [ ] **Official repositories:** pursue distribution-specific review once releases and maintenance are established. For Debian, prepare an ITP, policy-compliant source package, and sponsorship review; follow the respective Arch and Fedora inclusion processes. See the [Debian maintainer introduction](https://mentors.debian.net/intro-maintainers/).
-- [ ] Maintain version and checksum updates, signing-key rotation, dependency transitions, and retirement of obsolete build targets across published channels.
+| Build environment | Architectures | Binary format |
+| --- | --- | --- |
+| Ubuntu 22.04, 24.04, 26.04 | amd64, arm64 | `.deb` |
+| Debian 12, 13 | amd64, arm64 | `.deb` |
+| Fedora 44 | x86_64, aarch64 | `.rpm` |
+| Arch Linux | x86_64 | `.pkg.tar.zst` |
+
+DEB package versions include the distribution target, for example `0.1.0-1+ubuntu24.04`. RPM releases use the Fedora distribution suffix. Arch packages use the target distribution's current dependencies. Install the build matching the target system's distribution version and architecture.
+
+Local native builds use the same entry point:
+
+```sh
+python3 tools/release.py build deb --target ubuntu24.04 --output dist
+python3 tools/release.py build rpm --target fedora44 --output dist
+python3 tools/release.py build arch --target arch --output dist
+```
+
+Run each command in the named target environment with its build dependencies installed. `tools/ci-native-deps.sh` installs the dependencies in a disposable build environment. An Arch build uses `makepkg` as an unprivileged user. RPM builds include a source RPM.
+
+The source archive is generated separately from rendered AUR recipes, so its checksum is independent of the recipe containing that checksum:
+
+```sh
+python3 tools/package.py source --output dist
+python3 tools/release.py recipes dist/clock-with-caldav-0.1.0.tar.xz --output dist/aur
+python3 tools/release.py checksums dist
+```
+
+The recipe directory contains `PKGBUILD`, `.SRCINFO`, and its 0BSD license; the application retains its own licenses. `makepkg --printsrcinfo` generates `.SRCINFO` when available. The recipe pins the release source archive and SHA-256 checksum. The source and recipe versions must match `meson.build`, the Debian changelog, and the RPM spec.
+
+A `vVERSION` tag must match the project version. After all build jobs pass, the workflow collects source archives, AUR recipes, native binary packages, source RPMs, and `SHA256SUMS` into a GitHub Release draft. Build jobs use read-only repository access; only the draft-release job receives permission to write release assets. Public repository installation links belong in the [README](../README.md) once their channels are available.

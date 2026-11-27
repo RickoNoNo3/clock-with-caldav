@@ -650,7 +650,10 @@ cwc_clock_language_reload (gpointer data)
   cwc_preferences_apply_language ();
   atk_object_set_name (gtk_widget_get_accessible (plugin->button), _("Clock"));
   if (plugin->calendar_window != NULL)
-    cwc_agenda_language_changed (CWC_AGENDA (gtk_bin_get_child (GTK_BIN (plugin->calendar_window))));
+    {
+      gtk_widget_set_direction (plugin->calendar_window, cwc_preferences_language_is_rtl () ? GTK_TEXT_DIR_RTL : GTK_TEXT_DIR_LTR);
+      cwc_agenda_language_changed (CWC_AGENDA (gtk_bin_get_child (GTK_BIN (plugin->calendar_window))));
+    }
   if (plugin->time != NULL)
     g_signal_emit_by_name (plugin->time, "time-changed");
   if (plugin->clock != NULL)
@@ -1628,6 +1631,7 @@ cwc_clock_plugin_popup_calendar (CwcClockPlugin *plugin)
   if (plugin->calendar_window == NULL)
     {
       plugin->calendar_window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+      gtk_widget_set_direction (plugin->calendar_window, cwc_preferences_language_is_rtl () ? GTK_TEXT_DIR_RTL : GTK_TEXT_DIR_LTR);
       g_signal_connect (plugin->calendar_window, "button-press-event",
                         G_CALLBACK (cwc_clock_plugin_calendar_button_press), NULL);
       g_signal_connect (G_OBJECT (plugin->calendar_window), "show",

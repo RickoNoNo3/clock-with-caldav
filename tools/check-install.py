@@ -60,6 +60,9 @@ def main():
                     if target.startswith(("https://", "http://", "#")):
                         continue
                     assert (document.parent / target.split("#", 1)[0]).is_file(), target
+            languages = (ROOT / "po/LINGUAS").read_text().split()
+            for language in languages:
+                assert (staged / "share/locale" / language / "LC_MESSAGES/clock-with-caldav.mo").is_file(), language
             catalog = staged / "share/locale/zh_CN/LC_MESSAGES/clock-with-caldav.mo"
             messages = catalog.read_bytes()
             for text in ("时钟与日历帮助", "日历", "账号", "新建日程", "当日日程", "打开日历",
@@ -84,7 +87,7 @@ def main():
             assert unrelated.read_text() == "unrelated application data\n"
             summary = {"files": len(files),
                        "documentation_files": ["LICENSE", "PLAN.md", "README.md", "doc/DEV_GUIDE.md", "docs/OAUTH_REFERENCES.json"],
-                       "chinese_catalog": True, "panel_module": True, "uninstall_files": True,
+                       "catalog_languages": languages, "chinese_catalog": True, "panel_module": True, "uninstall_files": True,
                        "unrelated_file_preserved": True}
     finally:
         # A staged check leaves the real installation's uninstall manifest intact.

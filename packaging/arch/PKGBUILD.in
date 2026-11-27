@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: 0BSD
+# Maintainer: RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>
+pkgname=clock-with-caldav
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='GTK 3 calendar and Xfce panel clock with CalDAV'
+arch=('x86_64')
+url='https://github.com/RickoNoNo3/clock-with-caldav'
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('gtk3' 'libxfce4ui' 'libxfce4util' 'xfconf' 'xfce4-panel' 'gtk-layer-shell' 'evolution-data-server' 'libical' 'libxml2' 'libnotify' 'libsecret' 'glib-networking' 'librsvg' 'desktop-file-utils' 'ca-certificates' 'tzdata')
+makedepends=('meson' 'ninja' 'pkgconf' 'gettext' 'json-glib')
+checkdepends=('xorg-server-xvfb' 'xorg-xauth' 'dbus' 'glibc')
+optdepends=('gnome-keyring: credential storage' 'xfce4-notifyd: desktop reminders')
+source=("$pkgname-$pkgver.tar.xz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.xz")
+sha256sums=('@SHA256@')
+
+build() {
+  arch-meson "$pkgname-$pkgver" build --wrap-mode=nodownload
+  meson compile -C build
+}
+
+check() {
+  meson test -C build event preferences --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir" --no-rebuild
+}

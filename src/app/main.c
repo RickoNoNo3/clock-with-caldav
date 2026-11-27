@@ -80,6 +80,7 @@ static void preferences_changed(CwcPreferences *preferences,GApplication *app) {
   if(g_object_get_data(G_OBJECT(app),"stopping")) return;
   const gchar *language=cwc_preferences_language(preferences);
   if(g_strcmp0(language,g_object_get_data(G_OBJECT(app),"ui-language"))) {
+    gtk_widget_set_default_direction(cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
     g_object_set_data_full(G_OBJECT(app),"ui-language",g_strdup(language),g_free);
     for(GList *it=gtk_application_get_windows(GTK_APPLICATION(app));it;it=it->next)
       if(CWC_IS_WINDOW(it->data)) cwc_window_language_changed(CWC_WINDOW(it->data));
@@ -144,7 +145,7 @@ static void app_shutdown(GApplication *app, gpointer data G_GNUC_UNUSED) {
   g_object_set_data(G_OBJECT(app),"registry",NULL);
 }
 int main(int argc, char **argv) {
-  setlocale(LC_ALL, ""); gtk_disable_setlocale(); cwc_preferences_apply_language(); bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR); bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8"); textdomain(GETTEXT_PACKAGE);
+  setlocale(LC_ALL, ""); gtk_disable_setlocale(); cwc_preferences_apply_language(); gtk_widget_set_default_direction(cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR); bindtextdomain(GETTEXT_PACKAGE, LOCALEDIR); bind_textdomain_codeset(GETTEXT_PACKAGE, "UTF-8"); textdomain(GETTEXT_PACKAGE);
   if(argc==3 && !strcmp(argv[1],"--oauth-response")) return cwc_oauth_response_forward(argv[2]);
   g_autoptr(GtkApplication) app = gtk_application_new("org.xfce.ClockWithCalDAV", G_APPLICATION_HANDLES_COMMAND_LINE);
   g_autofree gchar *executable=g_find_program_in_path(argv[0]);

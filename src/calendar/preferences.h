@@ -16,3 +16,8 @@ const gchar *cwc_preferences_language(CwcPreferences *);
 gboolean cwc_preferences_set_language(CwcPreferences *, const gchar *, GError **);
 /* Apply the saved message language to the current process. */
 void cwc_preferences_apply_language(void);
+typedef struct { const gchar *code, *name; } CwcLanguage;
+const CwcLanguage *cwc_preferences_languages(gsize *length);
+/* Resolve colon-separated locale priorities, then fall back to English. */
+const gchar *cwc_preferences_match_language(const gchar *locales);
+gboolean cwc_preferences_language_is_rtl(void);

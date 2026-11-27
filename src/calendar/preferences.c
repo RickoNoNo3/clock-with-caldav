@@ -143,9 +143,40 @@ gboolean cwc_preferences_set_autostart(CwcPreferences *self,gboolean value,GErro
 }
 
 const gchar *cwc_preferences_language(CwcPreferences *self) {return self->language ?: "";}
+static const CwcLanguage languages[]={
+  {"en","English"},{"zh_CN","简体中文"},{"ja","日本語"},{"ko","한국어"},
+  {"ru","Русский"},{"ar","العربية"},{"vi","Tiếng Việt"},{"th","ไทย"},
+  {"de","Deutsch"},{"fr","Français"},{"sw","Kiswahili"}
+};
+const CwcLanguage *cwc_preferences_languages(gsize *length) {
+  if(length) *length=G_N_ELEMENTS(languages);
+  return languages;
+}
+static gboolean supported(const gchar *language) {
+  for(guint i=0;i<G_N_ELEMENTS(languages);i++) if(!g_strcmp0(language,languages[i].code)) return TRUE;
+  return FALSE;
+}
+const gchar *cwc_preferences_match_language(const gchar *locales) {
+  g_auto(GStrv) candidates=g_strsplit(locales ?: "",":",-1);
+  for(guint n=0;candidates[n];n++) {
+    g_autofree gchar *locale=g_ascii_strdown(candidates[n],-1);
+    g_strstrip(locale);g_strdelimit(locale,"-",'_');
+    gchar *suffix=strpbrk(locale,".@");if(suffix) *suffix=0;
+    if(!strcmp(locale,"c") || !strcmp(locale,"posix")) return "en";
+    for(guint i=0;i<G_N_ELEMENTS(languages);i++) {
+      const gchar *code=languages[i].code;
+      /* Chinese variants share the Simplified Chinese catalog. */
+      gsize base=strcspn(code,"_");
+      if(!strncmp(locale,code,base) && (!locale[base] || locale[base]=='_')) return code;
+    }
+  }
+  return "en";
+}
+static const gchar *active_language="en";
+gboolean cwc_preferences_language_is_rtl(void) {return !strcmp(active_language,"ar");}
 gboolean cwc_preferences_set_language(CwcPreferences *self,const gchar *language,GError **error) {
   g_return_val_if_fail(language!=NULL,FALSE);
-  if(*language && strcmp(language,"en") && strcmp(language,"zh_CN")) {
+  if(*language && !supported(language)) {
     g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT,_("Choose a supported language"));return FALSE;
   }
   g_autoptr(GKeyFile) file=g_key_file_new();if(!load(file,self->path,error)) return FALSE;
@@ -156,21 +187,29 @@ gboolean cwc_preferences_set_language(CwcPreferences *self,const gchar *language
 void cwc_preferences_apply_language(void) {
   static gboolean initialized;
   static gchar *system_language,*system_messages;
-  if(!initialized) {system_language=g_strdup(g_getenv("LANGUAGE"));system_messages=g_strdup(setlocale(LC_MESSAGES,NULL));initialized=TRUE;}
+  if(!initialized) {
+    const gchar *priority=g_getenv("LANGUAGE");
+    system_messages=g_strdup(setlocale(LC_MESSAGES,NULL));
+    const gchar *locale=g_getenv("LC_ALL");
+    if(!locale || !*locale) locale=g_getenv("LC_MESSAGES");
+    if(!locale || !*locale) locale=g_getenv("LANG");
+    system_language=g_strjoin(":",priority && *priority ? priority:"",locale && *locale ? locale:system_messages,NULL);
+    initialized=TRUE;
+  }
   g_autofree gchar *path=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
   g_autoptr(GKeyFile) file=g_key_file_new();
   g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL);
   g_autofree gchar *language=g_key_file_get_string(file,"General","Language",NULL);
-  gboolean explicit=!g_strcmp0(language,"en") || !g_strcmp0(language,"zh_CN");
+  active_language=cwc_preferences_match_language(system_language);
+  if(supported(language)) for(guint i=0;i<G_N_ELEMENTS(languages);i++)
+    if(!strcmp(language,languages[i].code)) active_language=languages[i].code;
   /* Changing LC_MESSAGES invalidates gettext's catalog cache. */
   setlocale(LC_MESSAGES,"C");
-  if(explicit) g_setenv("LANGUAGE",language,TRUE);
-  else if(system_language) g_setenv("LANGUAGE",system_language,TRUE);
-  else g_unsetenv("LANGUAGE");
+  g_setenv("LANGUAGE",active_language,TRUE);
   setlocale(LC_MESSAGES,system_messages ?: "");
   const gchar *messages=setlocale(LC_MESSAGES,NULL);
-  if(explicit && (!messages || g_str_has_prefix(messages,"C.") || !strcmp(messages,"C") || !strcmp(messages,"POSIX"))) {
-    const gchar *locales[]={"zh_CN.UTF-8","en_US.UTF-8","en_GB.UTF-8","de_DE.UTF-8","fr_FR.UTF-8"};
+  if(!messages || g_str_has_prefix(messages,"C.") || !strcmp(messages,"C") || !strcmp(messages,"POSIX")) {
+    const gchar *locales[]={"en_US.UTF-8","en_GB.UTF-8","de_DE.UTF-8","fr_FR.UTF-8","ja_JP.UTF-8","ko_KR.UTF-8","ru_RU.UTF-8","ar_SA.UTF-8","vi_VN.UTF-8","th_TH.UTF-8","sw_KE.UTF-8","zh_CN.UTF-8"};
     for(guint i=0;i<G_N_ELEMENTS(locales);i++) if(setlocale(LC_MESSAGES,locales[i])) break;
   }
 }

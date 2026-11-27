@@ -29,13 +29,13 @@
 - **Four-View Desktop Calendar**: Switch seamlessly between **Day**, **Three days**, **Week**, and **Month** views from a single-row toolbar. Date navigation reads from the local cache for immediate grid rendering and smooth horizontal page transitions, while the **Today** highlight updates automatically across midnight, clock changes, or system wake-up without shifting your current view range or scroll position.
 - **Standard `VEVENT` Event Editing**: Create, edit, and delete timed, all-day, and multi-day events with independent start and end time zones, recurrence rules and exceptions, scoped edits (**This occurrence**, **Entire series**, or **This and future occurrences**), desktop notification reminders, inline or server-managed attachments, `.ics` import/export, cross-calendar copy/move, and a raw **iCalendar** tab.
 - **CalDAV Sync & Offline Reliability**: Connect **Google**, **iCloud**, **CalDAV**, and read-only **iCal URL** subscriptions via Evolution Data Server (EDS). Enable or disable accounts independently from showing, hiding, or recoloring individual calendars. Changes made offline are queued in **Pending changes** and replayed automatically, with interactive conflict review if a remote event changes before your edit is synced.
-- **Desktop Integration & Localization**: Uses your desktop theme, credential store, and notification service. English and Simplified Chinese (`简体中文`) can be switched live in **Preferences** while preserving unsaved editor text.
+- **Desktop Integration & Localization**: Uses your desktop theme, credential store, and notification service. Supports English, Simplified Chinese, Japanese, Korean, Russian, Arabic, Vietnamese, Thai, German, French, and Swahili. Switch language live in **Preferences** while preserving unsaved editor text. First launch matches the system language, with English as the fallback. Arabic uses right-to-left window controls.
 
 ---
 
 ## Direct Installation — Coming Soon
 
-**We're working on bringing Clock with CalDAV to package repositories.** Native packages are the primary distribution route for the complete panel clock and calendar application. Public download links and repository setup commands will appear here as each channel becomes available; progress is tracked in [TODO](#todo).
+**We're working on bringing Clock with CalDAV to package repositories.** Native packages are the primary distribution route for the complete panel clock and calendar application. The [GitHub Releases page](https://github.com/RickoNoNo3/clock-with-caldav/releases) is the download location for `.deb`, `.rpm`, and `.pkg.tar.zst` files, source archives, AUR recipes, and SHA-256 checksums. Choose a file matching your distribution version and processor architecture. Published packages appear there after a release is approved; repository progress is tracked in [TODO](#todo).
 
 | System | Planned channel | Priority |
 | --- | --- | --- |
@@ -100,4 +100,4 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 - [ ] Provide a signed Debian APT repository as needed.
 - [ ] Pursue official distribution repository inclusion.
 
-Packaging, validation, signing, and maintenance tasks are tracked in the [Developer Guide's distribution roadmap](doc/DEV_GUIDE.md#distribution-roadmap).
+Build targets, package generation, and release automation are described in the [Developer Guide](doc/DEV_GUIDE.md#release-automation).

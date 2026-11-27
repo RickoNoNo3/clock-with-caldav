@@ -1,0 +1,141 @@
+Upstream translation credits
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/ja.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Masato HASHIMOTO <cabezon.hashimoto@gmail.com>, 2017
+Nobuhiro Iwamatsu <iwamatsu@nigauri.org>, 2016
+Nobuhiro Iwamatsu <iwamatsu@nigauri.org>, 2016-2020,2022,2024
+UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2019-2020,2022-2026
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/ko.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+ByungHyun Choi<byunghyun.choi@gmail.com>, 2005
+Seong-ho Cho <darkcircle.0426@gmail.com>, 2013
+Junghee Lee <daemul72@gmail.com>, 2025
+1763f4a4329a2376c933c5e919a36cbc_341ca53 <1f851310383599d03339229d772e1290_119292>, 2017-2018
+lego37yoon <lego37yoon@outlook.com>, 2014
+Seok Chae <seok.chae@gmail.com>, 2023
+Seong-ho Cho <darkcircle.0426@gmail.com>, 2013-2014,2016-2020,2022-2024,2026
+Thomas Sungjin Kang <potopro@gmail.com>, 2013
+Thomas Sungjin Kang <potopro@gmail.com>, 2015
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/ru.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Aleksey Kabanov <ak099@mail.ru>, 2013
+Aleksandr P, 2010
+Aleksandr P, 2010
+Aleksey Kabanov <ak099@mail.ru>, 2013
+Alexander Matveyev <a.s.matveyev@gmail.com>, 2010
+Andrei Stepanov, 2022-2024,2026
+Andres <kovtunos@yandex.ru>, 2010
+Andres <kovtunos@yandex.ru>, 2010
+Anthony Ivanoff <a-i@bk.ru>, 2004-2005
+Artem Zolochevskiy <artem.zolochevskiy@gmail.com>, 2011
+AlexanderFilev, 2021
+Denis Koryavov <dkoryavov@yandex.ru>, 2009-2010
+Dmitrij Smirnov <other@igus.lv>, 2010-2011
+AlexanderFilev, 2014,2020
+Igor <f2404@yandex.ru>, 2016-2020
+Igor Vornovskii, 2022-2023
+ivmazurenko <ivmazurenko@yandex.ru>, 2020
+Poul Ionkin <wizzard@nmg.lv>, 2003
+Sergey Alyoshin <alyoshin.s@gmail.com>, 2014-2016
+Sergey Fedoseev <fedoseev.sergey@gmail.com>, 2006
+vladiruzz, 2025
+vofka, 2025
+11fae04751cc88bf0b4daf15dbd7e33d_68cdff3, 2022-2023
+Victor, 2022
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/ar.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Abdualrahman Hasan, 2025
+كريم أولاد الشلحة <herr.linux88@gmail.com>, 2013
+Mohamed Sakhri, 2016
+محمد الحرقان <malham1@gmail.com>, 2012
+7f91df02564a1feba5fdc4d7b990b7f2_5fb95ff, 2021
+Saleh Alhathal <hathalsal@hotmail.com>, 2004
+كريم أولاد الشلحة <herr.linux88@gmail.com>, 2012-2013
+محمد الحرقان <malham1@gmail.com>, 2012-2013
+وجدي أبو سلطان, 2017
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/vi.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Cas Pascal <casboi86@gmail.com>, 2024-2025
+Duy Truong Nguyen <truongap.ars@gmail.com>, 2014
+file aio <fileaio@gmail.com>, 2013
+Lâm Vĩnh Niên <nienvl@yahoo.ca>, 2004
+Loc Huynh <https://github.com/hthienloc>, 2025
+Huỳnh Thiện Lộc, 2026
+Phan Vĩnh Thịnh <teppi82@gmail.com>, 2006
+Phan Vĩnh Thịnh <teppi@vnlinux.org>, 2006
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/th.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Theppitak Karoonboonyanan <thep@linux.thai.net>, 2013
+Theppitak Karoonboonyanan <theppitak@gmail.com>, 2013,2015,2017,2021
+Theppitak Karoonboonyanan <theppitak@gmail.com>, 2013
+Warut Bunprasert <warut.b@disroot.org>, 2025-2026
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/de.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+Andreas Eitel <github-aneitel@online.de>, 2018-2020,2022-2026
+Christoph Wickert <christoph.wickert@gmail.com>, 2017
+Enrico Tröger <enrico@xfce.org>, 2008
+Harald Judt <h.judt@gmx.at>, 2013,2015
+Jakob Kramer <jakob.kramer@gmx.de>, 2012
+Joerg Schachner, 2020
+Markus, 2013
+Paul Seyfert <pseyfert@mathphys.fsk.uni-heidelberg.de>, 2010,2012
+Simon Schneider <simon@schneiderimtal.de>, 2009
+Tobias Bannert <tobannert@gmail.com>, 2013-2017
+Vinzenz Vietzke <vv@muibox.de>, 2017-2019
+
+https://raw.githubusercontent.com/xfce-mirror/xfce4-panel/master/po/fr.po
+SOME DESCRIPTIVE TITLE.
+Copyright (C) YEAR Xfce
+This file is distributed under the same license as the xfce4-panel.master package.
+
+Translators:
+adrien vigneron <adrien.v@ml1.net>, 2017
+Charles Monzat <c.monzat@laposte.net>, 2018
+Charles Monzat <c.monzat@laposte.net>, 2017-2018
+Collet Etienne <xanaxlnx@gmail.com>, 2005
+David D, 2024-2025
+Gaël Bonithon <gael@xfce.org>, 2023,2025
+jc1 <jc1.quebecos@gmail.com>, 2013,2017
+jc1 <jc1.quebecos@gmail.com>, 2013,2017,2022-2023,2026
+Jérôme Guelfucci <jeromeg@xfce.org>, 2009
+Olivier Fourdan <fourdan@xfce.org>, 2004
+roxfr, 2022
+Urien Desterres <urien.desterres@gmail.com>, 2014
+Wallon <wallon@ik.me>, 2022-2026
+Wallon <wallon@ik.me>, 2026
+Yannick Le Guen <leguen.yannick@gmail.com>, 2014-2015,2017-2020

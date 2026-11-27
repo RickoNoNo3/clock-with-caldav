@@ -60,6 +60,33 @@ static void language(void) {
   g_assert_cmpstr(cwc_preferences_language(p),==,"zh_CN");
   g_assert_true(cwc_preferences_set_language(p,"",&error));g_assert_no_error(error);
 }
+static void language_matching(void) {
+  const gchar *inputs[]={"en_GB.UTF-8","zh-Hant-TW","ja_JP.UTF-8","ko_KR","ru_RU@variant","ar_EG","vi_VN","th_TH","de_AT","fr_CA","sw_TZ","es_ES:fr_CA:en","xx_XX","C.UTF-8",""};
+  const gchar *expected[]={"en","zh_CN","ja","ko","ru","ar","vi","th","de","fr","sw","fr","en","en","en"};
+  for(guint i=0;i<G_N_ELEMENTS(inputs);i++) g_assert_cmpstr(cwc_preferences_match_language(inputs[i]),==,expected[i]);
+  reset();cwc_preferences_apply_language();g_assert_false(g_file_test(config,G_FILE_TEST_EXISTS));
+  g_autoptr(CwcPreferences) p=cwc_preferences_new(executable);gsize count;
+  const CwcLanguage *languages=cwc_preferences_languages(&count);g_assert_cmpuint(count,==,11);
+  for(gsize i=0;i<count;i++) {
+    g_assert_true(cwc_preferences_set_language(p,languages[i].code,NULL));
+    g_assert_cmpint(cwc_preferences_language_is_rtl(),==,!strcmp(languages[i].code,"ar"));
+    if(strcmp(languages[i].code,"en")) g_assert_cmpstr(dgettext(GETTEXT_PACKAGE,"New event"),!=,"New event");
+  }
+  g_assert_true(cwc_preferences_set_language(p,"en",NULL));
+}
+static void first_language(void) {
+  if(g_test_subprocess()) {
+    reset();cwc_preferences_apply_language();
+    g_assert_cmpstr(g_getenv("LANGUAGE"),==,"ja");
+    g_assert_cmpstr(dgettext(GETTEXT_PACKAGE,"New event"),==,"新しい日程");
+    g_assert_false(g_file_test(config,G_FILE_TEST_EXISTS));return;
+  }
+  g_autofree gchar *saved=g_strdup(g_getenv("LANGUAGE"));
+  g_setenv("LANGUAGE","xx_XX:ja_JP.UTF-8:en",TRUE);
+  g_test_trap_subprocess(NULL,10*G_USEC_PER_SEC,G_TEST_SUBPROCESS_DEFAULT);
+  if(saved) g_setenv("LANGUAGE",saved,TRUE);else g_unsetenv("LANGUAGE");
+  g_test_trap_assert_passed();
+}
 static void startup(void) {
   reset();
   g_autoptr(CwcPreferences) p=cwc_preferences_new(executable); g_autoptr(GError) error=NULL;
@@ -129,6 +156,13 @@ static void ui(void) {
   g_assert_cmpint(g_remove(directory),==,0); g_assert_cmpint(g_rename(backup,directory),==,0);
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(reminders),TRUE); g_assert_true(cwc_preferences_reminders(p));
   g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(named(dialog,"preferences-error"))),==,"");
+  for(gsize i=0,count; cwc_preferences_languages(&count) && i<count;i++) {
+    const CwcLanguage *languages=cwc_preferences_languages(NULL);
+    gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),languages[i].code);
+    g_assert_cmpint(gtk_widget_get_direction(dialog),==,!strcmp(languages[i].code,"ar") ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
+    if(strcmp(languages[i].code,"en")) g_assert_cmpstr(gtk_window_get_title(GTK_WINDOW(dialog)),!=,"Preferences");
+  }
+  gtk_combo_box_set_active_id(GTK_COMBO_BOX(combo),"en");
   screenshot(dialog,"preferences");
   gtk_widget_destroy(dialog); g_assert_true(cwc_preferences_set_reminders(p,FALSE,&error)); g_assert_no_error(error); g_object_unref(dialog);
 }
@@ -152,6 +186,8 @@ int main(int argc,char **argv) {
   g_autofree gchar *script=g_strdup_printf("#!/bin/sh\nprintf '%%s\\n' \"$@\" > %s\n",quoted);
   g_assert_true(g_file_set_contents(executable,script,-1,NULL)); g_assert_cmpint(g_chmod(executable,0700),==,0);
   g_test_add_func("/preferences/language",language);
+  g_test_add_func("/preferences/matching",language_matching);
+  g_test_add_func("/preferences/first-language",first_language);
   g_test_add_func("/preferences/persistence",persistence); g_test_add_func("/preferences/invalid-file",invalid);
   g_test_add_func("/preferences/autostart",startup); g_test_add_func("/preferences/dialog",ui);
   int result=g_test_run(); g_free(executable); g_free(config); g_free(autostart); g_free(system_autostart); return result;

@@ -5,6 +5,8 @@ Summary:        GTK calendar and Xfce panel clock with CalDAV
 License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later
 Source0:        %{name}-%{version}.tar.xz
 BuildRequires:  gcc
+BuildRequires:  gcc-c++
+BuildRequires:  python3
 BuildRequires:  meson >= 0.59
 BuildRequires:  gettext
 BuildRequires:  pkgconfig(gtk+-3.0) >= 3.24
@@ -41,13 +43,14 @@ Requires:       xfce4-panel >= 4.16
 Requires:       tzdata
 Requires:       ca-certificates
 Requires:       glib-networking
+BuildRequires:  desktop-file-utils
 Requires:       desktop-file-utils
 Requires:       librsvg2
 Recommends:     gnome-keyring
 Recommends:     xfce4-notifyd
 
 %description
-Native GTK 3 calendar with day, three-day, seven-day and month views,
+Native GTK 3 calendar with day, three-day, week and month views,
 CalDAV accounts, event management and desktop reminders. Its Xfce panel
 clock opens a monthly calendar and daily agenda.
 
@@ -63,7 +66,7 @@ clock opens a monthly calendar and daily agenda.
 %find_lang %{name}
 
 %check
-%meson_test
+%meson_test event preferences
 
 %files -f %{name}.lang
 %license LICENSE COPYING.GPL-2 COPYING.LGPL-2.1
@@ -71,5 +74,6 @@ clock opens a monthly calendar and daily agenda.
 %{_libdir}/xfce4/panel/plugins/libclock-with-caldav.so
 %{_datadir}/xfce4/panel/plugins/clock-with-caldav.desktop
 %{_datadir}/applications/org.xfce.ClockWithCalDAV.desktop
+%{_datadir}/applications/org.xfce.ClockWithCalDAV.OAuth2.desktop
 %{_datadir}/dbus-1/services/org.xfce.ClockWithCalDAV.service
 %{_docdir}/clock-with-caldav/

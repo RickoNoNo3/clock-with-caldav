@@ -1,0 +1,4985 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Translation of Clock with CalDAV.
+# Shared terminology follows Xfce Panel, GNOME Calendar, EDS and GTK.
+# See AUTHORS for upstream translation credits.
+msgid ""
+msgstr ""
+"Project-Id-Version: clock-with-caldav 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/RickoNoNo3/clock-with-caldav/issues\n"
+"PO-Revision-Date: 2026-11-27 00:00+0000\n"
+"Last-Translator: Clock with CalDAV contributors\n"
+"Language-Team: fr\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: common/panel-utils.c:25 common/panel-utils.c:38
+msgid "Clock and calendar help"
+msgstr "Aide de l’horloge et du calendrier"
+
+#: common/panel-utils.c:25 src/app/accounts.c:388 src/app/accounts.c:546
+#: src/app/availability-review.c:62 src/app/availability.c:507
+#: src/app/collections.c:159 src/app/editor.c:213 src/app/import-review.c:74
+#: src/app/import.c:127 src/app/managed-attachments.c:164
+#: src/app/managed-pending.c:94 src/app/pending.c:136 src/app/preferences.c:15
+#: src/app/preferences.c:51 src/app/transfer.c:54
+msgid "Close"
+msgstr "Fermer"
+
+#: common/panel-utils.c:40
+msgid ""
+"Clock settings\n"
+"Open Properties to select Analog, Binary, Digital, Fuzzy or LCD. Digital has separate date and time formats and fonts. Leave Timezone empty to follow the system timezone. Settings are saved separately for each panel instance."
+msgstr ""
+
+#: common/panel-utils.c:41
+msgid ""
+"Calendar popup\n"
+"Click the clock to open the month calendar and daily agenda. Select a day to read its events, use Today to return to today, or choose New event. Open Calendar opens the main window. Escape, an outside click or another clock click closes the popup."
+msgstr ""
+
+#: common/panel-utils.c:42
+msgid ""
+"Main calendar\n"
+"Choose Day, Three days, Week or Month to browse events. Click an event to view or edit it. The menu starts with Accounts for CalDAV account management. Ctrl+N creates an event, Ctrl+F searches, and Ctrl+1 through Ctrl+4 select the four views."
+msgstr ""
+
+#: common/panel-utils.c:43
+msgid ""
+"Calendar command\n"
+"A nonempty Command in Properties runs that command when the clock is clicked. Clear it to use the integrated popup. Open Calendar remains available in the clock context menu. Time and Date Settings opens the configured system tool."
+msgstr ""
+
+#: src/app/accounts.c:48
+msgid "Authorization pending"
+msgstr "Autorisation en attente"
+
+#: src/app/accounts.c:49
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: src/app/accounts.c:50
+msgid "Account disabled"
+msgstr "Compte désactivé"
+
+#: src/app/accounts.c:51
+msgid "Needs attention"
+msgstr "Action requise"
+
+#: src/app/accounts.c:53
+msgid "Sign-in required"
+msgstr "Connexion requise"
+
+#: src/app/accounts.c:54
+msgid "Certificate verification required"
+msgstr "Vérification du certificat requise"
+
+#: src/app/accounts.c:55 src/app/accounts.c:214 src/app/accounts.c:223
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: src/app/accounts.c:56
+msgid "Connected"
+msgstr "Connecté"
+
+#: src/app/accounts.c:57
+msgid "Enabled"
+msgstr "Activé"
+
+#: src/app/accounts.c:57
+msgid "Disconnected"
+msgstr "Déconnecté"
+
+#: src/app/accounts.c:64 src/app/accounts.c:439
+msgid "Account"
+msgstr "Compte"
+
+#: src/app/accounts.c:64 src/app/accounts.c:290 src/app/accounts.c:439
+#: src/app/agenda.c:179 src/app/collections.c:106 src/app/editor.c:594
+#: src/app/editor.c:604 src/app/window.c:992 src/app/window.c:997
+#: data/clock-dialog.glade:295
+msgid "Calendar"
+msgstr "Calendrier"
+
+#: src/app/accounts.c:110 src/backends/eds.c:186
+msgid "Calendar discovery"
+msgstr "Découverte des calendriers"
+
+#: src/app/accounts.c:114 src/app/availability.c:195
+#: src/backends/oauth-setup.c:70
+msgid "No calendars were discovered at this address"
+msgstr "Aucun calendrier trouvé à cette adresse"
+
+#: src/app/accounts.c:148 src/app/calendar-selector.c:22
+msgid "The calendar is no longer available"
+msgstr "Ce calendrier n’est plus disponible"
+
+#: src/app/accounts.c:149 src/backends/source-settings.c:120
+msgid "These settings are managed by the account provider"
+msgstr "Ces paramètres sont gérés par le fournisseur du compte"
+
+#: src/app/accounts.c:156 src/backends/source-settings.c:129
+msgid "Sign in to finish setting up this account"
+msgstr "Connectez-vous pour terminer la configuration du compte"
+
+#: src/app/accounts.c:230 src/app/accounts.c:417
+msgid "Signing in…"
+msgstr "Connexion au compte…"
+
+#: src/app/accounts.c:285
+msgid "Enter your account email address"
+msgstr "Saisissez l’adresse e-mail du compte"
+
+#: src/app/accounts.c:292
+msgid "Enter your username and password"
+msgstr "Saisissez le nom d’utilisateur et le mot de passe"
+
+#: src/app/accounts.c:308
+msgid "This source is managed by its account provider"
+msgstr "Cette source est gérée par le fournisseur du compte"
+
+#: src/app/accounts.c:311
+msgid ""
+"Remove this account or calendar from this computer? Server data will be "
+"retained."
+msgstr ""
+"Retirer ce compte ou calendrier de cet ordinateur ? Les données du serveur "
+"seront conservées."
+
+#: src/app/accounts.c:312
+msgid ""
+"Pending changes are retained locally. Review them from Pending changes in "
+"the calendar menu."
+msgstr ""
+"Les modifications en attente restent enregistrées localement. Consultez-les "
+"dans le menu du calendrier."
+
+#: src/app/accounts.c:320 src/backends/oauth-setup.c:25
+msgid "Enter a name"
+msgstr "Saisissez un nom"
+
+#: src/app/accounts.c:322
+msgid "Loading accounts…"
+msgstr "Chargement des comptes…"
+
+#: src/app/accounts.c:322
+msgid "Removing from this computer…"
+msgstr "Suppression de cet ordinateur…"
+
+#: src/app/accounts.c:322 src/app/source-properties.c:67
+msgid "Saving settings…"
+msgstr "Enregistrement des paramètres…"
+
+#: src/app/accounts.c:322
+msgid "Subscribing to calendar…"
+msgstr "Abonnement au calendrier…"
+
+#: src/app/accounts.c:322
+msgid "Connecting account…"
+msgstr "Connexion du compte…"
+
+#: src/app/accounts.c:368 src/app/accounts.c:415 src/app/authenticate.c:116
+#: src/backends/dav-collections.c:11 src/backends/managed-attachments.c:135
+msgid "Select a CalDAV account or calendar"
+msgstr "Sélectionnez un compte ou calendrier CalDAV"
+
+#: src/app/accounts.c:378
+msgid "Could not open the provider's website"
+msgstr "Impossible d’ouvrir le site du fournisseur"
+
+#: src/app/accounts.c:387
+msgid "Select an OAuth account or calendar"
+msgstr "Sélectionnez un compte ou calendrier OAuth"
+
+#: src/app/accounts.c:388
+msgid "Provider authorization"
+msgstr "Autorisation du fournisseur"
+
+#: src/app/accounts.c:390
+#, c-format
+msgid ""
+"Provider: %s\n"
+"Account: %s"
+msgstr ""
+"Fournisseur : %s\n"
+"Compte : %s"
+
+#: src/app/accounts.c:392
+msgid ""
+"Review or revoke access on the provider's website. Choose the application "
+"you authorized for this account; other applications may share that "
+"authorization."
+msgstr ""
+
+#: src/app/accounts.c:394
+msgid "Open Google linked apps"
+msgstr ""
+
+#: src/app/accounts.c:396
+msgid "Open Microsoft personal account permissions"
+msgstr ""
+
+#: src/app/accounts.c:397
+msgid "Open work or school application permissions"
+msgstr ""
+
+#: src/app/accounts.c:398
+msgid "Open Yahoo account security"
+msgstr ""
+
+#: src/app/accounts.c:399
+msgid "Open your provider's account settings to review application access."
+msgstr ""
+
+#: src/app/accounts.c:429 src/app/accounts.c:560
+msgid "Select an account or calendar"
+msgstr "Sélectionnez un compte ou calendrier"
+
+#: src/app/accounts.c:439
+msgid "Stored on this computer"
+msgstr "Enregistré sur cet ordinateur"
+
+#: src/app/accounts.c:444
+#, c-format
+msgid "Last synchronized: %s"
+msgstr "Dernière synchronisation : %s"
+
+#: src/app/accounts.c:448
+msgid "Hide calendar"
+msgstr "Masquer le calendrier"
+
+#: src/app/accounts.c:448 src/app/accounts.c:571
+msgid "Show calendar"
+msgstr "Afficher le calendrier"
+
+#: src/app/accounts.c:448
+msgid "Disable account"
+msgstr "Désactiver le compte"
+
+#: src/app/accounts.c:448
+msgid "Enable account"
+msgstr "Activer le compte"
+
+#: src/app/accounts.c:468 src/app/accounts.c:565 src/app/accounts.c:566
+#: src/app/accounts.c:567
+msgid "Calendar color"
+msgstr "Couleur du calendrier"
+
+#: src/app/accounts.c:523 src/app/accounts.c:528 src/app/accounts.c:582
+msgid "iCal URL"
+msgstr "URL iCal"
+
+#: src/app/accounts.c:528 src/app/accounts.c:589
+#: src/app/source-properties.c:122
+msgid "CalDAV address"
+msgstr "Adresse CalDAV"
+
+#: src/app/accounts.c:529
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+#: src/app/accounts.c:529 src/app/accounts.c:589
+msgid "Username"
+msgstr "Nom d’utilisateur"
+
+#: src/app/accounts.c:530
+msgid "App-specific password"
+msgstr "Mot de passe d’application"
+
+#: src/app/accounts.c:530 src/app/accounts.c:589 src/app/accounts.c:596
+#: src/backends/source-settings.c:57
+msgid "Password"
+msgstr "Mot de passe"
+
+#: src/app/accounts.c:532
+msgid "Sign in with Google in your browser to connect your calendars."
+msgstr ""
+"Connectez-vous à Google dans le navigateur pour connecter vos calendriers."
+
+#: src/app/accounts.c:532
+msgid "Use your Apple Account email and an app-specific password."
+msgstr ""
+"Utilisez l’adresse e-mail du compte Apple et un mot de passe d’application."
+
+#: src/app/accounts.c:532
+msgid "Enter your server address. Calendars are discovered automatically."
+msgstr ""
+"Saisissez l’adresse du serveur. Les calendriers sont découverts "
+"automatiquement."
+
+#: src/app/accounts.c:532
+msgid ""
+"Subscribe to a calendar URL. Subscribed events are read-only and refresh "
+"automatically."
+msgstr ""
+"Abonnez-vous à une URL de calendrier. Les événements sont en lecture seule "
+"et actualisés automatiquement."
+
+#: src/app/accounts.c:534
+msgid "Sign in with Google"
+msgstr "Se connecter avec Google"
+
+#: src/app/accounts.c:534
+msgid "Subscribe"
+msgstr "S’abonner"
+
+#: src/app/accounts.c:534 src/app/accounts.c:599
+msgid "Connect account"
+msgstr "Connecter le compte"
+
+#: src/app/accounts.c:546
+msgid "Accounts and calendars"
+msgstr "Comptes et calendriers"
+
+#: src/app/accounts.c:553
+msgid "Add account"
+msgstr "Ajouter un compte"
+
+#: src/app/accounts.c:556
+msgid "Refresh accounts"
+msgstr "Actualiser les comptes"
+
+#: src/app/accounts.c:569
+msgid "Error details"
+msgstr "Détails de l’erreur"
+
+#: src/app/accounts.c:572
+msgid "Sign in / Reconnect"
+msgstr "Se connecter / Reconnecter"
+
+#: src/app/accounts.c:574
+msgid "Advanced settings"
+msgstr "Paramètres avancés"
+
+#: src/app/accounts.c:575
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/app/accounts.c:576
+msgid "Manage server calendars"
+msgstr "Gérer les calendriers du serveur"
+
+#: src/app/accounts.c:577
+msgid "Manage provider authorization…"
+msgstr "Gérer l’autorisation du fournisseur…"
+
+#: src/app/accounts.c:578
+msgid "Remove from this computer…"
+msgstr "Retirer de cet ordinateur…"
+
+#: src/app/accounts.c:581
+msgid "Choose an account type"
+msgstr "Choisir un type de compte"
+
+#: src/app/accounts.c:584 src/app/accounts.c:601
+msgid "Back"
+msgstr "Retour"
+
+#: src/app/accounts.c:589
+msgid "Name"
+msgstr "Nom"
+
+#: src/app/accounts.c:590
+msgid "Optional"
+msgstr "Facultatif"
+
+#: src/app/agenda.c:148
+msgid "From previous day"
+msgstr "Depuis la veille"
+
+#: src/app/agenda.c:149
+msgid "Continues tomorrow"
+msgstr "Continue demain"
+
+#: src/app/agenda.c:154
+msgid "Continues"
+msgstr "Se poursuit"
+
+#: src/app/agenda.c:155
+msgid "Until end of day"
+msgstr "Jusqu’à la fin du jour"
+
+#: src/app/agenda.c:156
+#, c-format
+msgid "Until %s"
+msgstr "Jusqu’à %s"
+
+#: src/app/agenda.c:182 src/app/agenda.c:232
+msgid "Arrow keys select a date; Page Up and Page Down change month."
+msgstr ""
+"Les flèches choisissent une date ; Page précédente et Page suivante changent"
+" le mois."
+
+#: src/app/agenda.c:202 src/app/event-tooltip.c:78 src/app/pending.c:66
+#: src/app/search.c:52 src/app/window.c:405
+msgid "Needs review"
+msgstr "À vérifier"
+
+#: src/app/agenda.c:202 src/app/event-tooltip.c:78 src/app/search.c:52
+#: src/app/window.c:405
+msgid "Pending"
+msgstr "En attente"
+
+#: src/app/agenda.c:202 src/app/agenda.c:205 src/app/event-tooltip.c:48
+#: src/app/import.c:74 src/app/managed-pending.c:25
+#: src/app/managed-pending.c:49 src/app/pending.c:64 src/app/search.c:51
+#: src/app/window.c:404
+msgid "Untitled event"
+msgstr "Événement sans titre"
+
+#: src/app/agenda.c:226
+msgid "No events available for this day"
+msgstr "Événements indisponibles pour ce jour"
+
+#: src/app/agenda.c:226 src/app/agenda.c:309 src/app/calendar-selector.c:79
+#: src/app/search.c:123 src/app/window.c:1459 src/app/window.c:1531
+msgid "Loading calendars…"
+msgstr "Chargement des calendriers…"
+
+#: src/app/agenda.c:226
+msgid "No events on this day"
+msgstr "Aucun événement ce jour"
+
+#: src/app/agenda.c:231
+#, c-format
+msgid "%u event on this day"
+msgid_plural "%u events on this day"
+msgstr[0] "%u événement ce jour"
+msgstr[1] "%u événements ce jour"
+
+#: src/app/agenda.c:289 src/calendar/snapshot.c:13
+msgid "Calendar synchronization failed"
+msgstr "Échec de la synchronisation du calendrier"
+
+#: src/app/agenda.c:421 src/app/agenda.c:500 src/app/window.c:494
+#: src/app/window.c:1385 src/app/window.c:1519
+msgid "Today"
+msgstr "Aujourd’hui"
+
+#: src/app/agenda.c:421 src/app/agenda.c:501 src/app/editor.c:369
+#: src/app/editor.c:554 src/app/window.c:1430 src/app/window.c:1519
+msgid "New event"
+msgstr "Nouvel événement"
+
+#: src/app/agenda.c:436 src/app/agenda.c:502
+msgid "Daily agenda"
+msgstr "Programme du jour"
+
+#: src/app/agenda.c:445 src/app/agenda.c:502 src/panel/clock.c:700
+msgid "Open Calendar"
+msgstr "Ouvrir le calendrier"
+
+#: src/app/alarm-editor.c:26
+msgid "Reminders changed; reopen this editor"
+msgstr "Les rappels ont changé ; rouvrez l’éditeur"
+
+#: src/app/alarm-editor.c:30
+msgid "The reminder offset is too large"
+msgstr "Le décalage du rappel est trop grand"
+
+#: src/app/alarm-editor.c:53
+msgid "Edit reminder"
+msgstr "Modifier le rappel"
+
+#: src/app/alarm-editor.c:53 src/app/alarm-editor.c:130
+msgid "Add reminder"
+msgstr "Ajouter un rappel"
+
+#: src/app/alarm-editor.c:54 src/app/attachment-editor.c:49
+#: src/app/availability-details.c:81 src/app/availability-details.c:90
+#: src/app/availability-details.c:96 src/app/availability.c:375
+#: src/app/date-time-picker.c:88 src/app/editor.c:213 src/app/editor.c:555
+#: src/app/export.c:58 src/app/managed-attachments.c:151
+#: src/app/managed-pending.c:78 src/app/oauth-login.c:139
+#: src/app/repeat-editor.c:63 src/app/source-properties.c:89
+#: src/app/window.c:375
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/app/alarm-editor.c:54 src/app/date-time-picker.c:88
+#: src/app/repeat-editor.c:63
+msgid "Apply"
+msgstr "Appliquer"
+
+#: src/app/alarm-editor.c:57
+msgid "Trigger"
+msgstr "Déclenchement"
+
+#: src/app/alarm-editor.c:58
+msgid "Event start"
+msgstr "Début de l’événement"
+
+#: src/app/alarm-editor.c:58
+msgid "Event end"
+msgstr "Fin de l’événement"
+
+#: src/app/alarm-editor.c:58
+msgid "Absolute UTC time"
+msgstr "Heure UTC absolue"
+
+#: src/app/alarm-editor.c:60
+msgid "Direction"
+msgstr "Direction"
+
+#: src/app/alarm-editor.c:61
+msgid "Before"
+msgstr "Avant"
+
+#: src/app/alarm-editor.c:61
+msgid "At or after"
+msgstr "Au moment ou après"
+
+#: src/app/alarm-editor.c:62
+msgid "Offset"
+msgstr "Décalage"
+
+#: src/app/alarm-editor.c:63
+msgid "Unit"
+msgstr "Unité"
+
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
+msgid "Seconds"
+msgstr "Secondes"
+
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
+msgid "Minutes"
+msgstr "Minutes"
+
+#: src/app/alarm-editor.c:64 src/app/date-time-picker.c:77
+msgid "Hours"
+msgstr "Heures"
+
+#: src/app/alarm-editor.c:64
+msgid "Days"
+msgstr "Jours"
+
+#: src/app/alarm-editor.c:67
+msgid "UTC time"
+msgstr "Heure UTC"
+
+#: src/app/alarm-editor.c:68
+msgid "Additional occurrences"
+msgstr "Répétitions supplémentaires"
+
+#: src/app/alarm-editor.c:69
+msgid "Repeat interval (seconds)"
+msgstr "Intervalle de répétition (secondes)"
+
+#: src/app/alarm-editor.c:70 src/app/alarm-editor.c:72
+#: src/app/availability-details.c:105 src/app/collections.c:182
+#: src/app/editor.c:419 src/app/editor.c:590 src/app/editor.c:593
+msgid "Description"
+msgstr "Description"
+
+#: src/app/alarm-editor.c:71 src/service/reminders.c:164
+#: src/service/reminders.c:188
+msgid "Calendar reminder"
+msgstr "Rappel du calendrier"
+
+#: src/app/alarm-editor.c:83 src/app/event-tooltip.c:60
+#, c-format
+msgid "%u day"
+msgid_plural "%u days"
+msgstr[0] "%u jour"
+msgstr[1] "%u jours"
+
+#: src/app/alarm-editor.c:84 src/app/event-tooltip.c:43
+#, c-format
+msgid "%u hour"
+msgid_plural "%u hours"
+msgstr[0] "%u heure"
+msgstr[1] "%u heures"
+
+#: src/app/alarm-editor.c:85 src/app/event-tooltip.c:41
+#, c-format
+msgid "%u minute"
+msgid_plural "%u minutes"
+msgstr[0] "%u minute"
+msgstr[1] "%u minutes"
+
+#: src/app/alarm-editor.c:86 src/app/event-tooltip.c:40
+#, c-format
+msgid "%u second"
+msgid_plural "%u seconds"
+msgstr[0] "%u seconde"
+msgstr[1] "%u secondes"
+
+#: src/app/alarm-editor.c:93
+msgid "Audio reminder"
+msgstr "Rappel sonore"
+
+#: src/app/alarm-editor.c:93
+msgid "Email reminder"
+msgstr ""
+
+#: src/app/alarm-editor.c:93
+msgid "Other reminder"
+msgstr "Autre rappel"
+
+#: src/app/alarm-editor.c:96
+#, c-format
+msgid "At %s UTC"
+msgstr "À %s UTC"
+
+#: src/app/alarm-editor.c:97
+msgid "At event end"
+msgstr "À la fin de l’événement"
+
+#: src/app/alarm-editor.c:97
+msgid "At event start"
+msgstr "Au début de l’événement"
+
+#: src/app/alarm-editor.c:100
+#, c-format
+msgid "%s before event end"
+msgstr "%s avant la fin de l’événement"
+
+#: src/app/alarm-editor.c:100
+#, c-format
+msgid "%s after event end"
+msgstr "%s après la fin de l’événement"
+
+#: src/app/alarm-editor.c:101
+#, c-format
+msgid "%s before event start"
+msgstr "%s avant le début de l’événement"
+
+#: src/app/alarm-editor.c:101
+#, c-format
+msgid "%s after event start"
+msgstr "%s après le début de l’événement"
+
+#: src/app/alarm-editor.c:105
+#, c-format
+msgid "%u additional occurrence"
+msgid_plural "%u additional occurrences"
+msgstr[0] "%u répétition supplémentaire"
+msgstr[1] "%u répétitions supplémentaires"
+
+#: src/app/alarm-editor.c:106
+#, c-format
+msgid "%s; %s, every %s"
+msgstr "%s ; %s, toutes les %s"
+
+#: src/app/alarm-editor.c:116 src/app/window.c:217
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/app/alarm-editor.c:116 src/app/editor.c:465 src/app/editor.c:621
+#: src/app/editor.c:622 src/app/import-review.c:82
+msgid "iCalendar"
+msgstr "iCalendar"
+
+#: src/app/alarm-editor.c:116 src/app/attachment-editor.c:65
+#: src/app/details-editor.c:45 src/app/managed-attachments.c:130
+#: src/app/managed-pending.c:48
+msgid "Remove"
+msgstr "Retirer"
+
+#: src/app/attachment-editor.c:34 src/app/attachment-editor.c:73
+msgid "Attachment added to the draft. Save to keep it."
+msgstr "Pièce jointe ajoutée au brouillon. Enregistrez pour la conserver."
+
+#: src/app/attachment-editor.c:35
+msgid "Attachment saved"
+msgstr "Pièce jointe enregistrée"
+
+#: src/app/attachment-editor.c:43
+msgid "Saving attachment…"
+msgstr "Enregistrement de la pièce jointe…"
+
+#: src/app/attachment-editor.c:43
+msgid "Reading attachment…"
+msgstr "Lecture de la pièce jointe…"
+
+#: src/app/attachment-editor.c:49
+msgid "Save attachment"
+msgstr "Enregistrer la pièce jointe"
+
+#: src/app/attachment-editor.c:49
+msgid "Embed a file"
+msgstr "Incorporer un fichier"
+
+#: src/app/attachment-editor.c:49 src/app/availability.c:507
+#: src/app/editor.c:555 src/app/managed-pending.c:78
+#: src/app/source-properties.c:89
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/app/attachment-editor.c:49
+msgid "Open"
+msgstr "Ouvrir"
+
+#: src/app/attachment-editor.c:55
+msgid "Attachment removed from the draft. Save to keep the change."
+msgstr ""
+
+#: src/app/attachment-editor.c:61 src/app/managed-pending.c:49
+msgid "Managed attachment"
+msgstr "Pièce jointe gérée"
+
+#: src/app/attachment-editor.c:61
+msgid "Embedded file"
+msgstr "Fichier incorporé"
+
+#: src/app/attachment-editor.c:61
+msgid "Linked attachment"
+msgstr "Pièce jointe liée"
+
+#: src/app/attachment-editor.c:65
+msgid "Save attachment…"
+msgstr "Enregistrer la pièce jointe…"
+
+#: src/app/attachment-editor.c:65
+msgid "Replace with file…"
+msgstr "Remplacer par un fichier…"
+
+#: src/app/attachment-editor.c:81
+msgid "Attachment URI"
+msgstr "URI de la pièce jointe"
+
+#: src/app/attachment-editor.c:82
+msgid "Add link"
+msgstr "Ajouter un lien"
+
+#: src/app/attachment-editor.c:82
+msgid "Embed file…"
+msgstr "Incorporer un fichier…"
+
+#: src/app/attachment-editor.c:97
+msgid "Wait for the attachment operation to finish"
+msgstr "Attendez la fin de l’opération sur la pièce jointe"
+
+#: src/app/authenticate.c:35
+msgid "Signed in, but refreshing calendars failed: "
+msgstr ""
+
+#: src/app/authenticate.c:56
+msgid "The server certificate was not accepted"
+msgstr "Le certificat du serveur n’a pas été accepté"
+
+#: src/app/authenticate.c:113 src/app/availability.c:93
+#: src/app/availability.c:186 src/app/collections.c:40
+#: src/app/source-properties.c:25 src/backends/oauth-authorization.c:48
+#: src/backends/oauth-setup.c:65 src/backends/oauth-source.c:233
+msgid "This account or calendar has been removed"
+msgstr "Ce compte ou calendrier a été retiré"
+
+#: src/app/authenticate.c:125 src/backends/oauth-setup.c:27
+#: src/backends/oauth-source.c:122
+msgid "Enter an account username before authorization"
+msgstr ""
+
+#: src/app/authenticate.c:129 src/backends/oauth-setup.c:29
+#: src/backends/oauth-source.c:78 src/backends/oauth-source.c:83
+msgid "Use an HTTPS CalDAV address for OAuth authorization"
+msgstr ""
+
+#: src/app/authenticate.c:134 src/backends/oauth-authorization.c:52
+#: src/backends/oauth-setup.c:34 src/backends/oauth-source.c:195
+msgid "Select an available OAuth provider"
+msgstr ""
+
+#: src/app/authenticate.c:139 src/backends/oauth-setup.c:36
+msgid "OAuth provider has no client identifier configured"
+msgstr ""
+
+#: src/app/availability-details.c:38
+msgid "Complete availability profile"
+msgstr ""
+
+#: src/app/availability-details.c:42
+#, c-format
+msgid "Available period %u: %s%s%s"
+msgstr ""
+
+#: src/app/availability-details.c:55
+msgid ""
+"Remove this available period? Removing a recurring master also removes its "
+"exceptions."
+msgstr ""
+
+#: src/app/availability-details.c:64
+msgid "Additional date"
+msgstr ""
+
+#: src/app/availability-details.c:64
+msgid "Excluded date"
+msgstr ""
+
+#: src/app/availability-details.c:64
+msgid "Additional period with end"
+msgstr ""
+
+#: src/app/availability-details.c:64
+msgid "Additional period with duration"
+msgstr ""
+
+#: src/app/availability-details.c:64
+msgid "Advanced date value"
+msgstr ""
+
+#: src/app/availability-details.c:69 src/app/availability-details.c:86
+msgid "Add or replace the edited date before applying the list"
+msgstr ""
+
+#: src/app/availability-details.c:76
+msgid "Select a recurrence date to edit or remove"
+msgstr ""
+
+#: src/app/availability-details.c:81 src/app/availability-details.c:82
+msgid "Recurrence dates"
+msgstr ""
+
+#: src/app/availability-details.c:81 src/app/availability-details.c:96
+msgid "Apply to draft"
+msgstr ""
+
+#: src/app/availability-details.c:83
+msgid "Date type"
+msgstr ""
+
+#: src/app/availability-details.c:84
+msgid "Date and time"
+msgstr ""
+
+#: src/app/availability-details.c:84 src/app/availability-details.c:90
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: src/app/availability-details.c:84 src/app/availability-details.c:103
+msgid "End date and time"
+msgstr ""
+
+#: src/app/availability-details.c:84
+msgid "Duration"
+msgstr "Durée"
+
+#: src/app/availability-details.c:84
+msgid "Add date"
+msgstr ""
+
+#: src/app/availability-details.c:84
+msgid "Replace selected date"
+msgstr ""
+
+#: src/app/availability-details.c:84
+msgid "Remove selected date"
+msgstr ""
+
+#: src/app/availability-details.c:90
+msgid "Add recurrence exception"
+msgstr ""
+
+#: src/app/availability-details.c:90
+msgid "Add exception"
+msgstr ""
+
+#: src/app/availability-details.c:90 src/app/availability-details.c:106
+msgid "Original occurrence date and time"
+msgstr ""
+
+#: src/app/availability-details.c:90 src/app/availability-details.c:106
+msgid "Recurrence range"
+msgstr ""
+
+#: src/app/availability-details.c:96
+msgid "Edit availability details"
+msgstr ""
+
+#: src/app/availability-details.c:98
+msgid "Availability component"
+msgstr ""
+
+#: src/app/availability-details.c:99
+msgid "Add available period"
+msgstr ""
+
+#: src/app/availability-details.c:99
+msgid "Remove available period"
+msgstr ""
+
+#: src/app/availability-details.c:102 src/app/availability.c:517
+#: src/app/editor.c:417 src/app/editor.c:575
+msgid "Title"
+msgstr "Titre"
+
+#: src/app/availability-details.c:102 src/app/editor.c:418
+#: src/app/editor.c:583
+msgid "Location"
+msgstr "Lieu"
+
+#: src/app/availability-details.c:102 src/app/editor.c:419
+#: src/app/editor.c:584
+msgid "URL"
+msgstr "URL"
+
+#: src/app/availability-details.c:102
+msgid "Classification"
+msgstr ""
+
+#: src/app/availability-details.c:102
+msgid "PUBLIC, PRIVATE or CONFIDENTIAL"
+msgstr ""
+
+#: src/app/availability-details.c:103
+msgid "Start date and time"
+msgstr "Date et heure de début"
+
+#: src/app/availability-details.c:103 src/app/editor.c:579
+msgid "Start time zone"
+msgstr "Fuseau de début"
+
+#: src/app/availability-details.c:103 src/app/editor.c:580
+msgid "End time zone"
+msgstr "Fuseau de fin"
+
+#: src/app/availability-details.c:103
+msgid "Duration (instead of end)"
+msgstr ""
+
+#: src/app/availability-details.c:103 src/app/editor.c:418
+#: src/app/editor.c:585 src/app/editor.c:586
+msgid "Recurrence rule"
+msgstr "Règle de récurrence"
+
+#: src/app/availability-details.c:103
+msgid "Busy type"
+msgstr ""
+
+#: src/app/availability-details.c:104
+msgid "Priority (0–9)"
+msgstr ""
+
+#: src/app/availability-details.c:106
+msgid "Recurrence identifier time zone"
+msgstr ""
+
+#: src/app/availability-details.c:106
+msgid "Recurrence dates…"
+msgstr ""
+
+#: src/app/availability-details.c:106
+msgid "Add recurrence exception…"
+msgstr ""
+
+#: src/app/availability-review.c:18 src/app/editor.c:672
+#: src/app/import-review.c:25 src/app/import-review.c:86 src/app/transfer.c:20
+#: src/app/transfer.c:79 src/backends/outbox.c:203
+#: src/backends/records-pending.c:105
+msgid "Pending operation changed; reload it before editing"
+msgstr ""
+
+#: src/app/availability-review.c:29 src/app/availability.c:279
+msgid "Changes synchronized"
+msgstr ""
+
+#: src/app/availability-review.c:29
+msgid ""
+"Compare the complete availability versions before replacing the shown server"
+" version."
+msgstr ""
+
+#: src/app/availability-review.c:36 src/app/availability.c:507
+#: src/app/editor.c:373 src/app/editor.c:561 src/app/pending.c:63
+#: src/app/window.c:217
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/app/availability-review.c:40
+msgid "Unable to load availability"
+msgstr ""
+
+#: src/app/availability-review.c:54
+msgid ""
+"Apply this pending availability change to the shown server version? A "
+"changed version will require another review."
+msgstr ""
+
+#: src/app/availability-review.c:62
+msgid "Review pending availability change"
+msgstr ""
+
+#: src/app/availability-review.c:62
+msgid "Reload server version"
+msgstr ""
+
+#: src/app/availability-review.c:62
+msgid "Replace shown version"
+msgstr ""
+
+#: src/app/availability-review.c:65
+msgid "Original resource"
+msgstr ""
+
+#: src/app/availability-review.c:65
+msgid "Pending draft"
+msgstr ""
+
+#: src/app/availability-review.c:65
+msgid "Server resource"
+msgstr ""
+
+#: src/app/availability-review.c:67
+msgid "Loading…"
+msgstr ""
+
+#: src/app/availability.c:88
+#, c-format
+msgid "Saved availability copy from %s. %s"
+msgstr ""
+
+#: src/app/availability.c:116
+#, c-format
+msgid "Availability was read; saving its offline copy failed: %s"
+msgstr ""
+
+#: src/app/availability.c:127 src/app/availability.c:381
+msgid "Enter a complete availability calendar"
+msgstr ""
+
+#: src/app/availability.c:140
+msgid "The preview calendar changed. Select it again."
+msgstr ""
+
+#: src/app/availability.c:144
+msgid "Enter a preview date as YYYY-MM-DD"
+msgstr ""
+
+#: src/app/availability.c:145
+msgid "Choose a seven-day preview within supported calendar dates"
+msgstr ""
+
+#: src/app/availability.c:159
+msgid "Participants"
+msgstr "Participants"
+
+#: src/app/availability.c:159
+msgid "Complete availability"
+msgstr ""
+
+#: src/app/availability.c:159
+msgid "Availability unknown or incomplete"
+msgstr ""
+
+#: src/app/availability.c:160
+msgid "Complete participant availability is required for the combined preview"
+msgstr ""
+
+#: src/app/availability.c:165
+msgid "Seven-day preview (UTC)"
+msgstr ""
+
+#: src/app/availability.c:166
+#, c-format
+msgid "Selected availability configurations: %u\n"
+msgstr ""
+
+#: src/app/availability.c:167
+#, c-format
+msgid "Calendar busy periods: %s\n"
+msgstr ""
+
+#: src/app/availability.c:168
+#, c-format
+msgid "Participant availability via: %s\n"
+msgstr ""
+
+#: src/app/availability.c:168
+#, c-format
+msgid "Scheduling address: %s\n"
+msgstr ""
+
+#: src/app/availability.c:175 src/app/details-editor.c:10
+msgid "Free"
+msgstr ""
+
+#: src/app/availability.c:175 src/app/details-editor.c:10
+#: src/app/event-tooltip.c:77
+msgid "Tentative"
+msgstr "Provisoire"
+
+#: src/app/availability.c:175
+msgid "Unavailable"
+msgstr ""
+
+#: src/app/availability.c:175
+msgid "Busy (server extension)"
+msgstr ""
+
+#: src/app/availability.c:175 src/app/details-editor.c:10
+msgid "Busy"
+msgstr ""
+
+#: src/app/availability.c:211
+#, c-format
+msgid "Saving the availability target failed: %s"
+msgstr ""
+
+#: src/app/availability.c:226
+msgid "Discard the unsaved availability draft?"
+msgstr ""
+
+#: src/app/availability.c:238 src/app/availability.c:456
+msgid "Ready"
+msgstr "Prêt"
+
+#: src/app/availability.c:250 src/app/availability.c:383
+msgid "Scheduling inbox availability"
+msgstr ""
+
+#: src/app/availability.c:251
+msgid "New availability resource"
+msgstr ""
+
+#: src/app/availability.c:256 src/app/collections.c:177
+#: src/app/details-editor.c:56 src/app/pending.c:63
+#: src/backends/availability-pending.c:143
+msgid "Availability"
+msgstr ""
+
+#: src/app/availability.c:271
+msgid "Choose a collection to load"
+msgstr ""
+
+#: src/app/availability.c:276
+msgid "Preview ready"
+msgstr ""
+
+#: src/app/availability.c:278
+msgid "Saved locally; open the pending change to review synchronization."
+msgstr ""
+
+#: src/app/availability.c:303
+#, c-format
+msgid ""
+"Resource storage: %s · Inbox property: %s · Exclusive lock advertised: %s"
+msgstr ""
+
+#: src/app/availability.c:303
+msgid "Yes"
+msgstr "Oui"
+
+#: src/app/availability.c:303
+msgid "No"
+msgstr "Non"
+
+#: src/app/availability.c:308 src/app/collections.c:138
+msgid "Working…"
+msgstr "Opération en cours…"
+
+#: src/app/availability.c:341
+msgid "Enter template times as HH:MM"
+msgstr ""
+
+#: src/app/availability.c:353
+msgid ""
+"Replace the complete draft with this weekly template? Review the generated "
+"calendar before saving."
+msgstr ""
+
+#: src/app/availability.c:355
+msgid "Weekly template prepared. Review or preview it before saving."
+msgstr ""
+
+#: src/app/availability.c:369
+msgid "Query at most 64 participants at a time"
+msgstr ""
+
+#: src/app/availability.c:370 src/backends/free-busy.c:96
+msgid "Add at least one participant to query"
+msgstr ""
+
+#: src/app/availability.c:375
+msgid "Choose configurations to preview"
+msgstr ""
+
+#: src/app/availability.c:375 src/app/availability.c:522
+msgid "Preview seven days"
+msgstr ""
+
+#: src/app/availability.c:377
+msgid ""
+"Select loaded configurations to combine. The current draft replaces its "
+"loaded version."
+msgstr ""
+
+#: src/app/availability.c:382
+msgid "Current draft"
+msgstr ""
+
+#: src/app/availability.c:385
+msgid "Reload the collection to obtain its availability resources"
+msgstr ""
+
+#: src/app/availability.c:385
+msgid "Availability resource list is incomplete"
+msgstr ""
+
+#: src/app/availability.c:386
+msgid "Include calendar busy periods"
+msgstr ""
+
+#: src/app/availability.c:386
+msgid "Calendar for busy periods"
+msgstr ""
+
+#: src/app/availability.c:387
+msgid "Include participant availability"
+msgstr ""
+
+#: src/app/availability.c:387
+msgid "Automatic for accounts with one address"
+msgstr ""
+
+#: src/app/availability.c:387
+msgid "Your scheduling address"
+msgstr ""
+
+#: src/app/availability.c:387
+msgid "Participant email addresses"
+msgstr ""
+
+#: src/app/availability.c:387
+msgid ""
+"Participant email addresses, one per line. Queries use the selected calendar"
+" account."
+msgstr ""
+
+#: src/app/availability.c:390
+msgid "Local calendar"
+msgstr "Calendrier local"
+
+#: src/app/availability.c:391
+msgid "Calendar account for busy queries"
+msgstr ""
+
+#: src/app/availability.c:395
+msgid "Select a complete availability configuration"
+msgstr ""
+
+#: src/app/availability.c:396 src/calendar/availability.c:125
+msgid "Select between 1 and 256 availability configurations"
+msgstr ""
+
+#: src/app/availability.c:398 src/calendar/availability.c:134
+msgid "Select one availability configuration for each UID"
+msgstr ""
+
+#: src/app/availability.c:401
+msgid "Select an enabled local or CalDAV calendar"
+msgstr ""
+
+#: src/app/availability.c:416
+msgid "Delete this complete availability configuration?"
+msgstr ""
+
+#: src/app/availability.c:438 src/backends/availability.c:207
+msgid "The availability connection changed. Reload and review your draft."
+msgstr ""
+
+#: src/app/availability.c:448
+msgid ""
+"Pending availability change finished. Reloading the current server state…"
+msgstr ""
+
+#: src/app/availability.c:455
+msgid ""
+"Server availability changed. Your draft and original version are preserved."
+msgstr ""
+
+#: src/app/availability.c:507
+msgid "Availability settings"
+msgstr ""
+
+#: src/app/availability.c:507
+msgid "Open pending change"
+msgstr ""
+
+#: src/app/availability.c:510
+msgid "Availability collection"
+msgstr ""
+
+#: src/app/availability.c:510
+msgid "Load / refresh"
+msgstr ""
+
+#: src/app/availability.c:511
+msgid "Find collections"
+msgstr ""
+
+#: src/app/availability.c:513
+msgid "Edit details…"
+msgstr ""
+
+#: src/app/availability.c:514
+msgid "Complete calendar"
+msgstr ""
+
+#: src/app/availability.c:515
+msgid "Weekly template"
+msgstr ""
+
+#: src/app/availability.c:517
+msgid "Working hours"
+msgstr ""
+
+#: src/app/availability.c:517
+msgid "Timezone"
+msgstr "Fuseau horaire"
+
+#: src/app/availability.c:517
+msgid "Start date"
+msgstr "Date de début"
+
+#: src/app/availability.c:517
+msgid "Start time"
+msgstr "Heure de début"
+
+#: src/app/availability.c:517
+msgid "End time"
+msgstr "Heure de fin"
+
+#: src/app/availability.c:518
+msgid "End on the following day"
+msgstr ""
+
+#: src/app/availability.c:519
+msgid "Monday"
+msgstr "Lundi"
+
+#: src/app/availability.c:519
+msgid "Tuesday"
+msgstr "Mardi"
+
+#: src/app/availability.c:519
+msgid "Wednesday"
+msgstr "Mercredi"
+
+#: src/app/availability.c:519
+msgid "Thursday"
+msgstr "Jeudi"
+
+#: src/app/availability.c:519
+msgid "Friday"
+msgstr "Vendredi"
+
+#: src/app/availability.c:519
+msgid "Saturday"
+msgstr "Samedi"
+
+#: src/app/availability.c:519
+msgid "Sunday"
+msgstr "Dimanche"
+
+#: src/app/availability.c:521
+msgid "Prepare weekly template"
+msgstr ""
+
+#: src/app/availability.c:522 src/app/import.c:127
+msgid "Preview"
+msgstr ""
+
+#: src/app/availability.c:522
+msgid "Preview from (UTC)"
+msgstr ""
+
+#: src/app/availability.c:523
+msgid "Combine configurations and busy queries…"
+msgstr ""
+
+#: src/app/availability.c:524
+msgid "Cancel query"
+msgstr ""
+
+#: src/app/calendar-selector.c:79
+msgid "No calendars available"
+msgstr "Aucun calendrier disponible"
+
+#: src/app/calendar-selector.c:108 src/app/calendar-selector.c:123
+#: src/app/export.c:76 src/app/search.c:176
+msgid "Calendars"
+msgstr "Calendriers"
+
+#: src/app/calendar-selector.c:110 src/app/calendar-selector.c:124
+msgid "Visible calendars"
+msgstr "Calendriers visibles"
+
+#: src/app/calendar-selector.c:117 src/app/calendar-selector.c:124
+#: src/app/window.c:1435 src/app/window.c:1467 src/app/window.c:1527
+#: src/app/window.c:1531
+msgid "Accounts"
+msgstr "Comptes"
+
+#: src/app/collections.c:56
+#, c-format
+msgid "Saved on the server. Refresh the account to update local calendars: %s"
+msgstr ""
+
+#: src/app/collections.c:67
+msgid "The server restricts changes to this calendar or calendar home."
+msgstr ""
+
+#: src/app/collections.c:71
+msgid "Save changes on server"
+msgstr "Enregistrer les modifications sur le serveur"
+
+#: src/app/collections.c:71 src/app/collections.c:186
+msgid "Create calendar on server"
+msgstr "Créer un calendrier sur le serveur"
+
+#: src/app/collections.c:78
+msgid "A unique address will be created in the selected calendar home"
+msgstr ""
+
+#: src/app/collections.c:148
+msgid "Permanently delete this calendar and all its items from the server?"
+msgstr ""
+"Supprimer définitivement ce calendrier et tous ses éléments du serveur ?"
+
+#: src/app/collections.c:159
+msgid "Server calendars"
+msgstr "Calendriers du serveur"
+
+#: src/app/collections.c:163
+msgid ""
+"Changes here are saved on the server and apply to all connected clients."
+msgstr ""
+"Les modifications sont enregistrées sur le serveur et s’appliquent à tous "
+"les clients connectés."
+
+#: src/app/collections.c:169
+msgid "New server calendar"
+msgstr "Nouveau calendrier serveur"
+
+#: src/app/collections.c:170 src/app/pending.c:136
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: src/app/collections.c:173
+msgid "Calendar _home"
+msgstr "_Dossier des calendriers"
+
+#: src/app/collections.c:175 src/app/source-properties.c:95
+msgid "_Name"
+msgstr "_Nom"
+
+#: src/app/collections.c:176 src/app/source-properties.c:98
+msgid "_Color"
+msgstr "_Couleur"
+
+#: src/app/collections.c:177
+msgid "Events"
+msgstr "Événements"
+
+#: src/app/collections.c:179
+msgid "Components"
+msgstr "Composants"
+
+#: src/app/collections.c:187
+msgid "Delete from server…"
+msgstr "Supprimer du serveur…"
+
+#: src/app/date-time-picker.c:67 src/app/date-time-picker.c:100
+msgid "Choose date and time (Alt+Down)"
+msgstr "Choisir la date et l’heure (Alt+Down)"
+
+#: src/app/date-time-picker.c:73 src/app/window.c:1398 src/app/window.c:1530
+#: data/clock-dialog.glade:700
+msgid "Date"
+msgstr "Date"
+
+#: src/app/date-time-picker.c:100 src/app/search.c:144 src/app/window.c:1395
+#: src/app/window.c:1523
+msgid "Choose a date"
+msgstr "Choisir une date"
+
+#: src/app/details-editor.c:10
+msgid "Not specified"
+msgstr "Non précisé"
+
+#: src/app/details-editor.c:10
+msgid "Confirmed"
+msgstr "Confirmé"
+
+#: src/app/details-editor.c:10 src/app/event-tooltip.c:76
+msgid "Cancelled"
+msgstr "Annulé"
+
+#: src/app/details-editor.c:10
+msgid "Public"
+msgstr "Public"
+
+#: src/app/details-editor.c:10
+msgid "Private"
+msgstr "Privé"
+
+#: src/app/details-editor.c:10
+msgid "Confidential"
+msgstr "Confidentiel"
+
+#: src/app/details-editor.c:10
+msgid "0 — Undefined"
+msgstr "0 — Non défini"
+
+#: src/app/details-editor.c:10
+msgid "1 — Highest"
+msgstr "1 — Maximale"
+
+#: src/app/details-editor.c:10
+msgid "5 — Normal"
+msgstr "5 — Normale"
+
+#: src/app/details-editor.c:10
+msgid "9 — Lowest"
+msgstr "9 — Minimale"
+
+#: src/app/details-editor.c:38
+msgid "Category"
+msgstr "Catégorie"
+
+#: src/app/details-editor.c:41
+msgid "Edit this value on the iCalendar page"
+msgstr ""
+
+#: src/app/details-editor.c:56
+msgid "Status"
+msgstr "État"
+
+#: src/app/details-editor.c:56
+msgid "Privacy"
+msgstr "Confidentialité"
+
+#: src/app/details-editor.c:56
+msgid "Priority"
+msgstr "Priorité"
+
+#: src/app/details-editor.c:65
+msgid "Categories"
+msgstr "Catégories"
+
+#: src/app/details-editor.c:70
+msgid "Commas separate categories. Use \\, for a literal comma."
+msgstr ""
+"Séparez les catégories par des virgules. Utilisez \\\\, pour une virgule "
+"littérale."
+
+#: src/app/details-editor.c:71
+msgid "Add category"
+msgstr "Ajouter une catégorie"
+
+#: src/app/details-editor.c:82
+msgid "Keep current value (iCalendar)"
+msgstr "Conserver la valeur actuelle (iCalendar)"
+
+#: src/app/details-editor.c:102
+msgid "Categories contain unsupported control characters"
+msgstr ""
+
+#: src/app/editor.c:175
+msgid "An existing event keeps its UID"
+msgstr ""
+
+#: src/app/editor.c:180
+msgid "An occurrence keeps its recurrence identifier"
+msgstr ""
+
+#: src/app/editor.c:244 src/app/editor.c:489 src/app/export.c:21
+#: src/app/import-review.c:37 src/app/managed-attachments.c:83
+#: src/app/transfer.c:26 src/backends/dav-collections.c:161
+#: src/backends/dav-sync-source.c:125 src/backends/inbox-actions.c:128
+#: src/service/collection-monitor.c:69 src/service/inbox-monitor.c:76
+msgid "Calendar is unavailable"
+msgstr "Calendrier indisponible"
+
+#: src/app/editor.c:245 src/app/import-review.c:38
+#: src/backends/inbox-actions.c:112 src/backends/inbox-actions.c:126
+#: src/backends/inbox-actions.c:129 src/backends/inbox-search.c:46
+msgid "Enable the calendar account before saving changes"
+msgstr "Activez le compte du calendrier avant d’enregistrer"
+
+#: src/app/editor.c:266
+msgid "The event could not be loaded"
+msgstr "Impossible de charger l’événement"
+
+#: src/app/editor.c:273 src/backends/meeting.c:75 src/backends/meeting.c:127
+#: src/backends/meeting.c:134 src/backends/meeting.c:156
+#: src/backends/replay.c:53
+msgid "Review conflicting changes before retrying"
+msgstr "Vérifiez les modifications en conflit avant de réessayer"
+
+#: src/app/editor.c:325
+msgid "Your draft is saved in Pending changes."
+msgstr "Votre brouillon est enregistré dans les modifications en attente."
+
+#: src/app/editor.c:355
+msgid "Loading event…"
+msgstr "Chargement de l’événement…"
+
+#: src/app/editor.c:355
+msgid "Deleting event…"
+msgstr "Suppression de l’événement…"
+
+#: src/app/editor.c:355
+msgid "Saving changes…"
+msgstr "Enregistrement des modifications…"
+
+#: src/app/editor.c:369 src/app/editor.c:554 src/app/pending.c:63
+msgid "Edit event"
+msgstr "Modifier l’événement"
+
+#: src/app/editor.c:412 src/app/managed-attachments.c:116
+msgid "This event or occurrence has been removed from the calendar."
+msgstr "Cet événement ou cette occurrence a été supprimé du calendrier."
+
+#: src/app/editor.c:417 src/app/editor.c:576 src/app/editor.c:578
+msgid "Start"
+msgstr "Début"
+
+#: src/app/editor.c:417 src/app/editor.c:577 src/app/editor.c:578
+msgid "End (exclusive for all-day)"
+msgstr "Fin (exclusive pour les journées entières)"
+
+#: src/app/editor.c:418
+msgid "Does not repeat"
+msgstr "Ne se répète pas"
+
+#: src/app/editor.c:422 src/app/editor.c:582
+msgid "All day"
+msgstr "Toute la journée"
+
+#: src/app/editor.c:436
+msgid "Review calendar changes"
+msgstr "Vérifier les modifications du calendrier"
+
+#: src/app/editor.c:438
+msgid "Keep editing"
+msgstr "Continuer la modification"
+
+#: src/app/editor.c:439
+msgid "Load latest version"
+msgstr "Charger la dernière version"
+
+#: src/app/editor.c:440
+msgid "Delete latest version"
+msgstr "Supprimer la dernière version"
+
+#: src/app/editor.c:440
+msgid "Finish deletion"
+msgstr "Terminer la suppression"
+
+#: src/app/editor.c:442
+msgid "Save this draft as a copy"
+msgstr "Enregistrer le brouillon comme copie"
+
+#: src/app/editor.c:443
+msgid "Apply my field changes"
+msgstr "Appliquer mes modifications de champs"
+
+#: src/app/editor.c:446
+msgid ""
+"The calendar changed after this event was opened. Review the latest version "
+"before deleting."
+msgstr ""
+"Le calendrier a changé depuis l’ouverture de l’événement. Vérifiez la "
+"dernière version avant de supprimer."
+
+#: src/app/editor.c:447
+msgid ""
+"The calendar changed after this event was opened. Applying your field "
+"changes preserves unrelated changes from the latest version."
+msgstr ""
+"Le calendrier a changé depuis l’ouverture. Appliquer vos champs conserve les"
+" autres modifications de la dernière version."
+
+#: src/app/editor.c:450
+msgid "Original version"
+msgstr "Version d’origine"
+
+#: src/app/editor.c:450
+msgid "Your draft"
+msgstr "Votre brouillon"
+
+#: src/app/editor.c:450
+msgid "Latest calendar version"
+msgstr "Dernière version du calendrier"
+
+#: src/app/editor.c:465
+msgid "Fields"
+msgstr "Champs"
+
+#: src/app/editor.c:482
+msgid "Load this editing scope and discard unsaved changes?"
+msgstr ""
+"Charger cette portée de modification et abandonner les changements non "
+"enregistrés ?"
+
+#: src/app/editor.c:501 src/app/transfer.c:46
+msgid "Select a writable calendar"
+msgstr "Choisissez un calendrier accessible en écriture"
+
+#: src/app/editor.c:505
+msgid "Recurrence rules apply to the series or future scope"
+msgstr ""
+
+#: src/app/editor.c:509
+msgid "Delete this event in the selected scope?"
+msgstr "Supprimer cet événement dans la portée sélectionnée ?"
+
+#: src/app/editor.c:559
+msgid "Save (Ctrl+S)"
+msgstr "Enregistrer (Ctrl+S)"
+
+#: src/app/editor.c:560
+msgid "Export saved series…"
+msgstr "Exporter la série enregistrée…"
+
+#: src/app/editor.c:565 src/app/editor.c:619
+msgid "Event"
+msgstr "Événement"
+
+#: src/app/editor.c:569
+msgid "Copy saved series…"
+msgstr "Copier la série enregistrée…"
+
+#: src/app/editor.c:570
+msgid "Move saved series…"
+msgstr "Déplacer la série enregistrée…"
+
+#: src/app/editor.c:572
+msgid "Manage server attachments…"
+msgstr "Gérer les pièces jointes du serveur…"
+
+#: src/app/editor.c:587
+msgid "Configure…"
+msgstr "Configurer…"
+
+#: src/app/editor.c:605 src/app/editor.c:612
+msgid "Apply to"
+msgstr "Appliquer à"
+
+#: src/app/editor.c:606 src/app/window.c:375
+msgid "This occurrence"
+msgstr "Cette occurrence"
+
+#: src/app/editor.c:607 src/app/window.c:375
+msgid "Entire series"
+msgstr "Toute la série"
+
+#: src/app/editor.c:608 src/app/window.c:375
+msgid "This and future occurrences"
+msgstr "Cette occurrence et les suivantes"
+
+#: src/app/editor.c:614
+msgid "Reminders"
+msgstr "Rappels"
+
+#: src/app/editor.c:616
+msgid "Details"
+msgstr "Détails"
+
+#: src/app/editor.c:617
+msgid "Attachments"
+msgstr "Pièces jointes"
+
+#: src/app/editor.c:665
+msgid ""
+"A series change is pending. Save to resume it before changing the editing "
+"scope or deleting the series."
+msgstr ""
+
+#: src/app/editor.c:666
+msgid ""
+"Pending deletion. Review the event and choose Delete to retry, or Save to "
+"retain an edited event."
+msgstr ""
+
+#: src/app/editor.c:666
+msgid "Recovered draft. Save to retry synchronization."
+msgstr ""
+
+#: src/app/editor.c:668
+msgid ""
+"The original calendar is unavailable. The saved draft can be reviewed and "
+"copied from the iCalendar page."
+msgstr ""
+
+#: src/app/editor.c:683
+msgid ""
+"This pending change has been completed or discarded. Refresh the calendar to"
+" view its current state."
+msgstr ""
+
+#: src/app/event-tooltip.c:42
+#, c-format
+msgid "%u h %u min"
+msgstr "%u h %u min"
+
+#: src/app/event-tooltip.c:70
+#, c-format
+msgid "Time zone: %s"
+msgstr "Fuseau horaire : %s"
+
+#: src/app/event-tooltip.c:79
+msgid "Read-only calendar"
+msgstr "Calendrier en lecture seule"
+
+#: src/app/event-tooltip.c:81
+#, c-format
+msgid "%u attachment"
+msgid_plural "%u attachments"
+msgstr[0] "%u pièce jointe"
+msgstr[1] "%u pièces jointes"
+
+#: src/app/export.c:33
+#, c-format
+msgid "Exported %u series"
+msgid_plural "Exported %u series"
+msgstr[0] "%u série exportée"
+msgstr[1] "%u séries exportées"
+
+#: src/app/export.c:48
+msgid "Choose a calendar to export"
+msgstr "Choisissez un calendrier à exporter"
+
+#: src/app/export.c:52 src/app/import.c:85 src/app/import.c:131
+msgid "Choose an ICS file"
+msgstr "Choisir un fichier ICS"
+
+#: src/app/export.c:53
+msgid "Exporting saved series…"
+msgstr "Exportation de la série enregistrée…"
+
+#: src/app/export.c:53
+msgid "Exporting calendar…"
+msgstr "Exportation du calendrier…"
+
+#: src/app/export.c:58
+msgid "Export saved series"
+msgstr "Exporter la série enregistrée"
+
+#: src/app/export.c:58
+msgid "Export"
+msgstr "Exporter"
+
+#: src/app/export.c:61 src/app/import.c:131
+msgid "iCalendar files (*.ics)"
+msgstr "Fichiers iCalendar (*.ics)"
+
+#: src/app/export.c:63
+msgid ""
+"Export the complete saved series, including exceptions. Unsaved editor "
+"changes remain in the editor."
+msgstr ""
+"Exporter toute la série enregistrée, exceptions comprises. Les changements "
+"non enregistrés restent dans l’éditeur."
+
+#: src/app/export.c:72
+msgid "Export calendar"
+msgstr "Exporter le calendrier"
+
+#: src/app/export.c:74
+msgid ""
+"Export all saved events in the selected calendar, including complete "
+"recurring series. Pending changes stay in the application."
+msgstr ""
+"Exporter tous les événements enregistrés du calendrier sélectionné, séries "
+"complètes comprises. Les modifications en attente restent dans "
+"l’application."
+
+#: src/app/import-review.c:27
+msgid "Review one imported UID series at a time"
+msgstr ""
+
+#: src/app/import-review.c:29
+msgid "Use Create copy to assign a new UID"
+msgstr ""
+
+#: src/app/import-review.c:47
+msgid "The import could not be completed"
+msgstr ""
+
+#: src/app/import-review.c:66
+msgid "Saving imported series…"
+msgstr ""
+
+#: src/app/import-review.c:74
+msgid "Review copied series"
+msgstr "Vérifier la série copiée"
+
+#: src/app/import-review.c:74
+msgid "Review imported series"
+msgstr "Vérifier la série importée"
+
+#: src/app/import-review.c:74
+msgid "Retry import"
+msgstr "Réessayer l’importation"
+
+#: src/app/import-review.c:74
+msgid "Create copy"
+msgstr "Créer une copie"
+
+#: src/app/import-review.c:79 src/app/import.c:132 src/app/import.c:136
+#: src/app/transfer.c:63
+msgid "Target calendar"
+msgstr "Calendrier cible"
+
+#: src/app/import-review.c:81
+msgid ""
+"Review the complete imported series. Create copy assigns one new UID to the "
+"series and all its exceptions. Closing keeps the pending operation."
+msgstr ""
+
+#: src/app/import.c:21
+msgid "Choose a writable target calendar"
+msgstr ""
+
+#: src/app/import.c:26 src/app/import.c:141
+msgid "Preview the file before importing"
+msgstr ""
+
+#: src/app/import.c:40
+msgid "Enable the target calendar before importing"
+msgstr ""
+
+#: src/app/import.c:59
+#, c-format
+msgid "%u series queued for import"
+msgid_plural "%u series queued for import"
+msgstr[0] "%u série en attente d’importation"
+msgstr[1] "%u séries en attente d’importation"
+
+#: src/app/import.c:79
+#, c-format
+msgid "%u series ready to import"
+msgid_plural "%u series ready to import"
+msgstr[0] "%u série prête à importer"
+msgstr[1] "%u séries prêtes à importer"
+
+#: src/app/import.c:93
+msgid "Select at least one series to import"
+msgstr "Sélectionnez au moins une série à importer"
+
+#: src/app/import.c:95
+msgid "Saving import operations…"
+msgstr ""
+
+#: src/app/import.c:95
+msgid "Reading iCalendar file…"
+msgstr "Lecture du fichier iCalendar…"
+
+#: src/app/import.c:123
+msgid "Calendar access will be verified when synchronizing"
+msgstr ""
+
+#: src/app/import.c:127
+msgid "Import iCalendar file"
+msgstr "Importer un fichier iCalendar"
+
+#: src/app/import.c:127
+msgid "Import selected series"
+msgstr "Importer les séries sélectionnées"
+
+#: src/app/import.c:130
+msgid ""
+"Import complete series with their original UIDs. Existing different data "
+"requires review in Pending changes. Choose the series and target calendar "
+"before importing."
+msgstr ""
+
+#: src/app/import.c:138
+msgid "Checking calendar permissions…"
+msgstr "Vérification des permissions du calendrier…"
+
+#: src/app/main.c:31
+msgid "Use --new-event with an optional --date and --timezone"
+msgstr ""
+
+#: src/app/main.c:37 src/app/main.c:45
+#, c-format
+msgid "Invalid time zone: %s\n"
+msgstr ""
+
+#: src/app/main.c:52
+#, c-format
+msgid "Invalid date: %s\n"
+msgstr ""
+
+#: src/app/main.c:153
+msgid "Open background and reminder preferences"
+msgstr ""
+
+#: src/app/main.c:154
+msgid "Open a date"
+msgstr ""
+
+#: src/app/main.c:155
+msgid "Create an event on the selected date"
+msgstr ""
+
+#: src/app/main.c:156
+msgid "Time zone for a new event"
+msgstr ""
+
+#: src/app/main.c:157
+msgid "Open an event"
+msgstr ""
+
+#: src/app/main.c:158
+msgid "Calendar identifier"
+msgstr ""
+
+#: src/app/main.c:159
+msgid "Recurrence identifier"
+msgstr ""
+
+#: src/app/main.c:160
+msgid "Open a pending draft"
+msgstr ""
+
+#: src/app/main.c:161
+msgid "Run background synchronization and reminders"
+msgstr ""
+
+#: src/app/main.c:162
+msgid "Quit the calendar and reminder service"
+msgstr ""
+
+#: src/app/managed-attachments.c:43
+#, c-format
+msgid ""
+"Event: %s\n"
+"Instance: %s\n"
+msgstr ""
+
+#: src/app/managed-attachments.c:43
+#, c-format
+msgid ""
+"Entry: %s\n"
+"Instance: %s\n"
+msgstr ""
+
+#: src/app/managed-attachments.c:43 src/app/managed-attachments.c:50
+msgid "Master component"
+msgstr ""
+
+#: src/app/managed-attachments.c:55
+msgid "Floating time"
+msgstr ""
+
+#: src/app/managed-attachments.c:85
+msgid "The saved attachment operation does not match this list type"
+msgstr ""
+
+#: src/app/managed-attachments.c:89 src/backends/managed-attachments.c:257
+msgid ""
+"The event changed on the server. Reload it before managing attachments."
+msgstr ""
+
+#: src/app/managed-attachments.c:89 src/backends/managed-attachments.c:257
+msgid ""
+"The calendar resource changed on the server. Reload it before managing "
+"attachments."
+msgstr ""
+
+#: src/app/managed-attachments.c:100
+msgid "Select a regular file to upload"
+msgstr ""
+
+#: src/app/managed-attachments.c:101 src/backends/managed-attachments.c:176
+#: src/backends/managed-attachments.c:266
+msgid "The managed attachment exceeds the server's size or count limit"
+msgstr ""
+
+#: src/app/managed-attachments.c:109 src/backends/managed-attachments.c:279
+#: src/backends/managed-attachments.c:289
+#: src/backends/managed-attachments.c:296
+msgid "Reload the resource to review the managed attachment result"
+msgstr ""
+
+#: src/app/managed-attachments.c:116
+msgid "This entry has been removed from the list."
+msgstr ""
+
+#: src/app/managed-attachments.c:123 src/app/managed-attachments.c:130
+msgid "All stored instances"
+msgstr ""
+
+#: src/app/managed-attachments.c:130
+#, c-format
+msgid ""
+"Operation: %s\n"
+"File: %s\n"
+"Size (bytes): %s\n"
+"Media type: %s\n"
+"Instances: %s\n"
+"Resource: %s\n"
+"Managed ID: %s\n"
+"SHA-256: %s\n"
+"Operation ID: %s"
+msgstr ""
+
+#: src/app/managed-attachments.c:130 src/app/managed-attachments.c:151
+#: src/app/managed-pending.c:48
+msgid "Upload"
+msgstr "Téléverser"
+
+#: src/app/managed-attachments.c:130 src/app/managed-pending.c:48
+msgid "Replace"
+msgstr "Remplacer"
+
+#: src/app/managed-attachments.c:131 src/backends/managed-attachments.c:252
+#: src/backends/managed-attempt.c:38 src/backends/managed-attempt.c:62
+msgid "Review the saved managed attachment operation before continuing"
+msgstr ""
+
+#: src/app/managed-attachments.c:131 src/backends/managed-attachments.c:171
+msgid "This server does not advertise managed attachments"
+msgstr ""
+
+#: src/app/managed-attachments.c:131
+msgid "Select a file or a managed attachment"
+msgstr ""
+
+#: src/app/managed-attachments.c:131
+msgid "Managed attachment operation completed"
+msgstr ""
+
+#: src/app/managed-attachments.c:142
+msgid "Working with server attachments…"
+msgstr ""
+
+#: src/app/managed-attachments.c:150
+msgid "Replace this attachment in every instance that references it?"
+msgstr ""
+
+#: src/app/managed-attachments.c:151
+msgid "Upload managed attachment"
+msgstr ""
+
+#: src/app/managed-attachments.c:154
+msgid "Remove this managed attachment from the selected instances?"
+msgstr ""
+
+#: src/app/managed-attachments.c:155
+msgid "Clear the saved operation record after reviewing the server result?"
+msgstr ""
+
+#: src/app/managed-attachments.c:164
+msgid "Server attachments"
+msgstr "Pièces jointes du serveur"
+
+#: src/app/managed-attachments.c:166
+msgid ""
+"Operations apply to the saved event. Replacing an attachment updates every "
+"instance that references it."
+msgstr ""
+
+#: src/app/managed-attachments.c:166
+msgid ""
+"Operations apply to the saved entry. Replacing an attachment updates every "
+"instance that references it."
+msgstr ""
+
+#: src/app/managed-attachments.c:169
+msgid "Upload…"
+msgstr "Téléverser…"
+
+#: src/app/managed-attachments.c:169
+msgid "Replace…"
+msgstr "Remplacer…"
+
+#: src/app/managed-attachments.c:169
+msgid "Remove…"
+msgstr "Retirer…"
+
+#: src/app/managed-attachments.c:169 src/app/managed-pending.c:97
+msgid "Reload"
+msgstr "Recharger"
+
+#: src/app/managed-attachments.c:169
+msgid "Cancel operation"
+msgstr "Annuler l’opération"
+
+#: src/app/managed-attachments.c:171
+msgid "Resource before request"
+msgstr "Ressource avant la requête"
+
+#: src/app/managed-attachments.c:171
+msgid "Current server resource"
+msgstr "Ressource actuelle du serveur"
+
+#: src/app/managed-attachments.c:171
+msgid "Saved operation"
+msgstr "Opération enregistrée"
+
+#: src/app/managed-attachments.c:172
+msgid "Confirm review…"
+msgstr "Confirmer la vérification…"
+
+#: src/app/managed-pending.c:25
+#, c-format
+msgid ""
+"Event: %s\n"
+"File: %s\n"
+"Resource: %s\n"
+"Operation ID: %s"
+msgstr ""
+
+#: src/app/managed-pending.c:25
+#, c-format
+msgid ""
+"Entry: %s\n"
+"File: %s\n"
+"Resource: %s\n"
+"Operation ID: %s"
+msgstr ""
+
+#: src/app/managed-pending.c:25 src/app/managed-pending.c:49
+msgid "Untitled entry"
+msgstr ""
+
+#: src/app/managed-pending.c:49
+msgid "Saved record needs review"
+msgstr ""
+
+#: src/app/managed-pending.c:55
+msgid "Saved attachment operation record"
+msgstr ""
+
+#: src/app/managed-pending.c:55
+msgid "Select a record to review its outcome"
+msgstr ""
+
+#: src/app/managed-pending.c:55
+msgid "No attachment operations need review."
+msgstr ""
+
+#: src/app/managed-pending.c:78
+msgid "Save attachment operation record"
+msgstr ""
+
+#: src/app/managed-pending.c:86
+msgid ""
+"Forget this local attachment operation record after checking the outcome? "
+"You can save a copy before clearing it."
+msgstr ""
+
+#: src/app/managed-pending.c:94
+msgid "Attachment operations"
+msgstr "Opérations sur les pièces jointes"
+
+#: src/app/managed-pending.c:96
+msgid ""
+"These records track server attachment requests that need review. You can "
+"save a copy and clear a local record after checking the outcome."
+msgstr ""
+
+#: src/app/managed-pending.c:97
+msgid "Review server result…"
+msgstr "Vérifier le résultat du serveur…"
+
+#: src/app/managed-pending.c:97
+msgid "Save record…"
+msgstr "Enregistrer le relevé…"
+
+#: src/app/managed-pending.c:97
+msgid "Forget local record…"
+msgstr "Effacer le relevé local…"
+
+#: src/app/oauth-login.c:83 src/app/oauth-login.c:92
+#: src/backends/oauth-source.c:162
+msgid "OAuth authorization was cancelled"
+msgstr "Autorisation OAuth annulée"
+
+#: src/app/oauth-login.c:86
+msgid "Completing OAuth authorization…"
+msgstr "Finalisation de l’autorisation OAuth…"
+
+#: src/app/oauth-login.c:117
+msgid ""
+"Could not open the browser. Copy the sign-in link and open it in your "
+"browser."
+msgstr ""
+"Impossible d’ouvrir le navigateur. Copiez le lien de connexion et ouvrez-le "
+"dans votre navigateur."
+
+#: src/app/oauth-login.c:118
+msgid "Finish signing in through your browser."
+msgstr "Terminez la connexion dans votre navigateur."
+
+#: src/app/oauth-login.c:127 src/backends/oauth-request.c:132
+msgid "The OAuth authorization request expired; sign in again"
+msgstr "La demande OAuth a expiré ; reconnectez-vous"
+
+#: src/app/oauth-login.c:139
+msgid "Authorize calendar account"
+msgstr "Autoriser le compte du calendrier"
+
+#: src/app/oauth-login.c:139
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/app/oauth-login.c:143
+msgid ""
+"Sign in using your browser. If authorization does not return automatically, "
+"paste the complete callback address shown in the browser."
+msgstr ""
+
+#: src/app/oauth-login.c:144
+msgid "_Open browser"
+msgstr "_Ouvrir le navigateur"
+
+#: src/app/oauth-login.c:145
+msgid "Complete authorization manually"
+msgstr "Terminer l’autorisation manuellement"
+
+#: src/app/oauth-login.c:146
+msgid "_Copy sign-in link"
+msgstr "_Copier le lien de connexion"
+
+#: src/app/oauth-login.c:147
+msgid "_Callback address:"
+msgstr "_Adresse de retour :"
+
+#: src/app/oauth-response.c:17 src/app/oauth-response.c:21
+#: src/app/oauth-response.c:35 src/app/oauth-response.c:39
+msgid "Could not configure the OAuth callback handler"
+msgstr ""
+
+#: src/app/oauth-response.c:23 src/app/window.c:1376 src/app/window.c:1518
+#: src/panel/clock.c:604
+msgid "Clock with CalDAV"
+msgstr "Clock with CalDAV"
+
+#: src/app/pending.c:41 src/backends/outbox.c:273
+msgid "Pending operation changed; reload it before removing"
+msgstr ""
+
+#: src/app/pending.c:63
+msgid "Move series"
+msgstr "Déplacer la série"
+
+#: src/app/pending.c:63
+msgid "Copy series"
+msgstr "Copier la série"
+
+#: src/app/pending.c:63
+msgid "Import series"
+msgstr "Importer la série"
+
+#: src/app/pending.c:63
+msgid "Create"
+msgstr "Créer"
+
+#: src/app/pending.c:66
+msgid "Task list"
+msgstr ""
+
+#: src/app/pending.c:66
+msgid "Journal list"
+msgstr ""
+
+#: src/app/pending.c:66
+msgid "Calendar unavailable"
+msgstr "Calendrier indisponible"
+
+#: src/app/pending.c:66
+msgid "Waiting to retry"
+msgstr "En attente d’une nouvelle tentative"
+
+#: src/app/pending.c:73
+msgid ""
+"Open a draft to review and retry. Discard removes only the local pending "
+"operation."
+msgstr ""
+"Ouvrez un brouillon pour vérifier et réessayer. Abandonner retire uniquement"
+" l’opération locale en attente."
+
+#: src/app/pending.c:73
+msgid ""
+"No queued changes. For attachment requests, open Attachment operations."
+msgstr ""
+"Aucune modification en attente. Pour les requêtes de pièces jointes, ouvrez "
+"les opérations correspondantes."
+
+#: src/app/pending.c:84
+msgid "Discarding pending change…"
+msgstr "Abandon de la modification en attente…"
+
+#: src/app/pending.c:84
+msgid "Loading pending changes…"
+msgstr "Chargement des modifications en attente…"
+
+#: src/app/pending.c:109
+msgid ""
+"Discard this local pending operation? Calendar data on the server is "
+"preserved."
+msgstr ""
+"Abandonner cette opération locale en attente ? Les données du calendrier sur"
+" le serveur seront conservées."
+
+#: src/app/pending.c:135 src/app/window.c:1437 src/app/window.c:1527
+msgid "Pending changes"
+msgstr "Modifications en attente"
+
+#: src/app/pending.c:136
+msgid "Open draft"
+msgstr "Ouvrir le brouillon"
+
+#: src/app/pending.c:136
+msgid "Discard pending change"
+msgstr "Abandonner la modification en attente"
+
+#: src/app/pending.c:140
+msgid "Attachment operations…"
+msgstr "Opérations sur les pièces jointes…"
+
+#: src/app/preferences.c:14 src/app/preferences.c:51 src/app/window.c:1443
+#: src/app/window.c:1527
+msgid "Preferences"
+msgstr "Préférences"
+
+#: src/app/preferences.c:16 src/app/preferences.c:57 src/app/preferences.c:59
+msgid "Language"
+msgstr "Langue"
+
+#: src/app/preferences.c:18 src/app/preferences.c:60
+msgid "System language"
+msgstr "Langue du système"
+
+#: src/app/preferences.c:20 src/app/preferences.c:68
+msgid "Continue running after closing calendar windows"
+msgstr "Continuer après la fermeture des fenêtres du calendrier"
+
+#: src/app/preferences.c:21 src/app/preferences.c:69
+msgid "Enable calendar reminders"
+msgstr "Activer les rappels du calendrier"
+
+#: src/app/preferences.c:21 src/app/preferences.c:70
+msgid "Start in the background when I log in"
+msgstr "Démarrer en arrière-plan à la connexion"
+
+#: src/app/preferences.c:22 src/app/preferences.c:65
+msgid "Language changes apply immediately to the calendar and panel popup."
+msgstr ""
+"Les changements de langue s’appliquent immédiatement au calendrier et à la "
+"fenêtre du panneau."
+
+#: src/app/preferences.c:23 src/app/preferences.c:71
+msgid ""
+"Background operation keeps calendars, pending changes and reminders up to "
+"date. Turning it off also disables login startup. Changes take effect "
+"immediately."
+msgstr ""
+"Le fonctionnement en arrière-plan actualise les calendriers, modifications "
+"en attente et rappels. Le désactiver désactive aussi le démarrage à la "
+"connexion. Les changements sont immédiats."
+
+#: src/app/preferences.c:38
+#, c-format
+msgid "Could not save preferences: %s"
+msgstr "Impossible d’enregistrer les préférences : %s"
+
+#: src/app/preferences.c:81
+#, c-format
+msgid "Could not load preferences: %s"
+msgstr "Impossible de charger les préférences : %s"
+
+#: src/app/proxy-editor.c:27
+msgid "Port"
+msgstr "Port"
+
+#: src/app/proxy-editor.c:37
+msgid "Network proxy"
+msgstr "Mandataire réseau"
+
+#: src/app/proxy-editor.c:41
+msgid "Keep current proxy profile"
+msgstr "Conserver le profil de mandataire actuel"
+
+#: src/app/proxy-editor.c:41
+msgid "Use system proxy settings"
+msgstr "Utiliser le mandataire du système"
+
+#: src/app/proxy-editor.c:41
+msgid "Connect directly"
+msgstr "Connexion directe"
+
+#: src/app/proxy-editor.c:41
+msgid "Manual proxy"
+msgstr "Mandataire manuel"
+
+#: src/app/proxy-editor.c:41
+msgid "Automatic proxy configuration (PAC)"
+msgstr "Configuration automatique du mandataire (PAC)"
+
+#: src/app/proxy-editor.c:41
+msgid "Use account proxy"
+msgstr "Utiliser le mandataire du compte"
+
+#: src/app/proxy-editor.c:48
+msgid "_HTTP proxy"
+msgstr "Mandataire _HTTP"
+
+#: src/app/proxy-editor.c:49
+msgid "H_TTPS proxy"
+msgstr "Mandataire H_TTPS"
+
+#: src/app/proxy-editor.c:50
+msgid "_SOCKS proxy"
+msgstr "Mandataire _SOCKS"
+
+#: src/app/proxy-editor.c:51
+msgid "_Bypass proxy for"
+msgstr "_Ignorer le mandataire pour"
+
+#: src/app/proxy-editor.c:52
+msgid "Comma-separated hosts or address ranges"
+msgstr "Hôtes ou plages d’adresses séparés par des virgules"
+
+#: src/app/proxy-editor.c:55
+msgid "_PAC address"
+msgstr "Adresse _PAC"
+
+#: src/app/proxy-editor.c:56
+msgid ""
+"Proxy changes apply to new connections. Use Reconnect to renew an active "
+"connection."
+msgstr ""
+"Les changements du mandataire s’appliquent aux nouvelles connexions. "
+"Utilisez Reconnecter pour renouveler une connexion active."
+
+#: src/app/repeat-editor.c:34
+msgid "Use YYYY-MM-DD for the inclusive end date"
+msgstr ""
+
+#: src/app/repeat-editor.c:38
+msgid "Check the recurrence settings"
+msgstr ""
+
+#: src/app/repeat-editor.c:41
+msgid "The event draft changed; reopen the recurrence editor"
+msgstr ""
+
+#: src/app/repeat-editor.c:62
+msgid "Recurrence"
+msgstr "Récurrence"
+
+#: src/app/repeat-editor.c:65
+msgid "Frequency"
+msgstr "Fréquence"
+
+#: src/app/repeat-editor.c:66
+msgid "No recurrence rule"
+msgstr "Aucune règle de récurrence"
+
+#: src/app/repeat-editor.c:66
+msgid "Daily"
+msgstr "Chaque jour"
+
+#: src/app/repeat-editor.c:66
+msgid "Weekly"
+msgstr "Chaque semaine"
+
+#: src/app/repeat-editor.c:66
+msgid "Monthly"
+msgstr "Chaque mois"
+
+#: src/app/repeat-editor.c:66
+msgid "Yearly"
+msgstr "Chaque année"
+
+#: src/app/repeat-editor.c:66
+msgid "Custom rule"
+msgstr "Règle personnalisée"
+
+#: src/app/repeat-editor.c:68
+msgid "Every (periods)"
+msgstr "Tous les (périodes)"
+
+#: src/app/repeat-editor.c:74
+msgid "Days of week"
+msgstr "Jours de la semaine"
+
+#: src/app/repeat-editor.c:74
+msgid "Week starts on"
+msgstr "Début de semaine"
+
+#: src/app/repeat-editor.c:76
+msgid "Monthly pattern"
+msgstr "Motif mensuel"
+
+#: src/app/repeat-editor.c:77
+msgid "Same day of month"
+msgstr "Même jour du mois"
+
+#: src/app/repeat-editor.c:77
+msgid "Same weekday occurrence"
+msgstr "Même occurrence du jour de semaine"
+
+#: src/app/repeat-editor.c:77
+msgid "Last weekday occurrence"
+msgstr "Dernière occurrence du jour de semaine"
+
+#: src/app/repeat-editor.c:77
+msgid "Last day of month"
+msgstr "Dernier jour du mois"
+
+#: src/app/repeat-editor.c:79
+msgid "Ends"
+msgstr "Se termine"
+
+#: src/app/repeat-editor.c:80
+msgid "Never"
+msgstr "Jamais"
+
+#: src/app/repeat-editor.c:80
+msgid "After occurrences"
+msgstr "Après des occurrences"
+
+#: src/app/repeat-editor.c:80
+msgid "Through date"
+msgstr "Jusqu’à la date"
+
+#: src/app/repeat-editor.c:81
+msgid "Total occurrences"
+msgstr "Nombre total d’occurrences"
+
+#: src/app/repeat-editor.c:83
+msgid "Choose date"
+msgstr "Choisir une date"
+
+#: src/app/repeat-editor.c:83
+msgid "Inclusive end date"
+msgstr "Date de fin incluse"
+
+#: src/app/repeat-editor.c:85 src/app/search.c:145
+msgid "Use date"
+msgstr "Utiliser la date"
+
+#: src/app/repeat-editor.c:87
+msgid ""
+"Patterns follow the event start date. Additional dates, excluded dates and "
+"exception events are retained. Custom rules can be edited in the RRULE field"
+" or iCalendar page."
+msgstr ""
+"Les motifs suivent la date de début. Dates supplémentaires, dates exclues et"
+" exceptions sont conservées. Les règles personnalisées se modifient dans "
+"RRULE ou sur la page iCalendar."
+
+#: src/app/repeat-editor.c:97
+#, c-format
+msgid "Start: %s (%s)"
+msgstr "Début : %s (%s)"
+
+#: src/app/search.c:67
+msgid "Show in calendar"
+msgstr "Afficher dans le calendrier"
+
+#: src/app/search.c:82
+msgid "Show more results"
+msgstr "Afficher plus de résultats"
+
+#: src/app/search.c:84
+#, c-format
+msgid "Showing %u of %u matching event"
+msgid_plural "Showing %u of %u matching events"
+msgstr[0] "%u sur %u événements correspondants affichés"
+msgstr[1] "%u sur %u événements correspondants affichés"
+
+#: src/app/search.c:84
+#, c-format
+msgid "%u matching event"
+msgid_plural "%u matching events"
+msgstr[0] "%u événement correspondant"
+msgstr[1] "%u événements correspondants"
+
+#: src/app/search.c:84
+msgid "No matching events"
+msgstr "Aucun événement correspondant"
+
+#: src/app/search.c:102 src/app/search.c:176
+msgid "All visible calendars"
+msgstr "Tous les calendriers visibles"
+
+#: src/app/search.c:109
+msgid "Search failed"
+msgstr "Échec de la recherche"
+
+#: src/app/search.c:121
+msgid "Choose a valid date range (YYYY-MM-DD)"
+msgstr "Choisissez une plage de dates valide (YYYY-MM-DD)"
+
+#: src/app/search.c:128
+msgid "Search cancelled"
+msgstr "Recherche annulée"
+
+#: src/app/search.c:129
+msgid "Press Search to load this date range"
+msgstr "Appuyez sur Rechercher pour charger cette plage de dates"
+
+#: src/app/search.c:170
+msgid "Search events"
+msgstr "Rechercher des événements"
+
+#: src/app/search.c:172
+msgid "Search text"
+msgstr "Texte recherché"
+
+#: src/app/search.c:172 src/app/window.c:1446 src/app/window.c:1529
+msgid "Search title, location and description"
+msgstr "Rechercher dans le titre, le lieu et la description"
+
+#: src/app/search.c:174
+msgid "From"
+msgstr "Du"
+
+#: src/app/search.c:174
+msgid "Through (inclusive)"
+msgstr "Au (inclus)"
+
+#: src/app/search.c:178 src/app/window.c:1429 src/app/window.c:1432
+#: src/app/window.c:1523
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/app/search.c:178
+msgid "Stop"
+msgstr "Arrêter"
+
+#: src/app/search.c:181
+msgid "Dates and times use the system time zone."
+msgstr "Les dates et heures utilisent le fuseau horaire du système."
+
+#: src/app/source-properties.c:88
+msgid "Calendar settings"
+msgstr "Paramètres du calendrier"
+
+#: src/app/source-properties.c:88
+msgid "Account settings"
+msgstr "Paramètres du compte"
+
+#: src/app/source-properties.c:96
+msgid "_Enabled"
+msgstr "_Activé"
+
+#: src/app/source-properties.c:101
+msgid "_Show events"
+msgstr "_Afficher les événements"
+
+#: src/app/source-properties.c:101
+msgid "_Show entries"
+msgstr "_Afficher les entrées"
+
+#: src/app/source-properties.c:102
+msgid "Default calendar for _new events"
+msgstr "Calendrier par défaut des _nouveaux événements"
+
+#: src/app/source-properties.c:107
+msgid "Authentication"
+msgstr "Authentification"
+
+#: src/app/source-properties.c:109
+msgid "CalDAV _address"
+msgstr "_Adresse CalDAV"
+
+#: src/app/source-properties.c:110
+msgid "_Username"
+msgstr "Nom d’_utilisateur"
+
+#: src/app/source-properties.c:112
+msgid "_Password"
+msgstr "Mot de _passe"
+
+#: src/app/source-properties.c:114
+msgid "Leave empty to keep the stored password"
+msgstr "Laissez vide pour conserver le mot de passe enregistré"
+
+#: src/app/source-properties.c:116 src/backends/source-settings.c:133
+msgid "Use Sign in / Reconnect to authorize this account"
+msgstr "Utilisez Se connecter / Reconnecter pour autoriser ce compte"
+
+#: src/app/source-properties.c:124
+msgid "_Refresh automatically"
+msgstr "_Actualiser automatiquement"
+
+#: src/app/source-properties.c:125
+msgid "Refresh interval (minutes)"
+msgstr "Intervalle d’actualisation (minutes)"
+
+#: src/app/source-properties.c:127
+msgid "Connection timeout (seconds)"
+msgstr "Délai de connexion (secondes)"
+
+#: src/app/transfer.c:48
+msgid "Saving pending operation…"
+msgstr ""
+
+#: src/app/transfer.c:60
+msgid "Move saved series"
+msgstr "Déplacer la série enregistrée"
+
+#: src/app/transfer.c:60
+msgid "Copy saved series"
+msgstr "Copier la série enregistrée"
+
+#: src/app/transfer.c:60
+msgid "Queue move"
+msgstr "Mettre le déplacement en attente"
+
+#: src/app/transfer.c:60
+msgid "Queue copy"
+msgstr "Mettre la copie en attente"
+
+#: src/app/transfer.c:62
+msgid ""
+"Move the complete saved series, including exceptions, to another calendar. "
+"The source is deleted after the destination is confirmed. Unsaved editor "
+"changes stay in the editor."
+msgstr ""
+"Déplacer toute la série enregistrée, exceptions comprises, vers un autre "
+"calendrier. La source est supprimée après confirmation de la destination. "
+"Les changements non enregistrés restent dans l’éditeur."
+
+#: src/app/transfer.c:62
+msgid ""
+"Copy the complete saved series, including exceptions, using a new UID. "
+"Unsaved editor changes stay in the editor."
+msgstr ""
+"Copier toute la série enregistrée, exceptions comprises, avec un nouvel UID."
+" Les changements non enregistrés restent dans l’éditeur."
+
+#: src/app/transfer.c:68
+msgid "Review calendar move"
+msgstr "Vérifier le déplacement de calendrier"
+
+#: src/app/transfer.c:68
+msgid "Retry move"
+msgstr "Réessayer le déplacement"
+
+#: src/app/transfer.c:72
+msgid ""
+"The destination was confirmed. The source is deleted only when its saved "
+"version still matches."
+msgstr ""
+
+#: src/app/transfer.c:72
+msgid "The source stays in place until the complete destination is confirmed."
+msgstr ""
+
+#: src/app/transfer.c:73
+msgid ""
+"Keep calendars ends this pending move and preserves the current data in both"
+" calendars. Closing keeps the operation for review."
+msgstr ""
+
+#: src/app/transfer.c:74
+msgid "Keep calendars"
+msgstr "Conserver les calendriers"
+
+#: src/app/window.c:362
+msgid "Choose another date for a timed event; this date has no local time."
+msgstr ""
+
+#: src/app/window.c:374
+msgid "Apply change to"
+msgstr "Appliquer la modification à"
+
+#: src/app/window.c:377
+msgid "Choose which occurrences to move. Review the change before saving."
+msgstr ""
+
+#: src/app/window.c:545
+#, c-format
+msgid "+%u more event"
+msgid_plural "+%u more events"
+msgstr[0] "+%u autre événement"
+msgstr[1] "+%u autres événements"
+
+#: src/app/window.c:665 src/app/window.c:1411 src/app/window.c:1520
+msgid "Month"
+msgstr "Mois"
+
+#: src/app/window.c:1061
+msgid "Add an account to display your calendars"
+msgstr "Ajoutez un compte pour afficher vos calendriers"
+
+#: src/app/window.c:1061
+msgid "All calendars are hidden — choose calendars to display"
+msgstr "Tous les calendriers sont masqués — choisissez ceux à afficher"
+
+#: src/app/window.c:1061
+msgid "No events in this date range"
+msgstr "Aucun événement dans cette plage de dates"
+
+#: src/app/window.c:1064 src/app/window.c:1080
+msgid "Refresh search results to locate this event."
+msgstr ""
+
+#: src/app/window.c:1282
+msgid "Enter a valid date in YYYY-MM-DD format"
+msgstr "Saisissez une date valide au format YYYY-MM-DD"
+
+#: src/app/window.c:1387 src/app/window.c:1523
+msgid "Previous period"
+msgstr "Période précédente"
+
+#: src/app/window.c:1388 src/app/window.c:1523
+msgid "Next period"
+msgstr "Période suivante"
+
+#: src/app/window.c:1404 src/app/window.c:1530
+msgid "Go to date"
+msgstr "Aller à une date"
+
+#: src/app/window.c:1411 src/app/window.c:1520
+msgid "Day"
+msgstr "Jour"
+
+#: src/app/window.c:1411 src/app/window.c:1520
+msgid "Three days"
+msgstr "Trois jours"
+
+#: src/app/window.c:1411 src/app/window.c:1520
+msgid "Week"
+msgstr "Semaine"
+
+#: src/app/window.c:1433 src/app/window.c:1434 src/app/window.c:1523
+msgid "Calendar menu"
+msgstr "Menu du calendrier"
+
+#: src/app/window.c:1439 src/app/window.c:1527
+msgid "Import ICS…"
+msgstr "Importer un fichier ICS…"
+
+#: src/app/window.c:1440 src/app/window.c:1527
+msgid "Export calendar…"
+msgstr "Exporter le calendrier…"
+
+#: src/app/window.c:1441 src/app/window.c:1527
+msgid "Search dates…"
+msgstr "Rechercher par dates…"
+
+#: src/backends/attachment.c:30
+#, c-format
+msgid "Choose an attachment up to %u MiB"
+msgstr ""
+
+#: src/backends/attachment.c:63
+msgid "Attachment download"
+msgstr ""
+
+#: src/backends/attachment.c:65 src/backends/managed-attachments.c:133
+msgid "Enable the account before downloading this attachment"
+msgstr ""
+
+#: src/backends/attachment.c:81
+msgid "The attachment server returned an invalid redirect"
+msgstr ""
+
+#: src/backends/attachment.c:85
+#, c-format
+msgid "Attachment download failed (HTTP %u)"
+msgstr ""
+
+#: src/backends/availability-cache.c:17
+msgid "The saved availability copy is damaged"
+msgstr ""
+
+#: src/backends/availability-cache.c:31
+msgid "The saved availability copy is busy"
+msgstr ""
+
+#: src/backends/availability-cache.c:40 src/backends/dav-sync-source.c:39
+#: src/backends/dav-sync-state.c:81 src/backends/inbox-actions.c:46
+#: src/backends/inbox-cache.c:37 src/backends/records-cache.c:38
+#: src/backends/resource-cache.c:60
+msgid "Calendar source was removed"
+msgstr ""
+
+#: src/backends/availability-cache.c:110 src/backends/availability.c:136
+msgid "The server's availability property contains invalid calendar data"
+msgstr ""
+
+#: src/backends/availability-pending.c:17
+msgid "Invalid pending availability operation"
+msgstr ""
+
+#: src/backends/availability-pending.c:92
+msgid ""
+"Availability changed. Review the original, pending and server versions."
+msgstr ""
+
+#: src/backends/availability-pending.c:103
+#: src/backends/availability-pending.c:163
+msgid "Restore the availability account before retrying this operation"
+msgstr ""
+
+#: src/backends/availability-pending.c:109
+msgid "Resolve the earlier pending availability change before this operation"
+msgstr ""
+
+#: src/backends/availability-pending.c:135
+msgid "Restore the availability account to release its saved server lock"
+msgstr ""
+
+#: src/backends/availability.c:50
+msgid "The availability response exceeds the supported size"
+msgstr ""
+
+#: src/backends/availability.c:64 src/backends/availability.c:270
+#: src/backends/availability.c:360
+msgid "The server returned invalid availability properties"
+msgstr ""
+
+#: src/backends/availability.c:102
+msgid "The server returned ambiguous availability properties"
+msgstr ""
+
+#: src/backends/availability.c:108 src/backends/availability.c:174
+#, c-format
+msgid "Unexpected availability response: HTTP %u"
+msgstr ""
+
+#: src/backends/availability.c:139 src/backends/availability.c:140
+#, c-format
+msgid "Cannot read availability: HTTP %u"
+msgstr ""
+
+#: src/backends/availability.c:162 src/backends/availability.c:215
+msgid "Choose an availability collection from this account's server"
+msgstr ""
+
+#: src/backends/availability.c:171
+msgid "The selected resource is not a calendar collection"
+msgstr ""
+
+#: src/backends/availability.c:203
+msgid "The availability account was removed. Keep the draft for review."
+msgstr ""
+
+#: src/backends/availability.c:209
+msgid "Enable this account before managing availability"
+msgstr ""
+
+#: src/backends/availability.c:222
+msgid "This collection does not advertise VAVAILABILITY storage"
+msgstr ""
+
+#: src/backends/availability.c:228 src/backends/availability.c:256
+msgid "The availability resource contains invalid calendar data"
+msgstr ""
+
+#: src/backends/availability.c:231 src/backends/availability.c:308
+msgid ""
+"Reload an availability resource with a strong entity tag before editing"
+msgstr ""
+
+#: src/backends/availability.c:236
+msgid "Invalid saved availability resource"
+msgstr ""
+
+#: src/backends/availability.c:240 src/backends/availability.c:241
+#: src/backends/availability.c:243
+#, c-format
+msgid "Availability request failed: HTTP %u"
+msgstr ""
+
+#: src/backends/availability.c:247
+msgid "Choose an availability resource directly inside this collection"
+msgstr ""
+
+#: src/backends/availability.c:278
+msgid "Query at most 2000 availability resources at a time"
+msgstr ""
+
+#: src/backends/availability.c:297
+msgid "The server returned ambiguous availability resources"
+msgstr ""
+
+#: src/backends/availability.c:302
+msgid "Select an availability collection before creating a resource"
+msgstr ""
+
+#: src/backends/availability.c:306
+msgid "Select an availability resource to delete"
+msgstr ""
+
+#: src/backends/availability.c:311
+msgid "Keep the saved availability identifier when editing this resource"
+msgstr ""
+
+#: src/backends/availability.c:314
+msgid "The server restricts this availability operation"
+msgstr ""
+
+#: src/backends/availability.c:318 src/backends/availability.c:371
+msgid "The availability resource exceeds the supported size"
+msgstr ""
+
+#: src/backends/availability.c:331
+msgid "Review the complete availability resource before retrying this change"
+msgstr ""
+
+#: src/backends/availability.c:368 src/backends/availability.c:380
+msgid "Read the scheduling inbox's availability property before editing it"
+msgstr ""
+
+#: src/backends/availability.c:377
+msgid "The availability inbox changed. Reload and review your draft."
+msgstr ""
+
+#: src/backends/availability.c:379 src/backends/dav-lock.c:184
+msgid "Release the saved server lock before changing availability"
+msgstr ""
+
+#: src/backends/availability.c:382 src/backends/availability.c:395
+msgid "Availability changed on the server. Compare your draft before saving."
+msgstr ""
+
+#: src/backends/availability.c:383 src/backends/availability.c:396
+msgid "The server restricts changes to this availability property"
+msgstr ""
+
+#: src/backends/availability.c:413
+msgid "Review the server's current availability before retrying this change"
+msgstr ""
+
+#: src/backends/availability.c:422
+msgid "Select the scheduling inbox for this saved server lock"
+msgstr ""
+
+#: src/backends/dav-collections.c:332
+msgid "Enter a calendar name and a valid color"
+msgstr ""
+
+#: src/backends/dav-collections.c:336
+msgid "Enter a calendar collection address"
+msgstr ""
+
+#: src/backends/dav-collections.c:353
+msgid "Select a calendar collection on the server"
+msgstr ""
+
+#: src/backends/dav-collections.c:353
+msgid "Select a calendar home on the server"
+msgstr ""
+
+#: src/backends/dav-collections.c:361 src/backends/dav-components.c:99
+msgid "Select at least one supported calendar component"
+msgstr ""
+
+#: src/backends/dav-components.c:8
+msgid "The server returned ambiguous calendar component information"
+msgstr ""
+
+#: src/backends/dav-components.c:19
+msgid "Choose a calendar collection from this account's credential origin"
+msgstr ""
+
+#: src/backends/dav-components.c:40
+msgid "The calendar component response exceeds the supported size"
+msgstr ""
+
+#: src/backends/dav-components.c:76
+#, c-format
+msgid "Calendar component query failed: HTTP %u"
+msgstr ""
+
+#: src/backends/dav-components.c:108
+#, c-format
+msgid "Calendar creation failed: HTTP %u"
+msgstr ""
+
+#: src/backends/dav-lock.c:24
+msgid "The server returned invalid lock information"
+msgstr ""
+
+#: src/backends/dav-lock.c:48
+msgid "Enable the account before changing calendar availability"
+msgstr ""
+
+#: src/backends/dav-lock.c:52
+msgid "Select a calendar on this account's server"
+msgstr ""
+
+#: src/backends/dav-lock.c:78
+#, c-format
+msgid "The server does not support the %s lock operation"
+msgstr ""
+
+#: src/backends/dav-lock.c:79
+#, c-format
+msgid "Calendar lock request failed (HTTP %u)"
+msgstr ""
+
+#: src/backends/dav-lock.c:130
+msgid "Inspect the saved calendar lock before continuing"
+msgstr ""
+
+#: src/backends/dav-lock.c:136
+msgid "The saved calendar lock changed. Reload it."
+msgstr ""
+
+#: src/backends/dav-lock.c:163
+msgid "Review the server lock information before clearing this saved lock"
+msgstr ""
+
+#: src/backends/dav-lock.c:180
+msgid "Use a saved connection identity when acquiring this server lock"
+msgstr ""
+
+#: src/backends/dav-lock.c:189
+#, c-format
+msgid "Server lock request failed (HTTP %u)"
+msgstr ""
+
+#: src/backends/dav-lock.c:190 src/backends/dav-lock.c:215
+msgid "The server returned an invalid availability lock token"
+msgstr ""
+
+#: src/backends/dav-lock.c:202
+msgid "Reload the saved server lock before releasing it"
+msgstr ""
+
+#: src/backends/dav-lock.c:209
+msgid "Use a saved connection identity when recovering this server lock"
+msgstr ""
+
+#: src/backends/dav-lock.c:213
+msgid "The saved server lock belongs to a different availability connection"
+msgstr ""
+
+#: src/backends/dav-sync-check.c:8
+msgid "Invalid synchronized calendar resource"
+msgstr ""
+
+#: src/backends/dav-sync-check.c:72
+msgid "The calendar changed while synchronization was being checked"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:20
+msgid "Select a CalDAV calendar"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:21
+msgid "Enable and authorize this account before synchronizing"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:23
+msgid "The calendar collection address is missing"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:28
+msgid "The account hierarchy is invalid"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:34
+msgid "The calendar account was removed"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:41
+msgid "The calendar connection changed during synchronization"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:59 src/backends/dav-sync.c:10
+msgid "Invalid collection synchronization response"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:74
+msgid "This collection does not support the selected calendar component"
+msgstr ""
+
+#: src/backends/dav-sync-source.c:109
+msgid "The calendar cache has not confirmed the synchronized resources"
+msgstr ""
+
+#: src/backends/dav-sync-state.c:24
+msgid "The saved collection synchronization state is damaged"
+msgstr ""
+
+#: src/backends/dav-sync-state.c:73
+msgid "Collection synchronization is busy"
+msgstr ""
+
+#: src/backends/dav-sync.c:159
+msgid ""
+"The collection endpoint changed; refresh its discovery before continuing"
+msgstr ""
+
+#: src/backends/dav-sync.c:165
+msgid "Invalid collection synchronization token"
+msgstr ""
+
+#: src/backends/dav-sync.c:194
+msgid "Collection synchronization exceeded its page limit"
+msgstr ""
+
+#: src/backends/edit.c:45 src/backends/free-busy.c:35
+msgid "The server returned an invalid time zone"
+msgstr ""
+
+#: src/backends/edit.c:67
+msgid "The server returned an invalid scheduling tag"
+msgstr ""
+
+#: src/backends/edit.c:78 src/backends/edit.c:85 src/backends/edit.c:99
+#: src/backends/edit.c:104 src/backends/edit.c:118 src/backends/edit.c:124
+msgid "The server returned invalid calendar data"
+msgstr ""
+
+#: src/backends/edit.c:87 src/backends/ical-file.c:37
+#: src/backends/ical-file.c:41
+#, c-format
+msgid "Reading calendar resource %s failed (HTTP %u)"
+msgstr ""
+
+#: src/backends/edit.c:129
+msgid "Editing requires a strong server ETag"
+msgstr ""
+
+#: src/backends/edit.c:145
+msgid "Several server resources use the same event UID"
+msgstr ""
+
+#: src/backends/edit.c:249 src/backends/edit.c:461 src/backends/edit.c:643
+msgid "Reload the event before saving changes"
+msgstr ""
+
+#: src/backends/edit.c:259 src/backends/edit.c:360 src/backends/edit.c:382
+#: src/backends/edit.c:464 src/backends/edit.c:577 src/backends/edit.c:595
+#: src/backends/edit.c:677
+msgid "The event changed while it was being edited"
+msgstr ""
+
+#: src/backends/edit.c:277 src/backends/edit.c:698
+msgid "Waiting for the calendar cache to refresh; retry saving"
+msgstr ""
+
+#: src/backends/edit.c:404 src/backends/future.c:152 src/backends/replay.c:95
+msgid "Choose this occurrence or the entire series for this meeting action"
+msgstr ""
+
+#: src/backends/edit.c:407 src/backends/edit.c:418
+msgid "An event with this UID already exists"
+msgstr ""
+
+#: src/backends/edit.c:430
+msgid "The event could not be serialized with its time zones"
+msgstr ""
+
+#: src/backends/edit.c:465 src/backends/edit.c:598
+msgid "The server returned an invalid ETag"
+msgstr ""
+
+#: src/backends/edit.c:556 src/calendar/import.c:107
+msgid "A calendar resource must contain one event UID"
+msgstr ""
+
+#: src/backends/edit.c:574 src/backends/meeting.c:13
+msgid ""
+"Choose a CalDAV calendar with automatic scheduling for this meeting action"
+msgstr ""
+
+#: src/backends/eds.c:62 src/backends/eds.c:70
+msgid ""
+"Use an HTTP(S) calendar URL and enter credentials in the account fields"
+msgstr ""
+
+#: src/backends/eds.c:156
+msgid "Select a proxy for the new account"
+msgstr ""
+
+#: src/backends/eds.c:166 src/backends/oauth-setup.c:59
+msgid "Refresh the account list to check the added account"
+msgstr ""
+
+#: src/backends/eds.c:250 src/backends/ical-file.c:82
+msgid "A stored event requires a UID"
+msgstr ""
+
+#: src/backends/eds.c:261
+msgid "Choose a positive query interval"
+msgstr ""
+
+#: src/backends/free-busy.c:16
+msgid "Choose a valid free/busy time range"
+msgstr ""
+
+#: src/backends/free-busy.c:27
+msgid "Participant availability requires an email address"
+msgstr ""
+
+#: src/backends/free-busy.c:46
+msgid ""
+"Availability was computed from current server calendar data because the "
+"free/busy report was unusable."
+msgstr ""
+
+#: src/backends/free-busy.c:56 src/backends/free-busy.c:78
+msgid "Select a local or CalDAV calendar for this query"
+msgstr ""
+
+#: src/backends/free-busy.c:102
+msgid "The participant query interface requires dates after 1970"
+msgstr ""
+
+#: src/backends/future.c:20
+msgid "The series changed while its future occurrences were being saved"
+msgstr ""
+
+#: src/backends/future.c:26
+msgid "The saved series split contains invalid calendar data"
+msgstr ""
+
+#: src/backends/future.c:35
+msgid "Unsupported series split format"
+msgstr ""
+
+#: src/backends/future.c:46
+msgid "The saved series split has inconsistent identifiers"
+msgstr ""
+
+#: src/backends/future.c:123 src/backends/future.c:149
+#: src/backends/meeting.c:24 src/calendar/meeting.c:95
+msgid "Select a recurring occurrence to split the series"
+msgstr ""
+
+#: src/backends/future.c:177
+msgid ""
+"The future series is saved; the original series still needs confirmation: "
+msgstr ""
+
+#: src/backends/ical-file.c:13
+msgid "Select a saved event to export"
+msgstr ""
+
+#: src/backends/ical-file.c:15 src/backends/transfer.c:13
+msgid "The saved event is no longer available"
+msgstr ""
+
+#: src/backends/ical-file.c:45
+#, c-format
+msgid "Calendar resource %s contains invalid data"
+msgstr ""
+
+#: src/backends/ical-file.c:53 src/backends/ical-file.c:67
+msgid "The server returned an incomplete calendar report"
+msgstr ""
+
+#: src/backends/import.c:10 src/calendar/import.c:114
+#: src/calendar/import.c:175
+msgid "The file contains no events"
+msgstr ""
+
+#: src/backends/import.c:22
+msgid ""
+"An event with this UID already exists. Review the import or create a copy."
+msgstr ""
+
+#: src/backends/import.c:49
+#, c-format
+msgid "A different time zone definition already uses %s"
+msgstr ""
+
+#: src/backends/inbox-actions.c:24
+msgid "The saved inbox acknowledgement is damaged"
+msgstr ""
+
+#: src/backends/inbox-actions.c:25
+msgid "The pending acknowledgement changed; refresh the inbox"
+msgstr ""
+
+#: src/backends/inbox-actions.c:115 src/backends/inbox.c:167
+msgid "The calendar connection changed; review this acknowledgement"
+msgstr ""
+
+#: src/backends/inbox-actions.c:119
+msgid "The inbox acknowledgement could not be submitted"
+msgstr ""
+
+#: src/backends/inbox-actions.c:131 src/backends/inbox-search.c:41
+#: src/backends/inbox.c:113 src/backends/inbox.c:115
+msgid "This account does not advertise an automatic scheduling inbox"
+msgstr ""
+
+#: src/backends/inbox-actions.c:132 src/backends/inbox.c:165
+msgid "Reload this inbox message before acknowledging it"
+msgstr ""
+
+#: src/backends/inbox-cache.c:14
+msgid "The saved inbox copy is damaged"
+msgstr ""
+
+#: src/backends/inbox-cache.c:28
+msgid "The saved inbox copy is busy"
+msgstr ""
+
+#: src/backends/inbox-search.c:43 src/backends/inbox-search.c:48
+msgid "Reload this inbox message before opening its event"
+msgstr ""
+
+#: src/backends/inbox-search.c:49 src/backends/inbox.c:99
+#: src/backends/inbox.c:169
+msgid "The inbox endpoint changed; refresh its discovery before continuing"
+msgstr ""
+
+#: src/backends/inbox-search.c:68
+msgid "The event organizer differs from the inbox message"
+msgstr ""
+
+#: src/backends/inbox.c:45
+msgid "The inbox message contains invalid scheduling data"
+msgstr ""
+
+#: src/backends/inbox.c:66
+msgid "The server returned a resource outside the scheduling inbox"
+msgstr ""
+
+#: src/backends/inbox.c:106
+#, c-format
+msgid "Unexpected inbox response: HTTP %u"
+msgstr ""
+
+#: src/backends/inbox.c:143 src/backends/inbox.c:157
+msgid "The server returned ambiguous inbox resources"
+msgstr ""
+
+#: src/backends/inbox.c:157
+msgid "The inbox message has no valid strong ETag"
+msgstr ""
+
+#: src/backends/inbox.c:162
+msgid "The server returned an invalid inbox response"
+msgstr ""
+
+#: src/backends/managed-attachments.c:29
+msgid "Use an HTTP(S) managed attachment URL"
+msgstr ""
+
+#: src/backends/managed-attachments.c:65
+msgid "The server returned invalid managed attachment capabilities"
+msgstr ""
+
+#: src/backends/managed-attachments.c:150
+msgid "The server did not identify a calendar home for this calendar"
+msgstr ""
+
+#: src/backends/managed-attachments.c:168
+msgid ""
+"Use a saved resource version and valid managed attachment operation "
+"parameters"
+msgstr ""
+
+#: src/backends/managed-attachments.c:203
+#, c-format
+msgid "Managed attachment request failed (HTTP %u)"
+msgstr ""
+
+#: src/backends/managed-attachments.c:211
+msgid ""
+"The attachment request succeeded. Reload the resource to check the server "
+"result."
+msgstr ""
+
+#: src/backends/managed-attachments.c:235
+#: src/backends/managed-attachments.c:238
+msgid "The selected managed attachment is no longer present"
+msgstr ""
+
+#: src/backends/managed-attachments.c:239
+msgid "Reload the event to select stored recurrence instances"
+msgstr ""
+
+#: src/backends/managed-attachments.c:239
+msgid "Reload the entry to select stored recurrence instances"
+msgstr ""
+
+#: src/backends/managed-attachments.c:244
+msgid "This calendar is read-only"
+msgstr ""
+
+#: src/backends/managed-attachments.c:255
+msgid "This server does not support the selected managed attachment operation"
+msgstr ""
+
+#: src/backends/managed-attachments.c:261
+msgid "The calendar resource belongs to a different server"
+msgstr ""
+
+#: src/backends/managed-attachments.c:275
+msgid ""
+"The attachment response belongs to a different event. Review the server "
+"result."
+msgstr ""
+
+#: src/backends/managed-attachments.c:275
+msgid ""
+"The attachment response belongs to a different resource. Review the server "
+"result."
+msgstr ""
+
+#: src/backends/managed-attempt.c:69 src/backends/managed-attempt.c:110
+msgid "The saved managed attachment operation changed. Reload it."
+msgstr ""
+
+#: src/backends/managed-attempt.c:91
+msgid "Invalid saved attachment record name"
+msgstr ""
+
+#: src/backends/managed-attempt.c:97
+msgid "The saved attachment record does not match its resource"
+msgstr ""
+
+#: src/backends/managed-attempt.c:107 src/backends/managed-attempt.c:114
+msgid "Select a saved attachment record"
+msgstr ""
+
+#: src/backends/managed-resource.c:31
+msgid "Select a calendar, task list or journal list"
+msgstr ""
+
+#: src/backends/meeting.c:15
+msgid "The calendar server does not advertise automatic meeting scheduling"
+msgstr ""
+
+#: src/backends/meeting.c:17
+msgid "The prepared meeting identity is no longer available on this account"
+msgstr ""
+
+#: src/backends/meeting.c:32
+#, c-format
+msgid "Could not resolve recurrence time zone: %s"
+msgstr ""
+
+#: src/backends/oauth-authorization.c:43
+msgid "OAuth providers must use distinct callback addresses"
+msgstr ""
+
+#: src/backends/oauth-authorization.c:54 src/backends/oauth-request.c:96
+msgid ""
+"The OAuth provider must supply HTTPS endpoints, a client identifier and a "
+"valid callback address"
+msgstr ""
+
+#: src/backends/oauth-authorization.c:74 src/backends/oauth-request.c:131
+msgid "The account connection changed during OAuth authorization"
+msgstr ""
+
+#: src/backends/oauth-request.c:65 src/backends/oauth-request.c:69
+msgid "Could not generate an OAuth authorization request"
+msgstr ""
+
+#: src/backends/oauth-request.c:124
+msgid "The OAuth provider supplied conflicting authorization parameters"
+msgstr ""
+
+#: src/backends/oauth-request.c:142
+msgid "The OAuth authorization request has already been used or cancelled"
+msgstr ""
+
+#: src/backends/oauth-request.c:146 src/backends/oauth-request.c:150
+msgid "The OAuth response has an unexpected callback address"
+msgstr ""
+
+#: src/backends/oauth-request.c:148
+msgid "The OAuth response does not match this authorization request"
+msgstr ""
+
+#: src/backends/oauth-request.c:152 src/backends/oauth-source.c:173
+msgid "OAuth authorization was rejected by the provider"
+msgstr ""
+
+#: src/backends/oauth-request.c:153
+msgid "The OAuth provider returned an invalid authorization response"
+msgstr ""
+
+#: src/backends/oauth-request.c:161
+msgid ""
+"The OAuth authorization response must be validated before exchanging a code"
+msgstr ""
+
+#: src/backends/oauth-setup.c:49
+msgid "An account already uses this connection"
+msgstr ""
+
+#: src/backends/oauth-setup.c:67 src/backends/oauth-setup.c:73
+#: src/backends/oauth-source.c:164 src/backends/oauth-source.c:206
+msgid "The account connection changed during authorization; sign in again"
+msgstr ""
+
+#: src/backends/oauth-source.c:18
+msgid "Lock OAuth credentials"
+msgstr ""
+
+#: src/backends/oauth-source.c:55
+msgid "The OAuth provider must supply a valid HTTPS token endpoint"
+msgstr ""
+
+#: src/backends/oauth-source.c:159
+msgid ""
+"OAuth authorization could not be completed; unlock the keyring or sign in "
+"again"
+msgstr ""
+
+#: src/backends/oauth-source.c:160
+msgid "The OAuth provider returned an invalid token response"
+msgstr ""
+
+#: src/backends/oauth-source.c:161 src/backends/oauth-source.c:168
+msgid "The OAuth provider's certificate could not be verified"
+msgstr ""
+
+#: src/backends/oauth-source.c:163
+msgid "The OAuth provider did not respond in time"
+msgstr ""
+
+#: src/backends/oauth-source.c:171
+msgid "The OAuth provider is limiting requests; try again later"
+msgstr ""
+
+#: src/backends/oauth-source.c:172
+msgid "The OAuth provider is temporarily unavailable"
+msgstr ""
+
+#: src/backends/outbox.c:40
+msgid "Create pending-operation directory"
+msgstr ""
+
+#: src/backends/outbox.c:42
+msgid "Open pending-operation directory"
+msgstr ""
+
+#: src/backends/outbox.c:45 src/backends/outbox.c:67
+msgid "Open pending-operation lock"
+msgstr ""
+
+#: src/backends/outbox.c:46 src/backends/outbox.c:70
+msgid "Lock pending operations"
+msgstr ""
+
+#: src/backends/outbox.c:59
+msgid "Invalid pending-operation identifier"
+msgstr ""
+
+#: src/backends/outbox.c:69
+msgid "This pending operation is open or synchronizing"
+msgstr ""
+
+#: src/backends/outbox.c:104
+msgid "Invalid pending calendar operation"
+msgstr ""
+
+#: src/backends/outbox.c:160
+msgid "Unsupported or damaged pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:177
+msgid "Create pending-operation file"
+msgstr ""
+
+#: src/backends/outbox.c:182
+msgid "Write pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:185
+msgid "Persist pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:186
+msgid "Close pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:187
+msgid "Commit pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:188
+msgid "Persist pending-operation directory"
+msgstr ""
+
+#: src/backends/outbox.c:260
+#, c-format
+msgid "Pending operation %s: "
+msgstr ""
+
+#: src/backends/outbox.c:275
+msgid "Remove pending operation"
+msgstr ""
+
+#: src/backends/outbox.c:276
+msgid "Persist pending-operation removal"
+msgstr ""
+
+#: src/backends/proxy.c:118
+msgid ""
+"Enter valid proxy hosts and ports, or a valid HTTP, HTTPS or file PAC "
+"address"
+msgstr ""
+
+#: src/backends/proxy.c:173
+msgid ""
+"The selected proxy profile is unavailable; choose a proxy in the account "
+"settings"
+msgstr ""
+
+#: src/backends/records-cache.c:15
+msgid "The saved task or journal copy is damaged"
+msgstr ""
+
+#: src/backends/records-cache.c:29
+msgid "The saved task or journal copy is busy"
+msgstr ""
+
+#: src/backends/records-pending.c:8
+msgid "Invalid pending task or journal operation"
+msgstr ""
+
+#: src/backends/records-pending.c:63
+msgid ""
+"This task or journal resource changed. Review the pending draft before "
+"retrying."
+msgstr ""
+
+#: src/backends/records-pending.c:67
+msgid "The task or journal connection changed. Review its pending operation."
+msgstr ""
+
+#: src/backends/records-pending.c:109
+msgid "Local pending entry discarded"
+msgstr ""
+
+#: src/backends/records-pending.c:123
+#, c-format
+msgid "Saved locally; review is required: %s"
+msgstr ""
+
+#: src/backends/records-pending.c:123
+msgid "Saved locally; synchronization is pending."
+msgstr ""
+
+#: src/backends/records.c:23 src/backends/records.c:172
+msgid "Select a matching task or journal list"
+msgstr ""
+
+#: src/backends/records.c:96
+msgid ""
+"The task due value must follow its start and match its date or date-time "
+"type"
+msgstr ""
+
+#: src/backends/records.c:103
+msgid ""
+"Use one valid task or journal UID resource, including DTSTAMP and distinct "
+"recurrence identifiers"
+msgstr ""
+
+#: src/backends/records.c:168
+msgid "The server returned an incomplete task or journal report"
+msgstr ""
+
+#: src/backends/records.c:240
+#, c-format
+msgid "Could not save an offline copy: %s"
+msgstr ""
+
+#: src/backends/records.c:250
+#, c-format
+msgid "Showing a saved copy from %s. %s"
+msgstr ""
+
+#: src/backends/records.c:274
+msgid "Select a saved task or journal entry"
+msgstr ""
+
+#: src/backends/records.c:276
+msgid "This list is read-only"
+msgstr ""
+
+#: src/backends/records.c:279
+msgid "Keep the saved resource UID when editing"
+msgstr ""
+
+#: src/backends/records.c:282
+msgid ""
+"This resource changed. Refresh the list and compare your draft before "
+"saving."
+msgstr ""
+
+#: src/backends/records.c:316
+msgid "Use valid time zone definitions"
+msgstr ""
+
+#: src/backends/replay.c:56 src/backends/replay.c:93
+msgid "Use the availability connection to recover this operation"
+msgstr ""
+
+#: src/backends/resource-cache.c:43
+msgid "Calendar resource cache is busy"
+msgstr ""
+
+#: src/backends/resource-cache.c:131
+msgid "No valid saved calendar resource"
+msgstr ""
+
+#: src/backends/resource-cache.c:146
+msgid "Invalid calendar resource"
+msgstr ""
+
+#: src/backends/resource-cache.c:157
+msgid "Calendar cache generation exhausted"
+msgstr ""
+
+#: src/backends/scheduling.c:25
+msgid ""
+"The server advertised an invalid or different-origin scheduling endpoint"
+msgstr ""
+
+#: src/backends/scheduling.c:50 src/backends/scheduling.c:54
+msgid "The server returned ambiguous scheduling properties"
+msgstr ""
+
+#: src/backends/scheduling.c:63
+msgid "The server returned an invalid scheduling address"
+msgstr ""
+
+#: src/backends/scheduling.c:90
+msgid "The server did not advertise a scheduling principal"
+msgstr ""
+
+#: src/backends/scheduling.c:102
+msgid "The server did not advertise a scheduling address"
+msgstr ""
+
+#: src/backends/scheduling.c:103
+#, c-format
+msgid "Choose a scheduling address from this account: %s"
+msgstr ""
+
+#: src/backends/scheduling.c:116
+msgid "No scheduling response for this participant"
+msgstr ""
+
+#: src/backends/scheduling.c:135
+msgid "The scheduling response does not match this request"
+msgstr ""
+
+#: src/backends/scheduling.c:140 src/backends/scheduling.c:142
+msgid "The server returned an invalid scheduling response"
+msgstr ""
+
+#: src/backends/scheduling.c:145
+msgid "The server did not advertise a scheduling outbox"
+msgstr ""
+
+#: src/backends/source-settings.c:56
+msgid "No authentication"
+msgstr ""
+
+#: src/backends/source-settings.c:125
+msgid "Enter a name, a valid calendar color and valid connection intervals"
+msgstr ""
+
+#: src/backends/transfer.c:11
+msgid "Choose a different calendar for the move"
+msgstr ""
+
+#: src/backends/transfer.c:23
+msgid "Enable the source calendar to continue this move"
+msgstr ""
+
+#: src/backends/transfer.c:30
+msgid ""
+"The destination already contains this event UID. Keep both calendars and "
+"review the move."
+msgstr ""
+
+#: src/backends/transfer.c:36
+msgid "The destination changed. Keep both calendars and review the move."
+msgstr ""
+
+#: src/backends/transfer.c:40
+msgid "Confirm the destination before completing this move"
+msgstr ""
+
+#: src/backends/transfer.c:45
+msgid "The source event is still present. Review the move before retrying."
+msgstr ""
+
+#: src/backends/transfer.c:53
+msgid "The source event changed. Keep both calendars and review the move."
+msgstr ""
+
+#: src/calendar/alarm.c:8
+msgid "Check the reminder trigger, description and repeat interval"
+msgstr ""
+
+#: src/calendar/alarm.c:16
+msgid "Edit this reminder in the iCalendar page"
+msgstr ""
+
+#: src/calendar/alarm.c:43 src/calendar/alarm.c:48
+msgid "Enter the UTC reminder time as YYYY-MM-DD HH:MM:SS"
+msgstr ""
+
+#: src/calendar/attachment.c:19 src/calendar/attachment.c:21
+msgid "attachment"
+msgstr ""
+
+#: src/calendar/attachment.c:30
+msgid "Enter a valid attachment filename and media type"
+msgstr ""
+
+#: src/calendar/attachment.c:44
+msgid "Enter an absolute attachment URI"
+msgstr ""
+
+#: src/calendar/attachment.c:66
+msgid "Use a Base64 embedded attachment or an HTTP(S) download link"
+msgstr ""
+
+#: src/calendar/attachment.c:69
+msgid "The attachment contains invalid Base64 data"
+msgstr ""
+
+#: src/calendar/availability-fields.c:24
+msgid "The selected availability component no longer exists"
+msgstr ""
+
+#: src/calendar/availability-fields.c:60
+msgid "Enter a valid availability URL"
+msgstr ""
+
+#: src/calendar/availability-fields.c:62
+msgid "Enter a valid availability classification or busy type"
+msgstr ""
+
+#: src/calendar/availability-fields.c:63 src/calendar/availability-fields.c:65
+#: src/calendar/availability-fields.c:70 src/calendar/availability-fields.c:73
+msgid "Enter one recurrence rule or duration value"
+msgstr ""
+
+#: src/calendar/availability-fields.c:84
+msgid "Choose a known time zone or a time zone defined in this calendar"
+msgstr ""
+
+#: src/calendar/availability-fields.c:93
+msgid "Enter date-times as YYYY-MM-DD HH:MM:SS and choose their time zones"
+msgstr ""
+
+#: src/calendar/availability-fields.c:102
+msgid ""
+"Use THISANDFUTURE with a recurrence identifier, or leave the range empty"
+msgstr ""
+
+#: src/calendar/availability-fields.c:110
+msgid "Enter availability details before applying changes"
+msgstr ""
+
+#: src/calendar/availability-fields.c:115
+msgid "Availability priority must be between 0 and 9"
+msgstr ""
+
+#: src/calendar/availability-fields.c:138
+msgid "Select an available period to remove"
+msgstr ""
+
+#: src/calendar/availability-fields.c:156
+#: src/calendar/availability-fields.c:169
+msgid "Select an available period to edit recurrence dates"
+msgstr ""
+
+#: src/calendar/availability-fields.c:171
+msgid "The selected recurrence date no longer exists"
+msgstr ""
+
+#: src/calendar/availability-fields.c:172
+msgid "Select a recurrence date to remove"
+msgstr ""
+
+#: src/calendar/availability-fields.c:173
+msgid "Choose an additional date, excluded date, or additional period"
+msgstr ""
+
+#: src/calendar/availability-fields.c:175
+msgid "Enter a recurrence date and its time zone"
+msgstr ""
+
+#: src/calendar/availability-fields.c:179 src/calendar/placement.c:6
+msgid "Choose an end after the start"
+msgstr ""
+
+#: src/calendar/availability-fields.c:181
+msgid "Enter a positive recurrence period duration"
+msgstr ""
+
+#: src/calendar/availability-fields.c:183
+msgid "Enter a valid recurrence date or period"
+msgstr ""
+
+#: src/calendar/availability-fields.c:191
+msgid "Select an available period for the exception"
+msgstr ""
+
+#: src/calendar/availability-fields.c:193
+msgid "Enter the original occurrence date for this exception"
+msgstr ""
+
+#: src/calendar/availability.c:13
+msgid ""
+"Use valid VAVAILABILITY profiles with unique identifiers, UTC or zoned date-"
+"times, and valid AVAILABLE recurrence families."
+msgstr ""
+
+#: src/calendar/availability.c:93
+msgid ""
+"Choose a valid time zone, start date, weekdays, and a start time before the "
+"end time."
+msgstr ""
+
+#: src/calendar/availability.c:124
+msgid "Preview an availability range of at most one year."
+msgstr ""
+
+#: src/calendar/availability.c:138
+msgid "Preview at most 256 availability profiles at a time."
+msgstr ""
+
+#: src/calendar/availability.c:153 src/calendar/recurrence.c:139
+#: src/calendar/recurrence.c:248
+msgid "The availability recurrence produces too many instances."
+msgstr ""
+
+#: src/calendar/availability.c:176
+msgid "Complete calendar availability is required for the preview range"
+msgstr ""
+
+#: src/calendar/availability.c:181
+msgid "The calendar has too many busy periods for this preview"
+msgstr ""
+
+#: src/calendar/availability.c:196
+msgid "The preview contains invalid or incomplete time periods"
+msgstr ""
+
+#: src/calendar/bundle.c:24 src/calendar/import.c:87
+msgid "Each time zone requires one distinct TZID"
+msgstr ""
+
+#: src/calendar/bundle.c:30 src/calendar/import.c:72
+#, c-format
+msgid "The file does not define time zone %s"
+msgstr ""
+
+#: src/calendar/bundle.c:46
+msgid "The calendar contains invalid resources"
+msgstr ""
+
+#: src/calendar/bundle.c:49
+msgid "Several resources use the same event UID"
+msgstr ""
+
+#: src/calendar/bundle.c:79
+msgid "Stored calendar resources must use ordinary calendar data"
+msgstr ""
+
+#: src/calendar/bundle.c:80
+msgid "The resources use different calendar scales"
+msgstr ""
+
+#: src/calendar/bundle.c:88
+msgid "This export view handles event calendars (VEVENT)"
+msgstr ""
+
+#: src/calendar/bundle.c:91
+msgid "The calendar contains ambiguous event resources"
+msgstr ""
+
+#: src/calendar/details.c:25 src/calendar/details.c:31
+msgid "Choose a valid event detail value"
+msgstr ""
+
+#: src/calendar/event.c:264
+msgid "Expected a VEVENT component"
+msgstr ""
+
+#: src/calendar/event.c:268 src/calendar/import.c:93 src/calendar/import.c:95
+#: src/calendar/import.c:105 src/calendar/import.c:139
+msgid "Correct the iCalendar syntax errors"
+msgstr ""
+
+#: src/calendar/event.c:271 src/calendar/import.c:96 src/calendar/import.c:170
+msgid "A valid event UID is required"
+msgstr ""
+
+#: src/calendar/event.c:276
+msgid "A valid start is required"
+msgstr ""
+
+#: src/calendar/event.c:289
+msgid "End must follow start with the same value type"
+msgstr ""
+
+#: src/calendar/event.c:294
+msgid "Choose an end time or a duration"
+msgstr ""
+
+#: src/calendar/event.c:332 src/calendar/event.c:338
+msgid "Enter dates as YYYY-MM-DD HH:MM:SS"
+msgstr ""
+
+#: src/calendar/event.c:369
+msgid "Use an IANA time zone, UTC, or floating"
+msgstr ""
+
+#: src/calendar/event.c:378
+msgid ""
+"The event time zone is unavailable. Reload the event before choosing a time."
+msgstr ""
+
+#: src/calendar/free-busy.c:61
+msgid "The server returned invalid free/busy data"
+msgstr ""
+
+#: src/calendar/free-busy.c:84
+msgid "Complete availability is required for every participant"
+msgstr ""
+
+#: src/calendar/import.c:11 src/calendar/import.c:39
+msgid "Choose one complete UTF-8 VCALENDAR file"
+msgstr ""
+
+#: src/calendar/import.c:86
+msgid "The file contains an invalid time zone definition"
+msgstr ""
+
+#: src/calendar/import.c:97 src/calendar/import.c:144
+msgid "Meeting messages require the scheduling workflow"
+msgstr ""
+
+#: src/calendar/import.c:102
+msgid "This import view accepts event calendars (VEVENT)"
+msgstr ""
+
+#: src/calendar/import.c:109
+msgid "The file contains duplicate events or recurrence identifiers"
+msgstr ""
+
+#: src/calendar/import.c:116
+msgid "Choose an iCalendar version 2.0 file"
+msgstr ""
+
+#: src/calendar/meeting.c:55 src/calendar/meeting.c:109
+msgid "Choose a meeting action and calendar identity"
+msgstr ""
+
+#: src/calendar/meeting.c:57
+msgid "A meeting action keeps the event and recurrence identifiers"
+msgstr ""
+
+#: src/calendar/meeting.c:58
+msgid "A meeting requires one organizer"
+msgstr ""
+
+#: src/calendar/meeting.c:59 src/calendar/meeting.c:111
+msgid "Choose a valid calendar identity"
+msgstr ""
+
+#: src/calendar/meeting.c:60 src/calendar/meeting.c:63
+msgid "This meeting action requires server scheduling for its recipients"
+msgstr ""
+
+#: src/calendar/meeting.c:64
+msgid "Each meeting attendee requires a valid calendar address"
+msgstr ""
+
+#: src/calendar/meeting.c:66
+msgid "Merge duplicate attendee addresses before scheduling this meeting"
+msgstr ""
+
+#: src/calendar/meeting.c:69
+msgid "Add at least one attendee to the meeting"
+msgstr ""
+
+#: src/calendar/meeting.c:71
+msgid "Restore the meeting status before preparing an invitation"
+msgstr ""
+
+#: src/calendar/meeting.c:72
+msgid "Save the meeting before preparing its cancellation"
+msgstr ""
+
+#: src/calendar/meeting.c:73
+msgid "Use the organizer's calendar identity for invitations and cancellation"
+msgstr ""
+
+#: src/calendar/meeting.c:74
+msgid "Add an attendee other than the organizer"
+msgstr ""
+
+#: src/calendar/meeting.c:75
+msgid "An existing meeting keeps its organizer"
+msgstr ""
+
+#: src/calendar/meeting.c:76
+msgid "Meeting cancellation requires cancelled status"
+msgstr ""
+
+#: src/calendar/meeting.c:78
+msgid "Save the received meeting before preparing a reply"
+msgstr ""
+
+#: src/calendar/meeting.c:79
+msgid "The organizer must update this cancelled meeting before a reply"
+msgstr ""
+
+#: src/calendar/meeting.c:80
+msgid "Use an attendee's calendar identity to reply"
+msgstr ""
+
+#: src/calendar/meeting.c:82
+msgid "This calendar identity is not a meeting attendee"
+msgstr ""
+
+#: src/calendar/meeting.c:84
+msgid "The participation status does not match the prepared reply"
+msgstr ""
+
+#: src/calendar/meeting.c:88
+msgid ""
+"A reply keeps the organizer's meeting details; review other unsaved changes "
+"first"
+msgstr ""
+
+#: src/calendar/meeting.c:104
+msgid "Choose an invitation to change the recurrence rule"
+msgstr ""
+
+#: src/calendar/people.c:45
+msgid "Enter a calendar address as an email address or an absolute URI"
+msgstr ""
+
+#: src/calendar/people.c:45
+msgid "Enter an absolute URI for the directory"
+msgstr ""
+
+#: src/calendar/people.c:53
+msgid "Participant fields contain unsupported control characters"
+msgstr ""
+
+#: src/calendar/people.c:76 src/calendar/people.c:80 src/calendar/people.c:103
+msgid "Choose a valid participant field value"
+msgstr ""
+
+#: src/calendar/people.c:89
+msgid "Participation fields belong to attendees"
+msgstr ""
+
+#: src/calendar/people.c:98
+msgid "Enter a calendar address for each person"
+msgstr ""
+
+#: src/calendar/people.c:104
+msgid "Keep one organizer for this event"
+msgstr ""
+
+#: src/calendar/preferences.c:33
+#, c-format
+msgid "Unsupported preferences version: %d"
+msgstr ""
+
+#: src/calendar/preferences.c:48
+#, c-format
+msgid "Could not create the settings directory: %s"
+msgstr ""
+
+#: src/calendar/preferences.c:118
+msgid "Enable background operation before enabling login startup."
+msgstr ""
+
+#: src/calendar/preferences.c:121
+msgid "The calendar executable is unavailable for login startup."
+msgstr ""
+
+#: src/calendar/preferences.c:149
+msgid "Choose a supported language"
+msgstr ""
+
+#: src/calendar/recurrence.c:69
+msgid "Use valid RDATE periods with one duration for each recurrence start."
+msgstr ""
+
+#: src/calendar/recurrence.c:155 src/calendar/recurrence.c:174
+msgid "The recurrence duration is outside the supported date range."
+msgstr ""
+
+#: src/calendar/repeat.c:103
+msgid "Enter a valid iCalendar recurrence rule"
+msgstr ""
+
+#: src/calendar/repeat.c:122
+msgid ""
+"Enter a valid inclusive end date on or after the event start (YYYY-MM-DD)"
+msgstr ""
+
+#: src/calendar/repeat.c:135
+msgid "Use the iCalendar page to set an end date for this time zone"
+msgstr ""
+
+#: src/calendar/repeat.c:146
+msgid "Check the recurrence interval and end condition"
+msgstr ""
+
+#: src/calendar/repeat.c:153
+msgid "Include the weekday of the event start"
+msgstr ""
+
+#: src/calendar/repeat.c:161
+msgid "The event start must match the selected last-day pattern"
+msgstr ""
+
+#: src/calendar/snapshot.c:11
+msgid "Sign-in required — open Accounts in Calendar"
+msgstr "Connexion requise — ouvrez Comptes dans le calendrier"
+
+#: src/calendar/snapshot.c:12
+msgid "Offline — showing available calendar data"
+msgstr "Hors ligne — affichage des données disponibles"
+
+#: src/calendar/snapshot.c:17
+#, c-format
+msgid "%u pending change"
+msgid_plural "%u pending changes"
+msgstr[0] "%u modification en attente"
+msgstr[1] "%u modifications en attente"
+
+#: src/calendar/watch.c:58 src/calendar/watch.c:60
+#: src/service/collection-monitor.c:72 src/service/inbox-monitor.c:74
+msgid "Operation was cancelled"
+msgstr "Opération annulée"
+
+#: src/panel/clock-fuzzy.c:80
+msgid "Night"
+msgstr "Nuit"
+
+#: src/panel/clock-fuzzy.c:81
+msgid "Early morning"
+msgstr "Tôt le matin"
+
+#: src/panel/clock-fuzzy.c:82
+msgid "Morning"
+msgstr "Matin"
+
+#: src/panel/clock-fuzzy.c:83
+msgid "Almost noon"
+msgstr "Presque midi"
+
+#: src/panel/clock-fuzzy.c:84
+msgid "Noon"
+msgstr "midi"
+
+#: src/panel/clock-fuzzy.c:85
+msgid "Afternoon"
+msgstr "Après-midi"
+
+#: src/panel/clock-fuzzy.c:86
+msgid "Evening"
+msgstr "Soir"
+
+#: src/panel/clock-fuzzy.c:87
+msgid "Late evening"
+msgstr "Tard le soir"
+
+#: src/panel/clock-fuzzy.c:93
+#, no-c-format
+msgid "%0 o'clock"
+msgstr "%0 heures"
+
+#: src/panel/clock-fuzzy.c:94
+#, no-c-format
+msgid "five past %0"
+msgstr "%0 heures cinq"
+
+#: src/panel/clock-fuzzy.c:95
+#, no-c-format
+msgid "ten past %0"
+msgstr "%0 heures dix"
+
+#: src/panel/clock-fuzzy.c:96
+#, no-c-format
+msgid "quarter past %0"
+msgstr "%0 heures et quart"
+
+#: src/panel/clock-fuzzy.c:97
+#, no-c-format
+msgid "twenty past %0"
+msgstr "%0 heures vingt"
+
+#: src/panel/clock-fuzzy.c:98
+#, no-c-format
+msgid "twenty five past %0"
+msgstr "%0 heures vingt-cinq"
+
+#: src/panel/clock-fuzzy.c:99
+#, no-c-format
+msgid "half past %0"
+msgstr "%0 heures et demi"
+
+#: src/panel/clock-fuzzy.c:100
+#, no-c-format
+msgid "twenty five to %1"
+msgstr "%1 heures moins vingt-cinq"
+
+#: src/panel/clock-fuzzy.c:101
+#, no-c-format
+msgid "twenty to %1"
+msgstr "%1 heures moins vingt"
+
+#: src/panel/clock-fuzzy.c:102
+#, no-c-format
+msgid "quarter to %1"
+msgstr "%1 heures moins le quart"
+
+#: src/panel/clock-fuzzy.c:103
+#, no-c-format
+msgid "ten to %1"
+msgstr "%1 heures moins dix"
+
+#: src/panel/clock-fuzzy.c:104
+#, no-c-format
+msgid "five to %1"
+msgstr "%1 heures moins cinq"
+
+#: src/panel/clock-fuzzy.c:105
+#, no-c-format
+msgid "%1 o'clock"
+msgstr "%1 heures"
+
+#: src/panel/clock-fuzzy.c:111
+#, no-c-format
+msgctxt "one"
+msgid "%0 o'clock"
+msgstr "%0 heure"
+
+#: src/panel/clock-fuzzy.c:112
+#, no-c-format
+msgctxt "one"
+msgid "five past %0"
+msgstr "%0 heure cinq"
+
+#: src/panel/clock-fuzzy.c:113
+#, no-c-format
+msgctxt "one"
+msgid "ten past %0"
+msgstr "%0 heure dix"
+
+#: src/panel/clock-fuzzy.c:114
+#, no-c-format
+msgctxt "one"
+msgid "quarter past %0"
+msgstr "%0 heure et quart"
+
+#: src/panel/clock-fuzzy.c:115
+#, no-c-format
+msgctxt "one"
+msgid "twenty past %0"
+msgstr "%0 heure vingt"
+
+#: src/panel/clock-fuzzy.c:116
+#, no-c-format
+msgctxt "one"
+msgid "twenty five past %0"
+msgstr "%0 heure vingt-cinq"
+
+#: src/panel/clock-fuzzy.c:117
+#, no-c-format
+msgctxt "one"
+msgid "half past %0"
+msgstr "%0 heure et demi"
+
+#: src/panel/clock-fuzzy.c:118
+#, no-c-format
+msgctxt "one"
+msgid "twenty five to %1"
+msgstr "%1 heure moins vingt-cinq"
+
+#: src/panel/clock-fuzzy.c:119
+#, no-c-format
+msgctxt "one"
+msgid "twenty to %1"
+msgstr "%1 heure moins vingt"
+
+#: src/panel/clock-fuzzy.c:120
+#, no-c-format
+msgctxt "one"
+msgid "quarter to %1"
+msgstr "%1 heure moins le quart"
+
+#: src/panel/clock-fuzzy.c:121
+#, no-c-format
+msgctxt "one"
+msgid "ten to %1"
+msgstr "%1 heure moins dix"
+
+#: src/panel/clock-fuzzy.c:122
+#, no-c-format
+msgctxt "one"
+msgid "five to %1"
+msgstr "%1 heure moins cinq"
+
+#: src/panel/clock-fuzzy.c:123
+#, no-c-format
+msgctxt "one"
+msgid "%1 o'clock"
+msgstr "%1 heure"
+
+#: src/panel/clock-fuzzy.c:127
+msgctxt "am"
+msgid "one"
+msgstr "une"
+
+#: src/panel/clock-fuzzy.c:128
+msgctxt "am"
+msgid "two"
+msgstr "deux"
+
+#: src/panel/clock-fuzzy.c:129
+msgctxt "am"
+msgid "three"
+msgstr "trois"
+
+#: src/panel/clock-fuzzy.c:130
+msgctxt "am"
+msgid "four"
+msgstr "quatre"
+
+#: src/panel/clock-fuzzy.c:131
+msgctxt "am"
+msgid "five"
+msgstr "cinq"
+
+#: src/panel/clock-fuzzy.c:132
+msgctxt "am"
+msgid "six"
+msgstr "six"
+
+#: src/panel/clock-fuzzy.c:133
+msgctxt "am"
+msgid "seven"
+msgstr "sept"
+
+#: src/panel/clock-fuzzy.c:134
+msgctxt "am"
+msgid "eight"
+msgstr "huit"
+
+#: src/panel/clock-fuzzy.c:135
+msgctxt "am"
+msgid "nine"
+msgstr "neuf"
+
+#: src/panel/clock-fuzzy.c:136
+msgctxt "am"
+msgid "ten"
+msgstr "dix"
+
+#: src/panel/clock-fuzzy.c:137
+msgctxt "am"
+msgid "eleven"
+msgstr "onze"
+
+#: src/panel/clock-fuzzy.c:139
+msgctxt "am"
+msgid "twelve"
+msgstr "douze"
+
+#: src/panel/clock-fuzzy.c:143
+msgctxt "pm"
+msgid "one"
+msgstr "une"
+
+#: src/panel/clock-fuzzy.c:144
+msgctxt "pm"
+msgid "two"
+msgstr "deux"
+
+#: src/panel/clock-fuzzy.c:145
+msgctxt "pm"
+msgid "three"
+msgstr "trois"
+
+#: src/panel/clock-fuzzy.c:146
+msgctxt "pm"
+msgid "four"
+msgstr "quatre"
+
+#: src/panel/clock-fuzzy.c:147
+msgctxt "pm"
+msgid "five"
+msgstr "cinq"
+
+#: src/panel/clock-fuzzy.c:148
+msgctxt "pm"
+msgid "six"
+msgstr "six"
+
+#: src/panel/clock-fuzzy.c:149
+msgctxt "pm"
+msgid "seven"
+msgstr "sept"
+
+#: src/panel/clock-fuzzy.c:150
+msgctxt "pm"
+msgid "eight"
+msgstr "huit"
+
+#: src/panel/clock-fuzzy.c:151
+msgctxt "pm"
+msgid "nine"
+msgstr "neuf"
+
+#: src/panel/clock-fuzzy.c:152
+msgctxt "pm"
+msgid "ten"
+msgstr "dix"
+
+#: src/panel/clock-fuzzy.c:153
+msgctxt "pm"
+msgid "eleven"
+msgstr "onze"
+
+#: src/panel/clock-fuzzy.c:155
+msgctxt "pm"
+msgid "twelve"
+msgstr "douze"
+
+#: src/panel/clock.c:50
+msgctxt "Date"
+msgid "%A %d %B %Y"
+msgstr "%A %d %B %Y"
+
+#: src/panel/clock.c:191
+msgid "Week %V"
+msgstr "Semaine %V"
+
+#: src/panel/clock.c:329 src/panel/clock.c:651 data/clock-dialog.glade:90
+msgid "Clock"
+msgstr "Horloge"
+
+#: src/panel/clock.c:532
+msgid "Failed to execute clock command"
+msgstr "Impossible d’exécuter la commande de l’horloge"
+
+#: src/panel/clock.c:608
+msgid "Clock, calendars and daily agenda"
+msgstr "Horloge, calendriers et programme du jour"
+
+#: src/panel/clock.c:1099
+msgid "Enter a valid date and time format with valid Pango markup."
+msgstr ""
+
+#: src/panel/clock.c:1124
+msgid ""
+"Enter a valid timezone name, UTC offset, POSIX expression, or timezone file "
+"path."
+msgstr ""
+
+#: src/panel/clock.c:1237
+msgid "Custom Format"
+msgstr "Format personnalisé"
+
+#: src/panel/clock.c:1300
+#, c-format
+msgid "Failed to execute command \"%s\"."
+msgstr "Impossible d’exécuter la commande « %s »."
+
+#: src/service/reminders.c:169
+msgid "OK"
+msgstr "OK"
+
+#: src/service/synchronization.c:21
+#, c-format
+msgid "Calendar synchronization failed (%s, error %d)"
+msgstr "Échec de synchronisation du calendrier (%s, erreur %d)"
+
+#: data/clock-dialog.glade:14
+msgid "Decimal"
+msgstr "Décimal"
+
+#: data/clock-dialog.glade:17
+msgid "Sexagesimal"
+msgstr "Sexagésimal"
+
+#: data/clock-dialog.glade:20
+msgid "Binary time"
+msgstr "Heure binaire"
+
+#: data/clock-dialog.glade:31
+msgid "Date, then time"
+msgstr "Date, puis heure"
+
+#: data/clock-dialog.glade:34
+msgid "Time, then date"
+msgstr "Heure, puis date"
+
+#: data/clock-dialog.glade:37
+msgid "Date Only"
+msgstr "Date seule"
+
+#: data/clock-dialog.glade:40
+msgid "Time Only"
+msgstr "Heure seule"
+
+#: data/clock-dialog.glade:72
+msgid "Analog"
+msgstr "Analogique"
+
+#: data/clock-dialog.glade:75
+msgid "Binary"
+msgstr "Binaire"
+
+#: data/clock-dialog.glade:78
+msgid "Digital"
+msgstr "Numérique"
+
+#: data/clock-dialog.glade:81
+msgid "Fuzzy"
+msgstr "Vague"
+
+#: data/clock-dialog.glade:84
+msgid "LCD"
+msgstr "LCD"
+
+#: data/clock-dialog.glade:106
+msgid "_Close"
+msgstr "_Fermer"
+
+#: data/clock-dialog.glade:121
+msgid "_Help"
+msgstr "_Aide"
+
+#: data/clock-dialog.glade:173
+msgid ""
+"Enter a timezone name (for example America/New_York), UTC offset (for "
+"example +08:00), POSIX expression, or path to a TZif file. Leave empty to "
+"use the system timezone."
+msgstr ""
+
+#: data/clock-dialog.glade:184
+msgid "Time_zone:"
+msgstr "Fuseau _horaire :"
+
+#: data/clock-dialog.glade:195
+msgid "Time and Date _Settings..."
+msgstr ""
+
+#: data/clock-dialog.glade:215
+msgid "Time Settings"
+msgstr "Paramètres heure"
+
+#: data/clock-dialog.glade:251
+msgid ""
+"If set, this command is run when the plugin is left-clicked, instead of "
+"displaying the default calendar."
+msgstr ""
+"Si cette option est activée, cette commande est exécutée lorsque l’on clique"
+" avec le bouton gauche de la souris sur le plugin, au lieu d’afficher le "
+"calendrier par défaut."
+
+#: data/clock-dialog.glade:262
+msgid "Co_mmand:"
+msgstr "_Commande :"
+
+#: data/clock-dialog.glade:274
+msgid "_Show week numbers"
+msgstr "Afficher les numéros de _semaine"
+
+#: data/clock-dialog.glade:330 data/clock-dialog.glade:670
+#: data/clock-dialog.glade:792
+msgid ""
+"The format describes the date and time parts to insert into the panel. For "
+"example, %Y will be substituted with the year, %m with the month and %d with"
+" the day. Similarly, <b></b> tags will make the text bold. See the \"Help\" "
+"page for additional information."
+msgstr ""
+"Le format décrit les parties de la date et de l’heure à insérer dans le "
+"tableau de bord. Par exemple, %Y sera remplacé par l’année, %m par le mois "
+"et %d par le jour. De même, les balises <b> </b> afficheront le texte en "
+"gras. Voir la page « Aide » pour plus d’informations."
+
+#: data/clock-dialog.glade:359
+msgid "_Tooltip format:"
+msgstr "Format de l’info_bulle :"
+
+#: data/clock-dialog.glade:372 data/clock-dialog.glade:620
+msgid "_Layout:"
+msgstr "T_ype :"
+
+#: data/clock-dialog.glade:406
+msgid "Appearance"
+msgstr "Apparence"
+
+#: data/clock-dialog.glade:436
+msgid "Sho_w AM/PM"
+msgstr "_Afficher AM/PM"
+
+#: data/clock-dialog.glade:451
+msgid "Fl_ash time separators"
+msgstr "Séparateurs de temps cl_ignotants"
+
+#: data/clock-dialog.glade:466
+msgid "24-_hour clock"
+msgstr "Horloge 24 _heures"
+
+#: data/clock-dialog.glade:509
+msgid "Binary mode:"
+msgstr "Mode binaire :"
+
+#: data/clock-dialog.glade:525
+msgid "Display _seconds"
+msgstr "Afficher les _secondes"
+
+#. I18N: the fuzziness the *precision* of the fuzzy clock. Time steps of 5, 15
+#. or parts of the day.
+#: data/clock-dialog.glade:546
+msgid "F_uzziness:"
+msgstr "_Précision :"
+
+#: data/clock-dialog.glade:580
+msgid "Show _inactive segments"
+msgstr "Montrer segments _inactifs"
+
+#: data/clock-dialog.glade:595
+msgid "Show gri_d"
+msgstr "Afficher une _grille"
+
+#: data/clock-dialog.glade:641 data/clock-dialog.glade:763
+msgid "Font:"
+msgstr "Police :"
+
+#: data/clock-dialog.glade:654 data/clock-dialog.glade:776
+msgid "Format:"
+msgstr "Format :"
+
+#: data/clock-dialog.glade:671 data/clock-dialog.glade:793
+msgid ""
+"The format describes the date and time parts to insert into the panel. For "
+"example, %Y will be substituted with the year, %m with the month and %d with"
+" the day. Similarly, &lt;b&gt;&lt;/b&gt; tags will make the text bold. See "
+"the &quot;Help&quot; page for additional information."
+msgstr ""
+"Le format décrit les parties de la date et de l’heure à insérer dans le "
+"tableau de bord. Par exemple, %Y sera remplacé par l’année, %m par le mois "
+"et %dpar le jour. De même, les balises &lt;b&gt;&lt;/b&gt;  rendront le "
+"texte en gras. Voir la page &quot;Help&quot; pour plus d’informations."
+
+#: data/clock-dialog.glade:745
+msgid "Time"
+msgstr "Heure"
+
+#: data/clock-dialog.glade:872
+msgid "Clock Options"
+msgstr "Options de l’horloge"

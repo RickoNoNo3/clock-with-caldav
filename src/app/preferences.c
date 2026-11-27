@@ -11,12 +11,14 @@ static void disconnected(GtkWidget *window G_GNUC_UNUSED,Dialog *self) { g_signa
 static void release(gpointer data) { Dialog *self=data; g_signal_handlers_disconnect_by_data(self->preferences,self); g_object_unref(self->preferences); g_free(self); }
 static void update(CwcPreferences *preferences,Dialog *self) {
   self->updating=TRUE;
+  gtk_widget_set_default_direction(cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
   gtk_window_set_title(GTK_WINDOW(self->window),_("Preferences"));
   gtk_button_set_label(GTK_BUTTON(gtk_dialog_get_widget_for_response(GTK_DIALOG(self->window),GTK_RESPONSE_CLOSE)),_("Close"));
   gtk_label_set_text(GTK_LABEL(self->language_label),_("Language"));atk_object_set_name(gtk_widget_get_accessible(self->language),_("Language"));
   gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(self->language));
   gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"",_("System language"));
-  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"zh_CN","简体中文");gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"en","English");
+  gsize count;const CwcLanguage *languages=cwc_preferences_languages(&count);
+  for(gsize i=0;i<count;i++) gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),languages[i].code,languages[i].name);
   gtk_button_set_label(GTK_BUTTON(self->background),_("Continue running after closing calendar windows"));
   gtk_button_set_label(GTK_BUTTON(self->reminders),_("Enable calendar reminders"));gtk_button_set_label(GTK_BUTTON(self->autostart),_("Start in the background when I log in"));
   gtk_label_set_text(GTK_LABEL(self->hint),_("Language changes apply immediately to the calendar and panel popup."));
@@ -58,8 +60,7 @@ GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences
   self->language=gtk_combo_box_text_new();gtk_widget_set_name(self->language,"preferences-language");
   atk_object_set_name(gtk_widget_get_accessible(self->language),_("Language"));
   gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"",_("System language"));
-  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"zh_CN","简体中文");
-  gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(self->language),"en","English");
+
   gtk_box_pack_end(GTK_BOX(language_row),self->language,TRUE,TRUE,0);gtk_box_pack_start(GTK_BOX(box),language_row,FALSE,FALSE,0);
   g_signal_connect(self->language,"changed",G_CALLBACK(language_changed),self);
   GtkWidget *hint=self->hint=gtk_label_new(_("Language changes apply immediately to the calendar and panel popup."));

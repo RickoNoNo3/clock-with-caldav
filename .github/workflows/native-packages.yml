@@ -1,0 +1,104 @@
+name: Native packages
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-packages-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare source archive and AUR recipe
+        run: |
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct)
+          version=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import package; print(package.version())")
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          python3 tools/package.py source --output dist
+          python3 tools/release.py recipes "dist/clock-with-caldav-$version.tar.xz"
+          tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner -C dist/aur -cf - PKGBUILD .SRCINFO LICENSE | gzip -n > "dist/clock-with-caldav-$version-aur.tar.gz"
+          python3 tools/release.py checksums dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-and-aur
+          path: |
+            dist/*.tar.xz
+            dist/*-aur.tar.gz
+          if-no-files-found: error
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: ubuntu22.04, kind: deb, image: 'ubuntu:22.04', runner: ubuntu-24.04, arch: amd64}
+          - {target: ubuntu22.04, kind: deb, image: 'ubuntu:22.04', runner: ubuntu-24.04-arm, arch: arm64}
+          - {target: ubuntu24.04, kind: deb, image: 'ubuntu:24.04', runner: ubuntu-24.04, arch: amd64}
+          - {target: ubuntu24.04, kind: deb, image: 'ubuntu:24.04', runner: ubuntu-24.04-arm, arch: arm64}
+          - {target: ubuntu26.04, kind: deb, image: 'ubuntu:26.04', runner: ubuntu-24.04, arch: amd64}
+          - {target: ubuntu26.04, kind: deb, image: 'ubuntu:26.04', runner: ubuntu-24.04-arm, arch: arm64}
+          - {target: debian12, kind: deb, image: 'debian:12', runner: ubuntu-24.04, arch: amd64}
+          - {target: debian12, kind: deb, image: 'debian:12', runner: ubuntu-24.04-arm, arch: arm64}
+          - {target: debian13, kind: deb, image: 'debian:13', runner: ubuntu-24.04, arch: amd64}
+          - {target: debian13, kind: deb, image: 'debian:13', runner: ubuntu-24.04-arm, arch: arm64}
+          - {target: fedora44, kind: rpm, image: 'fedora:44', runner: ubuntu-24.04, arch: x86_64}
+          - {target: fedora44, kind: rpm, image: 'fedora:44', runner: ubuntu-24.04-arm, arch: aarch64}
+          - {target: arch, kind: arch, image: 'archlinux:base-devel', runner: ubuntu-24.04, arch: x86_64}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 40
+    env:
+      LANG: en_US.UTF-8
+      CWC_BUILD_JOBS: '4'
+    steps:
+      - name: Bootstrap target container
+        shell: sh
+        run: |
+          case '${{ matrix.kind }}' in
+            deb) apt-get update; apt-get install -y ca-certificates git python3 xz-utils ;;
+            rpm) dnf install -y ca-certificates git python3 tar xz ;;
+            arch) pacman -Syu --noconfirm --needed ca-certificates git python tar xz ;;
+          esac
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: tools/ci-native-deps.sh '${{ matrix.kind }}'
+      - name: Build native package
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct)
+          python3 tools/update-translations.py --check-only
+          python3 tools/release.py build '${{ matrix.kind }}' --target '${{ matrix.target }}' --output "$GITHUB_WORKSPACE/dist"
+      - name: Install, launch, reinstall and remove package
+        run: tools/ci-package-smoke.sh '${{ matrix.kind }}' "$GITHUB_WORKSPACE/dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}-${{ matrix.arch }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [source, packages]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate release checksums
+        run: python3 tools/release.py checksums release-assets
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes release-assets/*
