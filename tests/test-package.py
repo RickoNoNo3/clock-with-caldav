@@ -85,11 +85,13 @@ class SourceArchive(unittest.TestCase):
     def test_public_documents_and_screenshots(self):
         for name in ("README.md", "PLAN.md"):
             (self.root / name).write_text("# Clock with CalDAV\n")
+        (self.root / "doc").mkdir()
+        (self.root / "doc/DEV_GUIDE.md").write_text("# Developer Guide\n")
         (self.root / "docs/screenshots").mkdir(parents=True)
         (self.root / "docs/screenshots/calendar-week.png").write_bytes(b"screenshot")
-        with patch.object(package, "SOURCE_ITEMS", ("README.md", "PLAN.md", "docs")):
+        with patch.object(package, "SOURCE_ITEMS", ("README.md", "PLAN.md", "doc", "docs")):
             names = [name for name, _ in package.source_files()]
-            self.assertEqual(names, ["PLAN.md", "README.md", "docs/screenshots/calendar-week.png"])
+            self.assertEqual(names, ["PLAN.md", "README.md", "doc/DEV_GUIDE.md", "docs/screenshots/calendar-week.png"])
             (self.root / "docs/extra.md").write_text("unlisted document\n")
             with self.assertRaisesRegex(ValueError, "Markdown documents"):
                 package.source_files()

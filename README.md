@@ -29,7 +29,7 @@
 - **Four-View Desktop Calendar**: Switch seamlessly between **Day**, **Three days**, **Week**, and **Month** views from a single-row toolbar. Date navigation reads from the local cache for immediate grid rendering and smooth horizontal page transitions, while the **Today** highlight updates automatically across midnight, clock changes, or system wake-up without shifting your current view range or scroll position.
 - **Standard `VEVENT` Event Editing**: Create, edit, and delete timed, all-day, and multi-day events with independent start and end time zones, recurrence rules and exceptions, scoped edits (**This occurrence**, **Entire series**, or **This and future occurrences**), desktop notification reminders, inline or server-managed attachments, `.ics` import/export, cross-calendar copy/move, and a raw **iCalendar** tab.
 - **CalDAV Sync & Offline Reliability**: Connect **Google**, **iCloud**, **CalDAV**, and read-only **iCal URL** subscriptions via Evolution Data Server (EDS). Enable or disable accounts independently from showing, hiding, or recoloring individual calendars. Changes made offline are queued in **Pending changes** and replayed automatically, with interactive conflict review if a remote event changes before your edit is synced.
-- **Desktop Integration & Localization**: Built in C with GTK 3, `libxfce4panel-2.0`, `libsecret`, and `libnotify`. Includes English (`en`) and Simplified Chinese (`简体中文`) translations that can be switched live in **Preferences** without restarting or losing unsaved editor text.
+- **Desktop Integration & Localization**: Uses your desktop theme, credential store, and notification service. English and Simplified Chinese (`简体中文`) can be switched live in **Preferences** while preserving unsaved editor text.
 
 ---
 
@@ -44,70 +44,7 @@
 | Fedora | Copr RPM repository | Next |
 | Debian | Signed APT repository with Debian-specific builds | As needed |
 
-### Install a Package File
-
-If you already have a `.deb` built for your distribution release and CPU architecture, install it directly from the directory containing the file. For example, using the current amd64 package filename:
-
-```sh
-sudo apt install ./clock-with-caldav_0.1.0-1_amd64.deb
-clock-with-caldav
-```
-
-Add **Clock with CalDAV** through **Panel Preferences → Items → Add**. If the panel needs to rescan newly installed items, restart it with `xfce4-panel -r`.
-
-## Build from Source
-
-### 1. Install Dependencies
-
-Clock with CalDAV requires Meson (`>= 0.59`), Ninja, a C11 compiler, Python 3, GTK 3 (`>= 3.24`), GLib/GIO (`>= 2.66`), Xfce Panel & UI libraries (`>= 4.16`, `libxfconf-0 >= 4.14`), Evolution Data Server (`>= 3.40`), `libical-glib` (`>= 3.0.8`), `libnotify` (`>= 0.7`), `libsecret-1`, `libxml-2.0`, and `json-glib-1.0`.
-
-<details>
-<summary><strong>Debian / Ubuntu dependency installation command</strong></summary>
-
-```sh
-sudo apt install \
-  build-essential python3 meson ninja-build pkg-config gettext \
-  libgtk-3-dev libglib2.0-dev libgtk-layer-shell-dev \
-  libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev libxfconf-0-dev \
-  libecal2.0-dev libedataserver1.2-dev libedataserverui1.2-dev \
-  libical-dev libxml2-dev libnotify-dev libsecret-1-dev libjson-glib-dev \
-  evolution-data-server xfce4-panel glib-networking ca-certificates
-```
-
-</details>
-
-### 2. Build and Install
-
-Using `tools/dev.py` automatically matches `libxfce4panel-2.0`'s library directory layout and installs to `~/.local` by default:
-
-```sh
-python3 tools/dev.py setup --build-dir build --prefix="$HOME/.local"
-python3 tools/dev.py build --build-dir build
-python3 tools/dev.py install --build-dir build
-```
-
-Launch the calendar application:
-
-```sh
-~/.local/bin/clock-with-caldav
-```
-
-<details>
-<summary><strong>Adding the Plugin to Xfce Panel & User-Prefix Discovery Notes</strong></summary>
-
-Right-click the Xfce panel → **Panel** → **Panel Preferences…** → **Items** → **Add**, and select **Clock with CalDAV** (`时钟与日历`).
-
-If you installed to `$HOME/.local` rather than `/usr`, note how `xfce4-panel` locates plugins:
-
-1. **Matching `libdir`**: `xfce4-panel` loads plugin modules from the same relative `libdir` (`lib`, `lib64`, or `lib/<multiarch-triplet>`) that `libxfce4panel-2.0` was built with. `python3 tools/dev.py setup` configures this automatically; if invoking `meson setup` directly, pass `--libdir`:
-   ```sh
-   panel_prefix="$(pkg-config --variable=prefix libxfce4panel-2.0)"
-   panel_libdir="$(pkg-config --variable=libdir libxfce4panel-2.0)"
-   meson setup build --prefix="$HOME/.local" --libdir="${panel_libdir#"${panel_prefix}"/}"
-   ```
-2. **Session `XDG_DATA_DIRS`**: The standard default `XDG_DATA_DIRS` (`/usr/local/share:/usr/share`) does not include `$HOME/.local/share`. For a running `xfce4-panel` process to discover `$HOME/.local/share/xfce4/panel/plugins/clock-with-caldav.desktop` and D-Bus services in `$HOME/.local`, export `XDG_DATA_DIRS="$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"` in your desktop session startup file (such as `~/.xsessionrc` or `~/.profile`), then **log out and log back in** (or install system-wide with `--prefix=/usr`).
-
-</details>
+For manual package installation, source builds, and development instructions, see the [Developer Guide](doc/DEV_GUIDE.md).
 
 ---
 
@@ -117,7 +54,7 @@ Open the calendar menu (`F10` or the top-right menu button) → **Accounts**, th
 
 | Entry | Required Input | Notes |
 | --- | --- | --- |
-| **Google** | Account email address, optional name | Signs in via browser OAuth 2.0 and discovers calendars automatically. Requires an Evolution Data Server build configured with Google OAuth client credentials. |
+| **Google** | Account email address, optional name | Signs in via browser OAuth 2.0 and discovers calendars automatically. See the [setup requirements](doc/DEV_GUIDE.md#oauth-prerequisites). |
 | **iCloud** | Apple Account email, app-specific password, optional name | Connects to `https://caldav.icloud.com/` and discovers your iCloud calendars. |
 | **CalDAV** | Server URL (`https://...`), username, password, optional name | Automatically discovers calendars on Nextcloud, Radicale, Baïkal, or other CalDAV servers. |
 | **iCal URL** | `http://`, `https://`, or `webcal://` URL, optional name | Creates an automatically refreshed, read-only calendar subscription. |
@@ -138,52 +75,9 @@ Each account form includes expandable proxy settings (System, PAC URL, or manual
 | Preview event details | Hover over an event in any calendar view or the panel popup |
 | Reschedule or resize an event | Drag the event or its top/bottom edges (drag to the left/right view edge to turn pages across periods) |
 | Save changes in the event editor | `Ctrl+S` or click **Save** |
-| Configure language, background sync & reminders | **Calendar menu → Preferences** (or `clock-with-caldav --preferences`) |
+| Configure language, background sync & reminders | **Calendar menu → Preferences** |
 
 Adjusting **Start** automatically shifts **End** by the same offset to preserve the event's duration until you manually edit **End** in that dialog.
-
-<details>
-<summary><strong>Command-Line Options, Repository Structure & Local Packaging</strong></summary>
-
-### Command-Line Options
-
-```sh
-clock-with-caldav [OPTION…]
-```
-
-- `--date YYYY-MM-DD` — Open the calendar window at the given date
-- `--new-event` — Open the new-event editor (optionally with `--date YYYY-MM-DD` and `--timezone TZID`)
-- `--timezone TZID` — Time zone identifier for `--new-event`
-- `--calendar UID --event UID [--rid RID]` — Open a specific event or recurring occurrence
-- `--pending ID` — Open a queued offline draft or conflict review item
-- `--preferences` — Open the language, background service, and reminder preferences dialog
-- `--background` — Run background synchronization and reminders without opening a window
-- `--quit` — Stop the running calendar and reminder service
-
-### Repository Layout
-
-- `src/panel/` — Xfce Panel clock plugin and five clock mode renderers
-- `src/app/` — Main window, panel agenda, event editor, date-time picker, accounts, search, import/export, and preferences
-- `src/calendar/` — Recurrence, time zones, layout, cached snapshot queries, and iCalendar field preservation
-- `src/backends/` — EDS integration, CalDAV discovery & delta sync, OAuth setup, proxy/TLS, local cache, and offline outbox
-- `src/service/` — Background sync monitor, authentication handler, and desktop notification reminders
-- `data/`, `po/`, `packaging/`, `tests/`, `tools/` — Desktop/panel descriptors, translations (`en`, `zh_CN`), packaging metadata, tests, and build utilities
-
-### Local Source Archive & Package Generation
-
-```sh
-# Deterministic source archive (.tar.xz + .sha256)
-python3 tools/package.py source --output dist
-
-# Local Debian binary package (.deb) via direct dpkg-deb backend or debhelper
-python3 tools/package.py deb --output dist --deb-backend direct
-python3 tools/package.py deb --output dist --deb-backend debhelper
-
-# Local RPM package (requires rpmbuild)
-python3 tools/package.py rpm --output dist
-```
-
-</details>
 
 ---
 
@@ -197,29 +91,13 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 
 ## TODO
 
-### Distribution Roadmap
+**Priority: AUR + Ubuntu PPA → Fedora Copr → Debian APT repository as needed → official distribution repositories.**
 
-**Priority: AUR + Ubuntu PPA → Fedora Copr → Debian APT repository as needed → official distribution repositories.** Native channels deliver the complete panel plugin and calendar application together. Maintainer-run repositories and official distribution inclusion have separate publication and review processes.
+- [ ] Publish GitHub release downloads for supported systems and architectures.
+- [ ] Publish the stable Arch Linux AUR package.
+- [ ] Open an Ubuntu / Xubuntu PPA.
+- [ ] Publish Fedora packages through Copr.
+- [ ] Provide a signed Debian APT repository as needed.
+- [ ] Pursue official distribution repository inclusion.
 
-#### Release Foundation
-
-- [x] Maintain Debian packaging metadata, an RPM spec, and local source / `.deb` build tooling in this repository.
-- [x] Include the README, screenshots, license notices, and SHA-256 checksums in local release artifacts.
-- [ ] Publish a tagged GitHub release with immutable source archives and checksums; declare the distribution-release and CPU-architecture build matrix against the GTK, Xfce, and EDS requirements.
-- [ ] Set publishable maintainer contacts and signing identities, and automate clean target builds with install, upgrade, removal, panel discovery, and calendar-startup checks. Preserve user accounts and calendar data across package upgrades and removal.
-
-#### First Wave: AUR + Ubuntu PPA
-
-- [ ] **AUR:** add a stable `PKGBUILD` and generated `.SRCINFO`, pinned release sources and checksums, dependencies, maintainer metadata, and recipe licensing; check existing package names, validate in a clean Arch build environment, and submit the package. See the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines).
-- [ ] **Ubuntu / Xubuntu PPA:** prepare signed Debian source packages for the selected Ubuntu releases, build them in Launchpad, and publish the actual PPA address and APT installation instructions. See [Launchpad package uploads](https://ubuntu.com/docs/launchpad/user/how-to/packaging/ppa-package-upload/).
-- [ ] Add the live channel links and verified installation commands to **Direct Installation**, together with supported releases, architectures, and update instructions.
-
-#### Next: Fedora Copr
-
-- [ ] Adapt the RPM spec to the selected Fedora targets, confirm native plugin paths and dependencies, produce an SRPM, and configure Copr builds from tagged releases. Publish the project address and repository-enable instructions after successful target builds. See the [Copr user documentation](https://docs.copr.fedorainfracloud.org/user_documentation.html).
-
-#### Expansion and Maintenance
-
-- [ ] **Debian APT repository, as needed:** build separately for supported Debian releases, publish signed repository metadata, distribute the signing key with `Signed-By` configuration, and document installation and upgrades.
-- [ ] **Official repositories:** pursue distribution-specific review once releases and maintenance are established. For Debian, prepare an ITP, policy-compliant source package, and sponsorship review; follow the respective Arch and Fedora inclusion processes. See the [Debian maintainer introduction](https://mentors.debian.net/intro-maintainers/).
-- [ ] Maintain version and checksum updates, signing-key rotation, dependency transitions, and retirement of obsolete build targets across published channels.
+Packaging, validation, signing, and maintenance tasks are tracked in the [Developer Guide's distribution roadmap](doc/DEV_GUIDE.md#distribution-roadmap).

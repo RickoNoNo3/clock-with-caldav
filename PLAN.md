@@ -15,7 +15,7 @@
 - 提醒通过 freedesktop.org Notifications 投递，支持确定或关闭，持久记录去重状态并在唤醒后重新核对。
 - 使用 gettext 维护英文与简体中文，遵循系统主题、locale、键盘导航与 AT-SPI 规范。
 
-项目的 Markdown 文档为 `README.md` 与 `PLAN.md`：README 用于公开展示和安装使用，PLAN 定义功能范围与验收状态；源码归档和安装包包含两者及配套截图。原创代码使用 GPL-3.0-or-later；第三方版权、授权和固定 OAuth 参考来源分别保存在源码头、LICENSE、COPYING、AUTHORS 和 `docs/OAUTH_REFERENCES.json`。
+项目的 Markdown 文档为 `README.md`、`PLAN.md` 和 `doc/DEV_GUIDE.md`：README 展示产品、日常使用与发布进度，PLAN 定义功能范围与验收状态，开发指南集中说明手动安装、构建、命令行、诊断、验证、打包及发布维护；源码归档和安装包包含三者及配套截图。原创代码使用 GPL-3.0-or-later；第三方版权、授权和固定 OAuth 参考来源分别保存在源码头、LICENSE、COPYING、AUTHORS 和 `docs/OAUTH_REFERENCES.json`。
 
 源码规模控制在 GNOME Calendar 的 1.5 倍以内。使用参考基线 37,898 行，上限 56,847 行；项目 `src/`、`tests/`、`tools/`、`common/`、`data/`、`packaging/` 的 C、头文件、Python、Shell、Glade、XML、模板、SQL 与 PHP 源码按文本行数计数，包含注释和空行。
 
@@ -230,7 +230,7 @@ stateDiagram-v2
 
 ## 本机调试与交付
 
-- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。源码安装前提供正在筹备的软件源状态及现有软件包的安装方法；文末 TODO 依次规划 AUR 与 Ubuntu PPA、Fedora Copr、按需建设 Debian APT 源及官方仓库收录，并列出持续维护工作。源码归档与安装包包含文档及图片。
+- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区呈现正在筹备的软件源状态，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、按需建设 Debian APT 源及官方仓库收录的进度，开发、打包及维护细节统一保存在开发指南。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。
 - [x] 日历集合地址兼容等价的百分号编码，保留来源和路径分隔符检查。
@@ -248,32 +248,6 @@ stateDiagram-v2
 - [x] 账户、四视图、编辑器、浮窗状态、持久同步状态和后台设置的针对性回归通过；实际桌面检查四种添加入口、日期导航及同步状态，安装到用户目录。
 - [x] 提供源码归档、Debian 包和 SHA-256 校验文件的本地生成流程，交付内容包括当前 PLAN.md。
 
-## 源码与构建
+## 开发文档
 
-`src/panel/` 实现 Clock 与浮窗；`src/app/` 实现主窗口、日程编辑器和账号管理；`src/calendar/` 实现时间、重复、布局、查询与字段保留；`src/backends/` 封装 EDS、CalDAV、凭据、缓存及持久操作；`src/service/` 提供后台同步、认证和系统提醒。测试和开发工具位于 `tests/` 与 `tools/`。
-
-依赖以 `meson.build` 为准。基线为 GTK 3.24、GLib 2.66、Xfce 4.16、EDS 3.40、libical-glib 3.0.8 和 Meson 0.59，并使用 Ninja、gettext、libnotify、libsecret 与 libxml2。
-
-```sh
-meson setup build --prefix="$HOME/.local"
-meson compile -C build
-meson install -C build
-~/.local/bin/clock-with-caldav
-```
-
-使用项目已有 SDK：
-
-```sh
-python3 tools/dev.py setup --build-dir build-current --prefix="$HOME/.local"
-python3 tools/dev.py build --build-dir build-current
-python3 tools/dev.py install --build-dir build-current
-```
-
-`build-current/debug-calendar` 在当前用户的 EDS 会话中只读检查日历；`--sync` 同时验证远端资源并更新本地同步状态，第二个参数可指定来源 UID。输出包含日历名称、协议结构和结果。
-
-```sh
-python3 tools/package.py source --output dist
-python3 tools/package.py deb --output dist --sdk .deps --deb-backend direct
-```
-
-直接 Debian 后端通过 Meson release 构建、分阶段安装、动态依赖解析、符号剥离、标准 control／md5sums 与统一时间戳生成安装包和 SHA-256 校验文件。所需工具为 `dpkg-deb`、`dpkg-shlibdeps`、`dpkg-architecture` 和 `strip`；传统 debhelper 后端可通过 `--deb-backend debhelper` 使用。
+手动安装、依赖、源码构建、命令行、目录结构、诊断、验证、打包和发布维护说明统一见 [doc/DEV_GUIDE.md](doc/DEV_GUIDE.md)。
