@@ -94,6 +94,12 @@ static void node(JsonBuilder *builder, GtkWidget *widget, const gchar *parent, c
     const gchar *keys[]={"scroll-value","scroll-upper","scroll-page-size"};gdouble values[]={gtk_adjustment_get_value(a),gtk_adjustment_get_upper(a),gtk_adjustment_get_page_size(a)};
     for(guint i=0;i<3;i++) {json_builder_set_member_name(builder,keys[i]);json_builder_add_double_value(builder,values[i]);}
   }
+  if(!g_strcmp0(G_OBJECT_TYPE_NAME(widget),"CwcDateCalendar")) {
+    guint marks=0;g_object_get(widget,"marked-days",&marks,NULL);
+    json_builder_set_member_name(builder,"marked-days");json_builder_begin_array(builder);
+    for(guint day=1;day<=31;day++)if(marks & (1u<<(day-1)))json_builder_add_int_value(builder,day);
+    json_builder_end_array(builder);
+  }
   if (GTK_IS_CALENDAR(widget)) {
     json_builder_set_member_name(builder, "marked-days"); json_builder_begin_array(builder);
     for (guint day = 1; day <= 31; day++) if (gtk_calendar_get_day_is_marked(GTK_CALENDAR(widget), day)) json_builder_add_int_value(builder, day);

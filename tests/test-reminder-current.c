@@ -36,6 +36,33 @@ static void move(ICalComponent *comp,gint64 at) {
   g_autoptr(ICalTime) start=i_cal_time_new_from_timet_with_zone(at,FALSE,i_cal_timezone_get_utc_timezone()),end=i_cal_time_new_from_timet_with_zone(at+3600,FALSE,i_cal_timezone_get_utc_timezone());
   i_cal_component_set_dtstart(comp,start); i_cal_component_set_dtend(comp,end);
 }
+typedef struct {ESourceRegistry *registry;ICalTimezone *zone;gint64 now;GPtrArray *items;gint done;} DateQuery;
+static gpointer date_query(gpointer data) {DateQuery *q=data;g_autoptr(GCancellable) cancel=g_cancellable_new();q->items=cwc_reminder_local_candidates(q->registry,q->zone,q->now,cancel);g_atomic_int_set(&q->done,1);return NULL;}
+static void local_dates(ESourceRegistry *registry) {
+  g_autoptr(GError) error=NULL;
+  g_autoptr(ICalComponent) comp=i_cal_component_new_from_string("BEGIN:VEVENT\r\nUID:local-morning\r\nSUMMARY:Local morning\r\nDTSTART;VALUE=DATE:20260307\r\nDTEND;VALUE=DATE:20260308\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VEVENT\r\n");
+  g_autoptr(ICalComponent) alarm=cwc_alarm_default(TRUE,15,540);i_cal_component_add_component(comp,alarm);save(comp,TRUE,E_CAL_OBJ_MOD_ALL);
+  ICalTimezone *zone=i_cal_timezone_get_builtin_timezone("America/New_York");
+  g_autoptr(GDateTime) now=g_date_time_new_from_iso8601("2026-03-08T12:00:00Z",NULL);
+  DateQuery query={registry,zone,g_date_time_to_unix(now),NULL,0};GThread *worker=g_thread_new("date-query",date_query,&query);
+  while(!g_atomic_int_get(&query.done)) {while(g_main_context_iteration(NULL,FALSE));g_usleep(1000);}
+  g_thread_join(worker);g_autoptr(GPtrArray) items=query.items;
+  guint matched=0;
+  for(guint i=0;i<items->len;i++) {
+    EReminderData *data=items->pdata[i];if(g_strcmp0(e_cal_component_get_uid(e_reminder_data_get_component(data)),"local-morning"))continue;
+    EReminderData *current=cwc_reminder_current(client,data,zone,NULL,&error);g_assert_no_error(error);g_assert_nonnull(current);
+    g_assert_cmpint(e_cal_component_alarm_instance_get_time(e_reminder_data_get_instance(current)),==,e_cal_component_alarm_instance_get_time(e_reminder_data_get_instance(data)));
+    e_reminder_data_free(current);matched++;
+  }
+  g_assert_cmpuint(matched,==,3);
+  cwc_component_remove_properties(comp,I_CAL_RRULE_PROPERTY);
+  g_assert_true(cwc_calendar_remove(client,comp,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  for(guint i=0;i<items->len;i++) {
+    EReminderData *data=items->pdata[i];if(g_strcmp0(e_cal_component_get_uid(e_reminder_data_get_component(data)),"local-morning"))continue;
+    EReminderData *current=cwc_reminder_current(client,data,zone,NULL,&error);g_assert_no_error(error);g_assert_null(current);
+  }
+  g_print("ok local 09:00 all-day recurrence across DST, fresh validation and deletion\n");
+}
 int main(int argc,char **argv) {
   g_test_init(&argc,&argv,NULL); g_autoptr(GError) error=NULL;
   g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error); g_assert_no_error(error);
@@ -83,5 +110,6 @@ int main(int argc,char **argv) {
   g_autoptr(ICalComponent) ack_write=cwc_component_clone(e_cal_component_get_icalcomponent(ack_comp)); g_object_unref(ack_comp); save(ack_write,FALSE,E_CAL_OBJ_MOD_ALL);
   check(old,NULL); e_reminder_data_free(old); old=reference(acknowledged,at+86400); check(old,"Acknowledged series"); e_reminder_data_free(old);
   g_print("ok acknowledgement suppresses covered triggers and preserves later instances\n");
+  local_dates(registry);
   g_object_unref(client); return 0;
 }

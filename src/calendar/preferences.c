@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
 #include "calendar/preferences.h"
+#include "calendar/layout.h"
 #include "i18n.h"
 #include <glib/gstdio.h>
 #include <errno.h>
@@ -10,6 +11,7 @@ struct _CwcPreferences {
   GObject parent;
   gchar *path, *autostart_path, *executable, *language;
   gboolean background, reminders;
+  guint week_start, timed_reminder, all_day_reminder;
   GError *load_error;
 };
 G_DEFINE_TYPE(CwcPreferences, cwc_preferences, G_TYPE_OBJECT)
@@ -23,7 +25,10 @@ static void cwc_preferences_class_init(CwcPreferencesClass *klass) {
   G_OBJECT_CLASS(klass)->finalize=finalize;
   g_signal_new("changed",G_TYPE_FROM_CLASS(klass),G_SIGNAL_RUN_LAST,0,NULL,NULL,NULL,G_TYPE_NONE,0);
 }
-static void cwc_preferences_init(CwcPreferences *self) { self->background=TRUE; self->reminders=TRUE; }
+static void cwc_preferences_init(CwcPreferences *self) {
+  self->background=TRUE; self->reminders=TRUE;
+  self->week_start=cwc_locale_week_start();self->timed_reminder=15;self->all_day_reminder=9*60;
+}
 static gboolean load(GKeyFile *file,const gchar *path,GError **error) {
   g_autoptr(GError) local=NULL;
   if(g_key_file_load_from_file(file,path,G_KEY_FILE_KEEP_COMMENTS,&local)) {
@@ -51,6 +56,10 @@ static gboolean write_file(GKeyFile *file,const gchar *path,GError **error) {
   gsize length=0; g_autofree gchar *text=g_key_file_to_data(file,&length,error);
   return text && g_file_replace_contents(target,text,length,NULL,FALSE,G_FILE_CREATE_PRIVATE|G_FILE_CREATE_REPLACE_DESTINATION,NULL,NULL,error);
 }
+static guint integer_or(GKeyFile *file,const gchar *group,const gchar *key,guint fallback,guint maximum) {
+  g_autoptr(GError) error=NULL;gint value=g_key_file_get_integer(file,group,key,&error);
+  return !error && value>=0 && (guint)value<=maximum ? (guint)value:fallback;
+}
 CwcPreferences *cwc_preferences_new(const gchar *executable) {
   g_return_val_if_fail(executable && g_path_is_absolute(executable),NULL);
   CwcPreferences *self=g_object_new(CWC_TYPE_PREFERENCES,NULL);
@@ -61,6 +70,15 @@ CwcPreferences *cwc_preferences_new(const gchar *executable) {
   if(load(file,self->path,&self->load_error)) {
     if(g_key_file_has_key(file,"Background","KeepRunning",NULL)) self->background=g_key_file_get_boolean(file,"Background","KeepRunning",NULL);
     if(g_key_file_has_key(file,"Background","Reminders",NULL)) self->reminders=g_key_file_get_boolean(file,"Background","Reminders",NULL);
+    self->week_start=integer_or(file,"Calendar","WeekStart",self->week_start,6);
+    self->timed_reminder=integer_or(file,"Calendar","TimedReminderMinutes",15,10080);
+    self->all_day_reminder=integer_or(file,"Calendar","AllDayReminderMinutes",9*60,1439);
+    /* Store the locale-derived choice once; subsequent starts use this value. */
+    if(!g_key_file_has_key(file,"Calendar","WeekStart",NULL)) {
+      g_key_file_set_integer(file,"General","Version",1);
+      g_key_file_set_integer(file,"Calendar","WeekStart",self->week_start);
+      write_file(file,self->path,&self->load_error);
+    }
   }
   self->language=g_key_file_get_string(file,"General","Language",NULL);
   return self;
@@ -68,6 +86,28 @@ CwcPreferences *cwc_preferences_new(const gchar *executable) {
 const GError *cwc_preferences_load_error(CwcPreferences *self) { return self->load_error; }
 gboolean cwc_preferences_background(CwcPreferences *self) { return self->background; }
 gboolean cwc_preferences_reminders(CwcPreferences *self) { return self->reminders; }
+guint cwc_preferences_week_start(CwcPreferences *self) { return self->week_start; }
+guint cwc_preferences_timed_reminder(CwcPreferences *self) { return self->timed_reminder; }
+guint cwc_preferences_all_day_reminder(CwcPreferences *self) { return self->all_day_reminder; }
+guint cwc_preferences_current_week_start(void) {
+  g_autofree gchar *path=g_build_filename(g_get_user_config_dir(),"clock-with-caldav","preferences.ini",NULL);
+  g_autoptr(GKeyFile) file=g_key_file_new();
+  guint fallback=cwc_locale_week_start();if(!load(file,path,NULL))return fallback;
+  if(!g_key_file_has_key(file,"Calendar","WeekStart",NULL)) {
+    g_key_file_set_integer(file,"General","Version",1);g_key_file_set_integer(file,"Calendar","WeekStart",fallback);write_file(file,path,NULL);
+  }
+  return integer_or(file,"Calendar","WeekStart",fallback,6);
+}
+static gboolean set_calendar_integer(CwcPreferences *self,const gchar *key,guint value,guint maximum,guint *field,GError **error) {
+  if(value>maximum) {g_set_error_literal(error,G_IO_ERROR,G_IO_ERROR_INVALID_ARGUMENT,_("The calendar preference is out of range."));return FALSE;}
+  g_autoptr(GKeyFile) file=g_key_file_new();if(!load(file,self->path,error))return FALSE;
+  g_key_file_set_integer(file,"General","Version",1);g_key_file_set_integer(file,"Calendar",key,value);
+  if(!write_file(file,self->path,error))return FALSE;
+  *field=value;g_clear_error(&self->load_error);g_signal_emit_by_name(self,"changed");return TRUE;
+}
+gboolean cwc_preferences_set_week_start(CwcPreferences *s,guint n,GError **e) {return set_calendar_integer(s,"WeekStart",n,6,&s->week_start,e);}
+gboolean cwc_preferences_set_timed_reminder(CwcPreferences *s,guint n,GError **e) {return set_calendar_integer(s,"TimedReminderMinutes",n,10080,&s->timed_reminder,e);}
+gboolean cwc_preferences_set_all_day_reminder(CwcPreferences *s,guint n,GError **e) {return set_calendar_integer(s,"AllDayReminderMinutes",n,1439,&s->all_day_reminder,e);}
 gboolean cwc_preferences_autostart(CwcPreferences *self) {
   g_autoptr(GKeyFile) file=g_key_file_new();
   if(g_file_test(self->autostart_path,G_FILE_TEST_EXISTS)) {

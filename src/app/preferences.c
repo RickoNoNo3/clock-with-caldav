@@ -5,6 +5,7 @@
 typedef struct {
   CwcPreferences *preferences;
   GtkWidget *background,*reminders,*autostart,*error,*language,*window,*language_label,*hint,*description;
+  GtkWidget *week,*week_label,*timed,*timed_label,*timed_unit,*all_day_label,*hour,*minute,*defaults;
   gboolean updating;
 } Dialog;
 static void disconnected(GtkWidget *window G_GNUC_UNUSED,Dialog *self) { g_signal_handlers_disconnect_by_data(self->preferences,self); }
@@ -28,6 +29,19 @@ static void update(CwcPreferences *preferences,Dialog *self) {
   gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(self->autostart),cwc_preferences_autostart(preferences));
   gtk_widget_set_sensitive(self->autostart,cwc_preferences_background(preferences));
   gtk_combo_box_set_active_id(GTK_COMBO_BOX(self->language),cwc_preferences_language(preferences));
+  gtk_label_set_text(GTK_LABEL(self->week_label),_("Week starts on"));
+  gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(self->week));
+  const gchar *days[]={_("Sunday"),_("Monday"),_("Tuesday"),_("Wednesday"),_("Thursday"),_("Friday"),_("Saturday")};
+  for(guint i=0;i<7;i++)gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(self->week),days[i]);
+  gtk_combo_box_set_active(GTK_COMBO_BOX(self->week),cwc_preferences_week_start(preferences));
+  gtk_frame_set_label(GTK_FRAME(self->defaults),_("Default reminders for new events"));
+  gtk_label_set_text(GTK_LABEL(self->timed_label),_("Timed events"));gtk_label_set_text(GTK_LABEL(self->timed_unit),_("minutes before start"));
+  gtk_label_set_text(GTK_LABEL(self->all_day_label),_("All-day events"));
+  atk_object_set_name(gtk_widget_get_accessible(self->week),_("Week starts on"));
+  atk_object_set_name(gtk_widget_get_accessible(self->timed),_("Minutes before start"));
+  atk_object_set_name(gtk_widget_get_accessible(self->hour),_("Hours"));atk_object_set_name(gtk_widget_get_accessible(self->minute),_("Minutes"));
+  gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->timed),cwc_preferences_timed_reminder(preferences));
+  guint time=cwc_preferences_all_day_reminder(preferences);gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->hour),time/60);gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->minute),time%60);
   self->updating=FALSE;
 }
 static void toggled(GtkToggleButton *button,Dialog *self) {
@@ -46,6 +60,17 @@ static void language_changed(GtkComboBox *combo,Dialog *self) {
   gboolean ok=language && cwc_preferences_set_language(self->preferences,language,&error);
   update(self->preferences,self);
   gtk_label_set_text(GTK_LABEL(self->error),ok ? "" : error ? error->message:"");
+}
+static void calendar_changed(GtkWidget *widget,Dialog *self) {
+  if(self->updating)return;
+  g_autoptr(GError) error=NULL;gboolean ok;
+  if(widget==self->week)ok=cwc_preferences_set_week_start(self->preferences,gtk_combo_box_get_active(GTK_COMBO_BOX(self->week)),&error);
+  else if(widget==self->timed)ok=cwc_preferences_set_timed_reminder(self->preferences,gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(self->timed)),&error);
+  else ok=cwc_preferences_set_all_day_reminder(self->preferences,60*gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(self->hour))+gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(self->minute)),&error);
+  update(self->preferences,self);gtk_label_set_text(GTK_LABEL(self->error),ok ? "":error->message);
+}
+static gboolean clock_output(GtkSpinButton *spin,gpointer unused G_GNUC_UNUSED) {
+  gchar text[8];g_snprintf(text,sizeof text,"%02d",gtk_spin_button_get_value_as_int(spin));gtk_entry_set_text(GTK_ENTRY(spin),text);return TRUE;
 }
 GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences *preferences) {
   GtkWindow *parent=gtk_application_get_active_window(application);
@@ -66,6 +91,18 @@ GtkWidget *cwc_preferences_dialog_new(GtkApplication *application,CwcPreferences
   GtkWidget *hint=self->hint=gtk_label_new(_("Language changes apply immediately to the calendar and panel popup."));
   gtk_label_set_line_wrap(GTK_LABEL(hint),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(hint),55);gtk_label_set_xalign(GTK_LABEL(hint),0);
   gtk_style_context_add_class(gtk_widget_get_style_context(hint),"dim-label");gtk_box_pack_start(GTK_BOX(box),hint,FALSE,FALSE,0);
+  GtkWidget *calendar_grid=gtk_grid_new();gtk_grid_set_row_spacing(GTK_GRID(calendar_grid),12);gtk_grid_set_column_spacing(GTK_GRID(calendar_grid),12);
+  self->week_label=gtk_label_new(NULL);gtk_label_set_xalign(GTK_LABEL(self->week_label),0);self->week=gtk_combo_box_text_new();gtk_widget_set_name(self->week,"preferences-week-start");
+  gtk_grid_attach(GTK_GRID(calendar_grid),self->week_label,0,0,1,1);gtk_grid_attach(GTK_GRID(calendar_grid),self->week,1,0,1,1);gtk_box_pack_start(GTK_BOX(box),calendar_grid,FALSE,FALSE,0);
+  self->defaults=gtk_frame_new(NULL);GtkWidget *grid=gtk_grid_new();gtk_container_set_border_width(GTK_CONTAINER(grid),12);gtk_grid_set_column_spacing(GTK_GRID(grid),12);gtk_grid_set_row_spacing(GTK_GRID(grid),12);gtk_container_add(GTK_CONTAINER(self->defaults),grid);
+  self->timed_label=gtk_label_new(NULL);self->all_day_label=gtk_label_new(NULL);gtk_label_set_xalign(GTK_LABEL(self->timed_label),0);gtk_label_set_xalign(GTK_LABEL(self->all_day_label),0);
+  self->timed=gtk_spin_button_new_with_range(0,10080,1);gtk_widget_set_name(self->timed,"preferences-timed-reminder");gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(self->timed),TRUE);gtk_entry_set_width_chars(GTK_ENTRY(self->timed),5);self->timed_unit=gtk_label_new(NULL);gtk_label_set_line_wrap(GTK_LABEL(self->timed_unit),TRUE);
+  GtkWidget *timed_box=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6);gtk_box_pack_start(GTK_BOX(timed_box),self->timed,FALSE,FALSE,0);gtk_box_pack_start(GTK_BOX(timed_box),self->timed_unit,FALSE,FALSE,0);
+  GtkWidget *time=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,4);self->hour=gtk_spin_button_new_with_range(0,23,1);self->minute=gtk_spin_button_new_with_range(0,59,1);gtk_widget_set_name(self->hour,"preferences-all-day-hour");gtk_widget_set_name(self->minute,"preferences-all-day-minute");
+  GtkWidget *clock[]={self->hour,self->minute};for(guint i=0;i<2;i++) {gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(clock[i]),TRUE);gtk_spin_button_set_wrap(GTK_SPIN_BUTTON(clock[i]),TRUE);gtk_entry_set_width_chars(GTK_ENTRY(clock[i]),2);g_signal_connect(clock[i],"output",G_CALLBACK(clock_output),NULL);g_signal_connect(clock[i],"value-changed",G_CALLBACK(calendar_changed),self);}
+  gtk_box_pack_start(GTK_BOX(time),self->hour,FALSE,FALSE,0);gtk_box_pack_start(GTK_BOX(time),gtk_label_new(":"),FALSE,FALSE,0);gtk_box_pack_start(GTK_BOX(time),self->minute,FALSE,FALSE,0);
+  gtk_grid_attach(GTK_GRID(grid),self->timed_label,0,0,1,1);gtk_grid_attach(GTK_GRID(grid),timed_box,1,0,1,1);gtk_grid_attach(GTK_GRID(grid),self->all_day_label,0,1,1,1);gtk_grid_attach(GTK_GRID(grid),time,1,1,1,1);
+  gtk_box_pack_start(GTK_BOX(box),self->defaults,FALSE,FALSE,0);g_signal_connect(self->week,"changed",G_CALLBACK(calendar_changed),self);g_signal_connect(self->timed,"value-changed",G_CALLBACK(calendar_changed),self);
   self->background=gtk_check_button_new_with_label(_("Continue running after closing calendar windows")); gtk_widget_set_name(self->background,"preferences-background");
   self->reminders=gtk_check_button_new_with_label(_("Enable calendar reminders")); gtk_widget_set_name(self->reminders,"preferences-reminders");
   self->autostart=gtk_check_button_new_with_label(_("Start in the background when I log in")); gtk_widget_set_name(self->autostart,"preferences-autostart");

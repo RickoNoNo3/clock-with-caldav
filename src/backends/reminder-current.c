@@ -1,6 +1,67 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "backends/reminder-current.h"
 #include "calendar/recurrence.h"
+gboolean cwc_reminder_local_time(const EReminderData *data,ICalTimezone *zone,gint64 *at) {
+  ECalComponent *comp=e_reminder_data_get_component(data);ECalComponentAlarmInstance *instance=e_reminder_data_get_instance(data);
+  ECalComponentAlarm *alarm=e_cal_component_get_alarm(comp,e_cal_component_alarm_instance_get_uid(instance));
+  if(!alarm)return FALSE;
+  ECalComponentAlarmTrigger *trigger=e_cal_component_alarm_get_trigger(alarm);ECalComponentAlarmRepeat *repeat=e_cal_component_alarm_get_repeat(alarm);
+  ECalComponentAlarmTriggerKind kind=trigger ? e_cal_component_alarm_trigger_get_kind(trigger):E_CAL_COMPONENT_ALARM_TRIGGER_NONE;
+  gboolean relative=kind==E_CAL_COMPONENT_ALARM_TRIGGER_RELATIVE_START || kind==E_CAL_COMPONENT_ALARM_TRIGGER_RELATIVE_END;
+  ICalDuration *duration=relative ? e_cal_component_alarm_trigger_get_duration(trigger):NULL;
+  gint offset=duration ? cwc_ical_duration_seconds(duration):-1;
+  gboolean valid=e_cal_component_alarm_get_action(alarm)==E_CAL_COMPONENT_ALARM_DISPLAY && relative && offset>=0 && offset<86400 && (!repeat || !e_cal_component_alarm_repeat_get_repetitions(repeat));
+  e_cal_component_alarm_free(alarm);if(!valid)return FALSE;
+  ICalComponent *ical=e_cal_component_get_icalcomponent(comp);
+  g_autoptr(ICalTime) start=i_cal_component_get_dtstart(ical),value=kind==E_CAL_COMPONENT_ALARM_TRIGGER_RELATIVE_END ? i_cal_component_get_dtend(ical):i_cal_component_get_dtstart(ical);
+  if(!start || !value || !i_cal_time_is_date(start) || !i_cal_time_is_date(value))return FALSE;
+  const gchar *rid=e_cal_component_alarm_instance_get_rid(instance);
+  if(rid && *rid && !e_cal_util_component_is_instance(ical)) {
+    g_autoptr(ICalTime) occurrence=i_cal_time_new_from_string(rid);
+    if(!occurrence || !i_cal_time_is_valid_time(occurrence) || !i_cal_time_is_date(occurrence))return FALSE;
+    gint64 days=(cwc_time_as_unix(value,i_cal_timezone_get_utc_timezone())-cwc_time_as_unix(start,i_cal_timezone_get_utc_timezone()))/86400;
+    i_cal_time_set_year(value,i_cal_time_get_year(occurrence));i_cal_time_set_month(value,i_cal_time_get_month(occurrence));i_cal_time_set_day(value,i_cal_time_get_day(occurrence));i_cal_time_adjust(value,days,0,0,0);
+  }
+  i_cal_time_set_is_date(value,FALSE);i_cal_time_set_hour(value,offset/3600);i_cal_time_set_minute(value,offset%3600/60);i_cal_time_set_second(value,offset%60);
+  *at=cwc_time_as_unix(value,zone);return TRUE;
+}
+/* Query cached occurrences around today, including hidden calendars.  DATE
+ * values carry civil dates; their reminder clock belongs to the local zone. */
+GPtrArray *cwc_reminder_local_candidates(ESourceRegistry *registry,ICalTimezone *zone,gint64 now,GCancellable *cancel) {
+  GPtrArray *items=g_ptr_array_new_with_free_func(e_reminder_data_free);
+  g_autoptr(ICalTime) today=cwc_time_from_unix(now,FALSE,zone);
+  g_autoptr(GDateTime) midnight=g_date_time_new_utc(i_cal_time_get_year(today),i_cal_time_get_month(today),i_cal_time_get_day(today),0,0,0);
+  gint64 from=g_date_time_to_unix(midnight)-2*86400,to=from+5*86400;
+  GList *sources=e_source_registry_list_enabled(registry,E_SOURCE_EXTENSION_CALENDAR);
+  for(GList *it=sources;it && !g_cancellable_is_cancelled(cancel);it=it->next) {
+    ESource *source=it->data;
+    if(e_source_has_extension(source,E_SOURCE_EXTENSION_ALARMS) && !e_source_alarms_get_include_me(e_source_get_extension(source,E_SOURCE_EXTENSION_ALARMS)))continue;
+    g_autoptr(GError) error=NULL;
+    g_autoptr(ECalClient) client=cwc_calendar_connect_cached(source,cancel,&error);
+    if(!client)continue;
+    e_cal_client_set_default_timezone(client,zone);
+    g_autoptr(GPtrArray) events=cwc_calendar_query_cached(client,from,to,NULL,cancel,&error);
+    if(!events)continue;
+    for(guint n=0;n<events->len;n++) {
+      CwcEvent *event=events->pdata[n];if(!event->all_day || i_cal_component_get_status(event->component)==I_CAL_STATUS_CANCELLED)continue;
+      ECalComponent *comp=e_cal_component_new_from_icalcomponent(cwc_component_clone(event->component));
+      GSList *uids=e_cal_component_get_alarm_uids(comp);
+      g_autofree gchar *rid=cwc_component_rid(event->component);
+      for(GSList *a=uids;a;a=a->next) {
+        ECalComponentAlarmInstance *instance=e_cal_component_alarm_instance_new(a->data,0,event->start,event->end);
+        if(rid && *rid)e_cal_component_alarm_instance_set_rid(instance,rid);
+        EReminderData *data=e_reminder_data_new(e_source_get_uid(source),comp,instance);
+        e_cal_component_alarm_instance_free(instance);
+        gint64 at=0;
+        if(cwc_reminder_local_time(data,zone,&at) && at>=now-86400 && at<=now+2*86400) {
+          e_cal_component_alarm_instance_set_time(e_reminder_data_get_instance(data),at);g_ptr_array_add(items,data);
+        } else e_reminder_data_free(data);
+      }
+      g_slist_free_full(uids,g_free);g_object_unref(comp);
+    }
+  }
+  g_list_free_full(sources,g_object_unref);return items;
+}
 static EReminderData *match(const EReminderData *old,ECalComponentAlarms *alarms) {
   if(!alarms) return NULL;
   ECalComponentAlarmInstance *wanted=e_reminder_data_get_instance(old);
@@ -48,6 +109,19 @@ static void search_component(Search *search,ICalComponent *ical,gboolean absolut
     if(alarm) e_cal_component_alarm_free(alarm);
   }
   g_slist_free_full(ids,g_free);
+  /* Normalize civil-time DATE alarms only in this validation copy. */
+  if(!absolute) {
+    EReminderData *candidate=e_reminder_data_new(e_reminder_data_get_source_uid(search->old),comp,e_reminder_data_get_instance(search->old));
+    gint64 clock_time;
+    if(cwc_reminder_local_time(candidate,search->zone,&clock_time)) {
+      const gchar *uid=e_cal_component_alarm_instance_get_uid(e_reminder_data_get_instance(candidate));
+      ECalComponentAlarm *alarm=e_cal_component_get_alarm(comp,uid);
+      g_autoptr(ICalTime) time=i_cal_time_new_from_timet_with_zone(clock_time,FALSE,i_cal_timezone_get_utc_timezone());
+      ECalComponentAlarmTrigger *trigger=e_cal_component_alarm_trigger_new_absolute(time);e_cal_component_alarm_set_trigger(alarm,trigger);e_cal_component_alarm_trigger_free(trigger);
+      e_cal_component_remove_alarm(comp,uid);e_cal_component_add_alarm(comp,alarm);e_cal_component_alarm_free(alarm);
+    }
+    e_reminder_data_free(candidate);
+  }
   time_t at=e_cal_component_alarm_instance_get_time(e_reminder_data_get_instance(search->old));
   ECalComponentAlarmAction omit[]={-1};
   ECalComponentAlarms *alarms=e_cal_util_generate_alarms_for_comp(comp,at,at+1,omit,e_cal_client_tzlookup_cb,search->client,search->zone);

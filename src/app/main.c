@@ -79,7 +79,9 @@ static void sync_changed(CwcSynchronization *service G_GNUC_UNUSED, GtkApplicati
 static void preferences_changed(CwcPreferences *preferences,GApplication *app) {
   if(g_object_get_data(G_OBJECT(app),"stopping")) return;
   const gchar *language=cwc_preferences_language(preferences);
-  if(g_strcmp0(language,g_object_get_data(G_OBJECT(app),"ui-language"))) {
+  guint week=cwc_preferences_week_start(preferences)+1;
+  if(g_strcmp0(language,g_object_get_data(G_OBJECT(app),"ui-language")) || GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(app),"week-start"))!=week) {
+    g_object_set_data(G_OBJECT(app),"week-start",GUINT_TO_POINTER(week));
     gtk_widget_set_default_direction(cwc_preferences_language_is_rtl() ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);
     g_object_set_data_full(G_OBJECT(app),"ui-language",g_strdup(language),g_free);
     for(GList *it=gtk_application_get_windows(GTK_APPLICATION(app));it;it=it->next)

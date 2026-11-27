@@ -7,3 +7,4 @@ G_DECLARE_FINAL_TYPE(CwcAlarmEditor, cwc_alarm_editor, CWC, ALARM_EDITOR, GtkBox
 GtkWidget *cwc_alarm_editor_new(void);
 void cwc_alarm_editor_set_component(CwcAlarmEditor *, ICalComponent *);
 void cwc_alarm_editor_apply(CwcAlarmEditor *, ICalComponent *);
+guint cwc_alarm_editor_generation(CwcAlarmEditor *);

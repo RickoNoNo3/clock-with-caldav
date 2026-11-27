@@ -4,6 +4,7 @@
 #include "calendar/revision.h"
 #include "calendar/placement.h"
 #include "calendar/alarm.h"
+#include "backends/reminder-current.h"
 #include "calendar/repeat.h"
 #include "calendar/details.h"
 #include "calendar/recurrence.h"
@@ -437,6 +438,29 @@ static void calendar_date_membership(void) {
   appointment->start=appointment->end=1325239200;g_date_set_dmy(&date,30,12,2011);g_assert_false(cwc_event_on_date(appointment,&date,apia));
   g_date_add_days(&date,1);g_assert_true(cwc_event_on_date(appointment,&date,apia));
 }
+static ICalTimezone *default_alarm_zone(const gchar *id,gpointer data G_GNUC_UNUSED,GCancellable *cancel G_GNUC_UNUSED,GError **error G_GNUC_UNUSED) {
+  return i_cal_timezone_get_builtin_timezone(id);
+}
+static void default_alarm_dates(void) {
+  ICalTimezone *zone=i_cal_timezone_get_builtin_timezone("America/New_York");g_assert_nonnull(zone);
+  const gchar *dates[]={"20260307","20261031"},*ends[]={"20260308","20261101"};
+  g_autoptr(GTimeZone) local=g_time_zone_new_identifier("America/New_York");
+  for(guint n=0;n<2;n++) {
+    g_autofree gchar *text=g_strdup_printf("BEGIN:VEVENT\r\nUID:default-alarm-%u\r\nSUMMARY:Morning reminder\r\nDTSTART;VALUE=DATE:%s\r\nDTEND;VALUE=DATE:%s\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VEVENT\r\n",n,dates[n],ends[n]);
+    g_autoptr(ICalComponent) event=i_cal_component_new_from_string(text),alarm=cwc_alarm_default(TRUE,15,9*60);g_assert_nonnull(alarm);i_cal_component_add_component(event,alarm);
+    ECalComponent *comp=e_cal_component_new_from_icalcomponent(cwc_component_clone(event));ECalComponentAlarmAction omit[]={-1};
+    g_autoptr(GDateTime) from=g_date_time_new_utc(2026,n ? 10:3,n ? 30:6,0,0,0),to=g_date_time_add_days(from,6);
+    ECalComponentAlarms *alarms=e_cal_util_generate_alarms_for_comp(comp,g_date_time_to_unix(from),g_date_time_to_unix(to),omit,default_alarm_zone,NULL,zone);g_assert_nonnull(alarms);
+    GSList *instances=e_cal_component_alarms_get_instances(alarms);g_assert_cmpuint(g_slist_length(instances),==,3);
+    for(GSList *it=instances;it;it=it->next) {
+      EReminderData *data=e_reminder_data_new("test",comp,it->data);gint64 at=0;
+      g_assert_true(cwc_reminder_local_time(data,zone,&at));e_reminder_data_free(data);
+      g_autoptr(GDateTime) utc=g_date_time_new_from_unix_utc(at),time=g_date_time_to_timezone(utc,local);
+      g_assert_cmpint(g_date_time_get_hour(time),==,9);g_assert_cmpint(g_date_time_get_minute(time),==,0);
+    }
+    e_cal_component_alarms_free(alarms);g_object_unref(comp);
+  }
+}
 int main(int argc, char **argv) {
   g_test_init(&argc, &argv, NULL);
   g_test_add_func("/layout/day-pieces-and-wall-time",day_pieces);
@@ -456,6 +480,7 @@ int main(int argc, char **argv) {
   g_test_add_func("/event/recurrence-repeated-clock",recurrence_repeated_clock);
   g_test_add_func("/event/second-clock-occurrence",timezone_second_occurrence);
   g_test_add_func("/event/placement-all-day-and-floating", placement_all_day_and_floating);
+  g_test_add_func("/event/default-alarm-dst",default_alarm_dates);
   g_test_add_func("/event/multiple-alarm-fields-and-preservation", alarms);
   g_test_add_func("/event/recurrence-presets-and-preservation", repeat_presets);
   g_test_add_func("/event/recurrence-inclusive-until-and-timezones", repeat_until);

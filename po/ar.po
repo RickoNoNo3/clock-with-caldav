@@ -5001,3 +5001,34 @@ msgstr "وقت"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "خيارات الساعة"
+
+
+msgid "Default reminders for new events"
+msgstr "التذكيرات الافتراضية للأحداث الجديدة"
+
+msgid "Timed events"
+msgstr "الأحداث ذات الوقت المحدد"
+
+msgid "minutes before start"
+msgstr "دقيقة قبل البدء"
+
+msgid "All-day events"
+msgstr "الأحداث طوال اليوم"
+
+msgid "Minutes before start"
+msgstr "عدد الدقائق قبل البدء"
+
+msgid "The calendar preference is out of range."
+msgstr "قيمة إعداد التقويم خارج النطاق المسموح."
+
+msgid "Previous month"
+msgstr "الشهر السابق"
+
+msgid "Next month"
+msgstr "الشهر التالي"
+
+msgid "Previous year"
+msgstr "السنة السابقة"
+
+msgid "Next year"
+msgstr "السنة التالية"

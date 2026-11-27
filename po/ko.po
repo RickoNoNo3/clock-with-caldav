@@ -4919,3 +4919,34 @@ msgstr "시간"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "시계 옵션"
+
+
+msgid "Default reminders for new events"
+msgstr "새 일정의 기본 알림"
+
+msgid "Timed events"
+msgstr "시간이 지정된 일정"
+
+msgid "minutes before start"
+msgstr "분 전"
+
+msgid "All-day events"
+msgstr "종일 일정"
+
+msgid "Minutes before start"
+msgstr "시작 전 알림 시간(분)"
+
+msgid "The calendar preference is out of range."
+msgstr "달력 설정 값이 허용 범위를 벗어났습니다."
+
+msgid "Previous month"
+msgstr "이전 달"
+
+msgid "Next month"
+msgstr "다음 달"
+
+msgid "Previous year"
+msgstr "이전 해"
+
+msgid "Next year"
+msgstr "다음 해"

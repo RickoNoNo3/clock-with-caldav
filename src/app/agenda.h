@@ -9,7 +9,7 @@ GtkWidget *cwc_agenda_calendar(CwcAgenda *);
 void cwc_agenda_set_timezone(CwcAgenda *, const gchar *);
 void cwc_launch_calendar(const gchar *, const gchar *, const gchar *, const gchar *, GtkWindow *);
 void cwc_agenda_set_max_height(CwcAgenda *, gint);
-/* Month uses the GtkCalendar range 0–11. */
+/* Months are numbered 0–11. */
 void cwc_agenda_select_date(CwcAgenda *, guint year, guint month, guint day);
 
 void cwc_agenda_language_changed(CwcAgenda *);

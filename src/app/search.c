@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "app/search.h"
 #include "calendar/search.h"
 #include "calendar/pending-watch.h"
@@ -128,21 +129,21 @@ static void submit(GtkWidget *button G_GNUC_UNUSED, CwcSearchWindow *self) { sea
 static void stop(GtkButton *button G_GNUC_UNUSED, CwcSearchWindow *self) {if(self->state!=SEARCH_LOADING) return;cancel(self);self->state=SEARCH_CANCELLED;gtk_label_set_text(GTK_LABEL(self->status), _("Search cancelled")); }
 static void range_changed(GtkEntry *entry G_GNUC_UNUSED, CwcSearchWindow *self) { reset(self); gtk_label_set_text(GTK_LABEL(self->status), _("Press Search to load this date range")); }
 static void filter_changed(GtkWidget *widget G_GNUC_UNUSED, CwcSearchWindow *self) { if (!self->updating && self->state==SEARCH_READY) render(self); }
-static void picked(GtkCalendar *calendar, GtkEntry *entry) {
-  guint y, m, d; gtk_calendar_get_date(calendar, &y, &m, &d); g_autofree gchar *text = g_strdup_printf("%04u-%02u-%02u", y, m+1, d); gtk_entry_set_text(entry, text);
+static void picked(CwcDateCalendar *calendar, GtkEntry *entry) {
+  guint y, m, d; cwc_date_calendar_get_date(calendar, &y, &m, &d); g_autofree gchar *text = g_strdup_printf("%04u-%02u-%02u", y, m+1, d); gtk_entry_set_text(entry, text);
   GtkWidget *popup = g_object_get_data(G_OBJECT(entry), "popup"); gtk_popover_popdown(GTK_POPOVER(popup));
 }
-static void choose_picked(GtkButton *button G_GNUC_UNUSED, GtkEntry *entry) { picked(GTK_CALENDAR(g_object_get_data(G_OBJECT(entry), "picker")), entry); }
+static void choose_picked(GtkButton *button G_GNUC_UNUSED, GtkEntry *entry) { picked(CWC_DATE_CALENDAR(g_object_get_data(G_OBJECT(entry), "picker")), entry); }
 static void show_picker(GtkEntry *entry, GtkEntryIconPosition position G_GNUC_UNUSED, GdkEvent *event G_GNUC_UNUSED, gpointer data G_GNUC_UNUSED) {
   GtkWidget *popup = g_object_get_data(G_OBJECT(entry), "popup"), *calendar = g_object_get_data(G_OBJECT(entry), "picker");
   g_autoptr(GDateTime) date = parse_date(gtk_entry_get_text(entry)); if (!date) date = g_date_time_new_now_local();
-  gtk_calendar_select_month(GTK_CALENDAR(calendar), g_date_time_get_month(date)-1, g_date_time_get_year(date)); gtk_calendar_select_day(GTK_CALENDAR(calendar), g_date_time_get_day_of_month(date)); gtk_popover_popup(GTK_POPOVER(popup));
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(calendar), g_date_time_get_month(date)-1, g_date_time_get_year(date)); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(calendar), g_date_time_get_day_of_month(date)); gtk_popover_popup(GTK_POPOVER(popup));
 }
 static GtkWidget *date_entry(CwcSearchWindow *self, GtkGrid *grid, guint row, const gchar *caption, const gchar *name) {
   GtkWidget *label = gtk_label_new(caption), *entry = gtk_entry_new(); gtk_label_set_xalign(GTK_LABEL(label), 0); gtk_label_set_mnemonic_widget(GTK_LABEL(label), entry);
   atk_object_set_name(gtk_widget_get_accessible(entry),caption); gtk_widget_set_name(entry, name); gtk_entry_set_width_chars(GTK_ENTRY(entry), 14); gtk_entry_set_placeholder_text(GTK_ENTRY(entry), "YYYY-MM-DD");
   gtk_entry_set_icon_from_icon_name(GTK_ENTRY(entry), GTK_ENTRY_ICON_SECONDARY, "x-office-calendar-symbolic"); gtk_entry_set_icon_tooltip_text(GTK_ENTRY(entry), GTK_ENTRY_ICON_SECONDARY, _("Choose a date"));
-  GtkWidget *popup = gtk_popover_new(entry), *calendar = gtk_calendar_new(), *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *use = gtk_button_new_with_label(_("Use date"));
+  GtkWidget *popup = gtk_popover_new(entry), *calendar = cwc_date_calendar_new(), *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *use = gtk_button_new_with_label(_("Use date"));
   gtk_container_add(GTK_CONTAINER(popup), box); gtk_box_pack_start(GTK_BOX(box), calendar, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(box), use, FALSE, FALSE, 0); gtk_widget_show_all(box);
   g_autofree gchar *choose_name = g_strconcat(name, "-pick", NULL); gtk_widget_set_name(use, choose_name); g_signal_connect(use, "clicked", G_CALLBACK(choose_picked), entry);
   g_object_set_data(G_OBJECT(entry), "popup", popup); g_object_set_data(G_OBJECT(entry), "picker", calendar);

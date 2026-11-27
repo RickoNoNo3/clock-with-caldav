@@ -9,7 +9,7 @@
 guint cwc_locale_week_start(void) {
 #if HAVE_NL_TIME_WEEK_INFO
   guint first=(guchar)nl_langinfo(_NL_TIME_FIRST_WEEKDAY)[0];
-  const gchar *encoded=nl_langinfo(_NL_TIME_WEEK_1STDAY);guint32 origin;memcpy(&origin,&encoded,sizeof origin);
+  guint32 origin=(guint32)(guintptr)nl_langinfo(_NL_TIME_WEEK_1STDAY);
   if(first>=1 && first<=7 && (origin==19971130 || origin==19971201)) return ((origin==19971201 ? 1:0)+first-1)%7;
 #endif
   const gchar *text=g_dgettext("gtk30","calendar:week_start:0");

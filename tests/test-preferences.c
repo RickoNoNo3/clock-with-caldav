@@ -2,6 +2,8 @@
 #include "screenshot.h"
 #include "config.h"
 #include "app/preferences.h"
+#include "app/date-calendar.h"
+#include "calendar/layout.h"
 #include <gio/gdesktopappinfo.h>
 #include <glib/gstdio.h>
 #include <sys/stat.h>
@@ -166,6 +168,34 @@ static void ui(void) {
   screenshot(dialog,"preferences");
   gtk_widget_destroy(dialog); g_assert_true(cwc_preferences_set_reminders(p,FALSE,&error)); g_assert_no_error(error); g_object_unref(dialog);
 }
+static GtkWidget *number_button(GtkWidget *root,const gchar *number) {
+  if(GTK_IS_LABEL(root) && !g_strcmp0(gtk_label_get_text(GTK_LABEL(root)),number) && !gtk_style_context_has_class(gtk_widget_get_style_context(root),"dim-label")) {
+    GtkWidget *box=gtk_widget_get_parent(root),*button=box ? gtk_widget_get_parent(box):NULL;
+    if(GTK_IS_TOGGLE_BUTTON(button))return button;
+  }
+  if(GTK_IS_CONTAINER(root)) {GList *children=gtk_container_get_children(GTK_CONTAINER(root));GtkWidget *found=NULL;for(GList *it=children;it && !found;it=it->next)found=number_button(it->data,number);g_list_free(children);return found;}return NULL;
+}
+static void calendar_defaults(void) {
+  reset();g_autoptr(CwcPreferences) p=cwc_preferences_new(executable);
+  g_assert_cmpuint(cwc_preferences_week_start(p),==,cwc_locale_week_start());
+  g_assert_cmpuint(cwc_preferences_timed_reminder(p),==,15);g_assert_cmpuint(cwc_preferences_all_day_reminder(p),==,540);
+  g_assert_true(cwc_preferences_set_timed_reminder(p,42,NULL));g_assert_true(cwc_preferences_set_all_day_reminder(p,485,NULL));
+  GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*calendar=cwc_date_calendar_new();gtk_container_add(GTK_CONTAINER(window),calendar);gtk_widget_show_all(window);
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(calendar),10,2026);cwc_date_calendar_select_day(CWC_DATE_CALENDAR(calendar),25);
+  for(guint first=0;first<7;first++) {
+    g_assert_true(cwc_preferences_set_week_start(p,first,NULL));cwc_date_calendar_refresh(CWC_DATE_CALENDAR(calendar));
+    GtkWidget *one=number_button(calendar,"1");g_assert_nonnull(one);gint column=-1;
+    gtk_container_child_get(GTK_CONTAINER(gtk_widget_get_parent(one)),one,"left-attach",&column,NULL);
+    g_assert_cmpint(column,==,(7-first)%7+1);
+    guint y,m,d;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(calendar),&y,&m,&d);g_assert_cmpuint(y,==,2026);g_assert_cmpuint(m,==,10);g_assert_cmpuint(d,==,25);
+    g_autoptr(CwcPreferences) restored=cwc_preferences_new(executable);g_assert_cmpuint(cwc_preferences_week_start(restored),==,first);g_assert_cmpuint(cwc_preferences_timed_reminder(restored),==,42);g_assert_cmpuint(cwc_preferences_all_day_reminder(restored),==,485);
+  }
+  GtkWidget *one=number_button(calendar,"1");gtk_button_clicked(GTK_BUTTON(one));guint day;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(calendar),NULL,NULL,&day);g_assert_cmpuint(day,==,1);
+  GdkEventKey event={.type=GDK_KEY_PRESS,.keyval=GDK_KEY_Right};gboolean handled=FALSE;g_signal_emit_by_name(one,"key-press-event",&event,&handled);g_assert_true(handled);cwc_date_calendar_get_date(CWC_DATE_CALENDAR(calendar),NULL,NULL,&day);g_assert_cmpuint(day,==,2);
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(calendar),0,1);cwc_date_calendar_select_month(CWC_DATE_CALENDAR(calendar),11,9999);
+  g_autoptr(GError) error=NULL;g_assert_false(cwc_preferences_set_week_start(p,7,&error));g_assert_nonnull(error);g_clear_error(&error);g_assert_false(cwc_preferences_set_all_day_reminder(p,1440,&error));g_assert_nonnull(error);
+  gtk_widget_destroy(window);reset();
+}
 int main(int argc,char **argv) {
   g_autofree gchar *system_directory=g_build_filename(g_getenv("XDG_CONFIG_HOME"),"system",NULL);
   g_setenv("XDG_CONFIG_DIRS",system_directory,TRUE);
@@ -185,6 +215,7 @@ int main(int argc,char **argv) {
   g_autofree gchar *marker=g_build_filename(g_get_user_runtime_dir(),"startup-arguments",NULL),*quoted=g_shell_quote(marker);
   g_autofree gchar *script=g_strdup_printf("#!/bin/sh\nprintf '%%s\\n' \"$@\" > %s\n",quoted);
   g_assert_true(g_file_set_contents(executable,script,-1,NULL)); g_assert_cmpint(g_chmod(executable,0700),==,0);
+  g_test_add_func("/preferences/calendar-defaults",calendar_defaults);
   g_test_add_func("/preferences/language",language);
   g_test_add_func("/preferences/matching",language_matching);
   g_test_add_func("/preferences/first-language",first_language);

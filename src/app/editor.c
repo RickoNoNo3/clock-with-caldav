@@ -9,6 +9,7 @@
 #include "app/transfer.h"
 #include "app/import.h"
 #include "app/alarm-editor.h"
+#include "calendar/preferences.h"
 #include "app/repeat-editor.h"
 #include "app/details-editor.h"
 #include "app/attachment-editor.h"
@@ -43,12 +44,13 @@ typedef struct {
   GtkWidget *copy_button,*move_button,*managed_button;
   CwcSnapshot *transfer_calendars;
   GtkTextBuffer *raw;
-  ICalComponent *draft, *base, *occurrence;
+  ICalComponent *draft, *base, *occurrence,*default_alarm;
   ICalTimezone *repeat_zone,*end_zone;
   GCancellable *cancel;
   gchar *saved_calendar, *uid, *revision, *pending_id, *split_plan, *repeat_zone_id;
   gchar *auto_start, *auto_end;
   guint64 pending_generation;
+  guint default_alarm_generation,default_timed,default_all_day;
   CwcOutboxLease *lease;
   GtkWidget *conflict;
   ICalComponent *pending;
@@ -63,6 +65,7 @@ static void editor_free(gpointer data) {
   Editor *e = data;
   cwc_snapshot_free(e->transfer_calendars);
   g_clear_object(&e->draft); g_clear_object(&e->base); g_clear_object(&e->occurrence);
+  g_clear_object(&e->default_alarm);
   g_free(e->auto_start);g_free(e->auto_end);
   g_clear_object(&e->end_zone); g_clear_object(&e->repeat_zone); g_free(e->repeat_zone_id);
   g_clear_object(&e->pending); cwc_edit_version_free(e->latest);
@@ -151,6 +154,28 @@ static void date_type_changed(GtkToggleButton *button,Editor *e) {
   cwc_date_time_picker_set_date_only(e->start,date_only);cwc_date_time_picker_set_date_only(e->end,date_only);
   gboolean timed=e->writable && !date_only;
   gtk_widget_set_sensitive(e->zone,timed);gtk_widget_set_sensitive(e->end_zone_entry,timed);
+  if(!e->setting_times) {
+    e->setting_times=TRUE;
+    if(date_only && !e->end_edited) {
+      g_autoptr(ICalTime) start=editor_time(e,entry(e->start),"UTC",TRUE,TRUE,NULL),end=editor_time(e,entry(e->end),"UTC",TRUE,TRUE,NULL);
+      if(start && end && i_cal_time_compare_date_only(end,start)<=0) {
+        g_autoptr(ICalTime) next=cwc_time_from_unix(cwc_time_as_unix(start,i_cal_timezone_get_utc_timezone())+86400,TRUE,i_cal_timezone_get_utc_timezone());
+        g_autofree gchar *text=g_strdup_printf("%04d-%02d-%02d",i_cal_time_get_year(next),i_cal_time_get_month(next),i_cal_time_get_day(next));gtk_entry_set_text(GTK_ENTRY(e->end),text);
+      }
+    } else if(!date_only) {
+      GtkWidget *fields[]={e->start,e->end};for(guint i=0;i<2;i++)if(strlen(entry(fields[i]))==10) {g_autofree gchar *text=g_strconcat(entry(fields[i])," 00:00:00",NULL);gtk_entry_set_text(GTK_ENTRY(fields[i]),text);}
+    }
+    remember_times(e);e->setting_times=FALSE;
+  }
+  if(e->create && !e->setting_times && e->alarms &&
+     cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms))==e->default_alarm_generation) {
+    g_autoptr(ICalComponent) component=cwc_component_clone(e->draft),alarm=cwc_alarm_default(date_only,e->default_timed,e->default_all_day);
+    ICalComponent *old;
+    while((old=i_cal_component_get_first_component(component,I_CAL_VALARM_COMPONENT))) {i_cal_component_remove_component(component,old);g_object_unref(old);}
+    i_cal_component_add_component(component,alarm);cwc_alarm_editor_set_component(CWC_ALARM_EDITOR(e->alarms),component);
+    g_set_object(&e->default_alarm,alarm);
+    e->default_alarm_generation=cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms));
+  }
 }
 static gchar *description(Editor *e) {
   GtkTextBuffer *buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(e->description));
@@ -166,6 +191,7 @@ static gchar *url_text(ICalComponent *comp) {
   return property ? g_strdup(i_cal_property_get_url(property)) : g_strdup("");
 }
 static void fill(Editor *e) {
+  gboolean defaulting=e->create && e->default_alarm && cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms))==e->default_alarm_generation;
   e->setting_times=TRUE;
   gtk_entry_set_text(GTK_ENTRY(e->title), i_cal_component_get_summary(e->draft) ?: "");
   gtk_entry_set_text(GTK_ENTRY(e->location), i_cal_component_get_location(e->draft) ?: "");
@@ -182,6 +208,10 @@ static void fill(Editor *e) {
   date_type_changed(GTK_TOGGLE_BUTTON(e->all_day),e);
   cwc_date_time_picker_set_writable(e->start,e->writable);cwc_date_time_picker_set_writable(e->end,e->writable);
   cwc_alarm_editor_set_component(CWC_ALARM_EDITOR(e->alarms), e->draft); gtk_widget_set_sensitive(e->alarms, e->writable);
+  if(defaulting) {
+    g_autoptr(ICalComponent) alarm=i_cal_component_get_first_component(e->draft,I_CAL_VALARM_COMPONENT);
+    e->default_alarm_generation=alarm && i_cal_component_count_components(e->draft,I_CAL_VALARM_COMPONENT)==1 && cwc_component_content_equal(alarm,e->default_alarm) ? cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms)):G_MAXUINT;
+  }
   cwc_details_editor_set_component(CWC_DETAILS_EDITOR(e->details), e->draft); gtk_widget_set_sensitive(e->details, e->writable);
   cwc_attachment_editor_set_component(CWC_ATTACHMENT_EDITOR(e->attachments),e->draft); cwc_attachment_editor_set_writable(CWC_ATTACHMENT_EDITOR(e->attachments),e->writable); cwc_attachment_editor_set_source(CWC_ATTACHMENT_EDITOR(e->attachments),gtk_combo_box_get_active_id(GTK_COMBO_BOX(e->calendars)));
   g_autofree gchar *raw = cwc_component_serialize(e->draft);
@@ -609,6 +639,14 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->repeat_zone_id = event && event->start_zone ? cwc_component_timezone(event->component) : NULL;
   g_autoptr(GDateTime) now = date ? g_date_time_ref(date) : g_date_time_new_now_local(), end = g_date_time_add_hours(now, 1);
   e->occurrence = event ? cwc_component_clone(event->component) : cwc_event_build("", now, end, FALSE, NULL);
+  if(e->create) {
+    g_autofree gchar *program=g_find_program_in_path("clock-with-caldav");
+    g_autoptr(CwcPreferences) preferences=cwc_preferences_new(program ?: "/usr/bin/clock-with-caldav");
+    e->default_timed=cwc_preferences_timed_reminder(preferences);e->default_all_day=cwc_preferences_all_day_reminder(preferences);
+    g_autoptr(ICalComponent) alarm=cwc_alarm_default(FALSE,e->default_timed,e->default_all_day);
+    e->default_alarm=g_object_ref(alarm);
+    i_cal_component_add_component(e->occurrence,alarm);
+  }
   e->scope_index = e_cal_util_component_is_instance(e->occurrence) ? 0 : 1;
   e->draft = e->scope_index ? cwc_component_clone(e->occurrence) : cwc_component_single_instance(e->occurrence);
   e->base = cwc_component_clone(e->draft); e->uid = g_strdup(i_cal_component_get_uid(e->draft));
@@ -686,6 +724,7 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(e->dialog)); gtk_box_pack_start(GTK_BOX(content), e->notebook, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(content), e->error, FALSE, FALSE, 8);
   fill(e);
   busy(e, FALSE);
+  if(e->create)e->default_alarm_generation=cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms));
   g_signal_connect(e->notebook, "switch-page", G_CALLBACK(page_changed), e);
   g_signal_connect(e->scope, "changed", G_CALLBACK(scope_changed), e);
   g_signal_connect(e->dialog, "response", G_CALLBACK(response), e); g_signal_connect(e->dialog, "destroy", G_CALLBACK(destroy), e);

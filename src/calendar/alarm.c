@@ -4,6 +4,10 @@
 #include <glib/gi18n-lib.h>
 #include <stdio.h>
 void cwc_alarm_free(CwcAlarm *alarm) { if (alarm) { g_free(alarm->absolute); g_free(alarm->description); g_free(alarm); } }
+ICalComponent *cwc_alarm_default(gboolean all_day,guint timed_minutes,guint all_day_minutes) {
+  CwcAlarm alarm={.anchor=CWC_ALARM_START,.offset=all_day ? (gint)all_day_minutes*60:-(gint)timed_minutes*60,.description=_("Calendar reminder")};
+  return cwc_alarm_write(NULL,&alarm,NULL);
+}
 static gboolean invalid(GError **error) {
   g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, _("Check the reminder trigger, description and repeat interval")); return FALSE;
 }

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "calendar/layout.h"
 #include "screenshot.h"
 #include <locale.h>
@@ -453,7 +454,7 @@ static void publication_press(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
 static void date_and_slot(Fixture *f, gconstpointer data G_GNUC_UNUSED) {
   GtkWidget *pick = named(f->window, "date-picker-button"); gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(pick), TRUE); pump(100);
   GtkWidget *popover = GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(pick))), *cal = named(popover, "date-picker-calendar"); g_assert_nonnull(cal);
-  gtk_calendar_select_month(GTK_CALENDAR(cal), 1, 2028); gtk_calendar_select_day(GTK_CALENDAR(cal), 29);
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(cal), 1, 2028); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cal), 29);
   pump(100);gint minimum=0;gtk_widget_get_preferred_width(cal,&minimum,NULL);g_assert_cmpint(gtk_widget_get_allocated_width(cal),>=,minimum);
   const gchar *controls[]={"date-picker-entry","date-picker-go"};
   for(guint i=0;i<G_N_ELEMENTS(controls);i++) {GtkWidget *control=named(popover,controls[i]);gint x=0,y=0;g_assert_true(gtk_widget_translate_coordinates(control,f->window,0,0,&x,&y));g_assert_cmpint(y,>=,0);g_assert_cmpint(y+gtk_widget_get_allocated_height(control),<=,gtk_widget_get_allocated_height(f->window));}
@@ -881,7 +882,7 @@ static void keyboard_date(Fixture *f,gint step) {
   GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(named(f->window,"date-picker-button"))));
   keyboard_value(f->window,"date-picker-entry","2026-02-30");keyboard_tap(GDK_KEY_Return);g_assert_true(gtk_widget_get_mapped(popover));g_assert_true(gtk_widget_get_visible(named(popover,"date-picker-error")));
   keyboard_value(f->window,"date-picker-entry",step>0 ? "2026-03-02":"2026-03-01");
-  guint year,month,day;gtk_calendar_get_date(GTK_CALENDAR(picker),&year,&month,&day);g_assert_cmpuint(year,==,2026);g_assert_cmpuint(month,==,2);g_assert_cmpuint(day,==,step>0 ? 2:1);
+  guint year,month,day;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(picker),&year,&month,&day);g_assert_cmpuint(year,==,2026);g_assert_cmpuint(month,==,2);g_assert_cmpuint(day,==,step>0 ? 2:1);
   g_assert_false(gtk_widget_get_visible(named(popover,"date-picker-error")));pump(100);
   const gchar *controls[]={"date-picker-entry","date-picker-go"};
   for(guint i=0;i<G_N_ELEMENTS(controls);i++) {GtkWidget *control=named(popover,controls[i]);gint x=0,y=0;g_assert_true(gtk_widget_translate_coordinates(control,f->window,0,0,&x,&y));g_assert_cmpint(y,>=,0);g_assert_cmpint(y+gtk_widget_get_allocated_height(control),<=,gtk_widget_get_allocated_height(f->window));}

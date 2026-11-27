@@ -4975,3 +4975,34 @@ msgstr "时间"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "时钟选项"
+
+
+msgid "Default reminders for new events"
+msgstr "新建日程的默认提醒"
+
+msgid "Timed events"
+msgstr "有时间的日程"
+
+msgid "minutes before start"
+msgstr "分钟（开始前）"
+
+msgid "All-day events"
+msgstr "全天日程"
+
+msgid "Minutes before start"
+msgstr "提前分钟数"
+
+msgid "The calendar preference is out of range."
+msgstr "日历设置的值超出了允许范围。"
+
+msgid "Previous month"
+msgstr "上个月"
+
+msgid "Next month"
+msgstr "下个月"
+
+msgid "Previous year"
+msgstr "上一年"
+
+msgid "Next year"
+msgstr "下一年"

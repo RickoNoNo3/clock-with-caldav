@@ -4946,3 +4946,34 @@ msgstr "Thời gian"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "Tùy chọn đồng hồ"
+
+
+msgid "Default reminders for new events"
+msgstr "Lời nhắc mặc định cho sự kiện mới"
+
+msgid "Timed events"
+msgstr "Sự kiện có giờ"
+
+msgid "minutes before start"
+msgstr "phút trước khi bắt đầu"
+
+msgid "All-day events"
+msgstr "Sự kiện cả ngày"
+
+msgid "Minutes before start"
+msgstr "Số phút trước khi bắt đầu"
+
+msgid "The calendar preference is out of range."
+msgstr "Giá trị cài đặt lịch nằm ngoài phạm vi cho phép."
+
+msgid "Previous month"
+msgstr "Tháng trước"
+
+msgid "Next month"
+msgstr "Tháng sau"
+
+msgid "Previous year"
+msgstr "Năm trước"
+
+msgid "Next year"
+msgstr "Năm sau"

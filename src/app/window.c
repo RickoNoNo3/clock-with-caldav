@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
+#include "calendar/preferences.h"
 #include "app/window.h"
 #include "app/event-tooltip.h"
 #include "app/accounts.h"
@@ -1135,7 +1137,7 @@ static void load_drag_period(CwcWindow *self) {
   cwc_snapshot_load_async(g_date_time_to_unix(begin),g_date_time_to_unix(end),g_time_zone_get_identifier(zone),self->cancel,loaded,load);
 }
 static GDateTime *start_of_week(GDateTime *date) {
-  gint offset=(g_date_time_get_day_of_week(date)%7+7-cwc_locale_week_start())%7;
+  gint offset=(g_date_time_get_day_of_week(date)%7+7-cwc_preferences_current_week_start())%7;
   return g_date_time_add_days(date,-offset);
 }
 static gboolean show_loading(gpointer data) {
@@ -1268,12 +1270,12 @@ static void date_input_changed(GtkEntry *entry G_GNUC_UNUSED,CwcWindow *self) {
   if(self->date_setting) return;
   g_autoptr(GDateTime) date=picker_input_date(self);if(!date) return;
   self->date_setting=TRUE;
-  gtk_calendar_select_month(GTK_CALENDAR(self->picker),g_date_time_get_month(date)-1,g_date_time_get_year(date));
-  gtk_calendar_select_day(GTK_CALENDAR(self->picker),g_date_time_get_day_of_month(date));self->date_setting=FALSE;gtk_widget_hide(self->date_error);fit_picker(self);
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(self->picker),g_date_time_get_month(date)-1,g_date_time_get_year(date));
+  cwc_date_calendar_select_day(CWC_DATE_CALENDAR(self->picker),g_date_time_get_day_of_month(date));self->date_setting=FALSE;gtk_widget_hide(self->date_error);fit_picker(self);
 }
-static void picker_selected(GtkCalendar *picker,CwcWindow *self) {
+static void picker_selected(CwcDateCalendar *picker,CwcWindow *self) {
   if(self->date_setting) return;
-  guint year,month,day;gtk_calendar_get_date(picker,&year,&month,&day);
+  guint year,month,day;cwc_date_calendar_get_date(picker,&year,&month,&day);
   if(!g_date_valid_dmy(day,month+1,year)) return;
   g_autofree gchar *text=g_strdup_printf("%04u-%02u-%02u",year,month+1,day);self->date_setting=TRUE;gtk_entry_set_text(GTK_ENTRY(self->date_input),text);self->date_setting=FALSE;gtk_widget_hide(self->date_error);fit_picker(self);
 }
@@ -1284,8 +1286,8 @@ static void choose_date(GtkWidget *widget G_GNUC_UNUSED,CwcWindow *self) {
 }
 static void show_picker(GtkWidget *popover G_GNUC_UNUSED,CwcWindow *self) {
   self->date_setting=TRUE;
-  gtk_calendar_select_month(GTK_CALENDAR(self->picker),g_date_time_get_month(self->date)-1,g_date_time_get_year(self->date));
-  gtk_calendar_select_day(GTK_CALENDAR(self->picker),g_date_time_get_day_of_month(self->date));
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(self->picker),g_date_time_get_month(self->date)-1,g_date_time_get_year(self->date));
+  cwc_date_calendar_select_day(CWC_DATE_CALENDAR(self->picker),g_date_time_get_day_of_month(self->date));
   g_autofree gchar *text=g_date_time_format(self->date,"%Y-%m-%d");gtk_entry_set_text(GTK_ENTRY(self->date_input),text);self->date_setting=FALSE;
   gtk_widget_hide(self->date_error);fit_picker(self);gtk_widget_grab_focus(self->date_input);
 }
@@ -1397,7 +1399,7 @@ static void cwc_window_init(CwcWindow *self) {
   self->date_input=gtk_entry_new();gtk_widget_set_name(self->date_input,"date-picker-entry");gtk_entry_set_placeholder_text(GTK_ENTRY(self->date_input),"YYYY-MM-DD");
   atk_object_set_name(gtk_widget_get_accessible(self->date_input),_("Date"));g_signal_connect(self->date_input,"changed",G_CALLBACK(date_input_changed),self);g_signal_connect(self->date_input,"activate",G_CALLBACK(choose_date),self);gtk_box_pack_start(GTK_BOX(date_box),self->date_input,FALSE,FALSE,0);
   self->date_error=gtk_label_new(NULL);gtk_widget_set_name(self->date_error,"date-picker-error");gtk_label_set_line_wrap(GTK_LABEL(self->date_error),TRUE);gtk_label_set_max_width_chars(GTK_LABEL(self->date_error),28);gtk_widget_set_no_show_all(self->date_error,TRUE);gtk_box_pack_start(GTK_BOX(date_box),self->date_error,FALSE,FALSE,0);
-  self->picker = gtk_calendar_new(); gtk_widget_set_name(self->picker, "date-picker-calendar"); self->date_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(self->date_scroll,"date-picker-scroll");gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->date_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
+  self->picker = cwc_date_calendar_new(); gtk_widget_set_name(self->picker, "date-picker-calendar"); self->date_scroll=gtk_scrolled_window_new(NULL,NULL);gtk_widget_set_name(self->date_scroll,"date-picker-scroll");gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->date_scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
   gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(self->date_scroll),TRUE);gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(self->date_scroll),TRUE);gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(self->date_scroll),360);
   gtk_container_add(GTK_CONTAINER(self->date_scroll),self->picker);gtk_box_pack_start(GTK_BOX(date_box),self->date_scroll,TRUE,TRUE,0);
   g_signal_connect(self->picker,"day-selected",G_CALLBACK(picker_selected),self);g_signal_connect(self->picker,"month-changed",G_CALLBACK(picker_selected),self);
@@ -1517,6 +1519,7 @@ static void language_label(GtkWidget *root,const gchar *name,const gchar *text) 
 }
 void cwc_window_language_changed(CwcWindow *self) {
   if(self->destroyed) return;
+  cwc_date_calendar_refresh(CWC_DATE_CALENDAR(self->picker));
   gtk_window_set_title(GTK_WINDOW(self),_("Clock with CalDAV"));
   language_label(GTK_WIDGET(self),"calendar-today",_("Today"));language_label(GTK_WIDGET(self),"calendar-new-event",_("New event"));
   const gchar *views[]={_("Day"),_("Three days"),_("Week"),_("Month")};

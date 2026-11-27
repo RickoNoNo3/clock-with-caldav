@@ -19,13 +19,16 @@ struct _CwcReminders {
   GKeyFile *ledger;
   gchar *ledger_path;
   GHashTable *active;
-  guint provider_watch, notification_watch, retry, retry_delay, clock_watch;
+  guint notification_watch, retry, retry_delay, clock_watch, local_timer;
+  GHashTable *local_alarms;
+  gboolean local_loading;
+  gint64 local_scanned;
   GCancellable *system_cancel;
   GDBusProxy *login1;
   GFileMonitor *timezone_monitor;
   gchar *timezone_id;
   gint64 last_real_time, last_monotonic_time;
-  gboolean other_provider, provider_known, notifications_available, disposed;
+  gboolean notifications_available, disposed;
 };
 G_DEFINE_TYPE(CwcReminders, cwc_reminders, G_TYPE_OBJECT)
 typedef struct { GWeakRef manager; gchar *key,*title,*body; EReminderData *reminder; gboolean withdrawing,confirmed; } Notice;
@@ -43,16 +46,8 @@ static gchar *key_for(const EReminderData *reminder) {
   return g_compute_checksum_for_string(G_CHECKSUM_SHA256, text, -1);
 }
 static void recover(CwcReminders *self);
-static void withdraw_all(CwcReminders *self);
+static void scan_local(CwcReminders *self);
 void cwc_reminders_recheck(CwcReminders *self);
-static gboolean pending_close(CwcReminders *self) {
-  GHashTableIter iter; gpointer value; g_hash_table_iter_init(&iter,self->active);
-  while(g_hash_table_iter_next(&iter,NULL,&value)) {
-    Notice *notice=g_object_get_data(G_OBJECT(value),"notice");
-    if(notice && (notice->withdrawing || notice->confirmed)) return TRUE;
-  }
-  return FALSE;
-}
 static void stop_retry(CwcReminders *self) {
   if(self->retry) { g_source_remove(self->retry); self->retry=0; }
 }
@@ -62,7 +57,7 @@ static gboolean retry_delivery(gpointer data) {
   recover(self); return G_SOURCE_REMOVE;
 }
 static void schedule_retry(CwcReminders *self) {
-  if(self->retry || self->disposed || !self->provider_known || (self->other_provider && !pending_close(self)) || !self->notifications_available) return;
+  if(self->retry || self->disposed || !self->notifications_available) return;
   self->retry=g_timeout_add_seconds(self->retry_delay,retry_delivery,self);
   self->retry_delay=MIN(self->retry_delay*2,60);
 }
@@ -118,10 +113,6 @@ static GPtrArray *active_notifications(CwcReminders *self) {
   while(g_hash_table_iter_next(&iter,NULL,&value)) g_ptr_array_add(items,g_object_ref(value));
   return items;
 }
-static void withdraw_all(CwcReminders *self) {
-  g_autoptr(GPtrArray) items=active_notifications(self);
-  for(guint i=0;i<items->len;i++) withdraw(self,items->pdata[i]);
-}
 static void confirmed(NotifyNotification *notification,char *action G_GNUC_UNUSED,gpointer data G_GNUC_UNUSED) {
   Notice *notice=g_object_get_data(G_OBJECT(notification),"notice");
   if(!notice) return;
@@ -148,8 +139,18 @@ static gboolean notification_alarm(const EReminderData *reminder) {
   if(alarm) e_cal_component_alarm_free(alarm);
   return display;
 }
+static gchar *describe(CwcReminders *self,const EReminderData *reminder) {
+  ICalComponent *ical=e_cal_component_get_icalcomponent(e_reminder_data_get_component(reminder));
+  g_autoptr(ICalTime) start=i_cal_component_get_dtstart(ical);
+  if(!start || !i_cal_time_is_date(start))return e_reminder_watcher_describe_data(self->watcher,reminder,E_REMINDER_WATCHER_DESCRIBE_FLAG_NONE);
+  const gchar *rid=e_cal_component_alarm_instance_get_rid(e_reminder_data_get_instance(reminder));
+  if(rid && *rid && !e_cal_util_component_is_instance(ical)) {g_autoptr(ICalTime) occurrence=i_cal_time_new_from_string(rid);if(occurrence && i_cal_time_is_valid_time(occurrence) && i_cal_time_is_date(occurrence)) {g_object_unref(start);start=g_steal_pointer(&occurrence);}}
+  g_autoptr(GDateTime) day=g_date_time_new_utc(i_cal_time_get_year(start),i_cal_time_get_month(start),i_cal_time_get_day(start),0,0,0);
+  g_autofree gchar *date=g_date_time_format(day,"%a %x"),*location=g_markup_escape_text(i_cal_component_get_location(ical) ?: "",-1);
+  return g_strdup_printf("%s · %s%s%s",date,_("All day"),*location ? "\n":"",location);
+}
 static void deliver_current(CwcReminders *self, const EReminderData *reminder) {
-  if (self->disposed || !self->provider_known || self->other_provider || !self->notifications_available) return;
+  if (self->disposed || !self->notifications_available) return;
   if(!notification_alarm(reminder)) return;
   g_autofree gchar *key = key_for(reminder);
   if (g_hash_table_contains(self->active, key) || g_key_file_has_key(self->ledger, key, "SentAt", NULL)) return;
@@ -162,7 +163,7 @@ static void deliver_current(CwcReminders *self, const EReminderData *reminder) {
   ICalComponent *ical = e_cal_component_get_icalcomponent(component);
   if(i_cal_component_get_status(ical)==I_CAL_STATUS_CANCELLED) return;
   const gchar *title = i_cal_component_get_summary(ical) ?: _("Calendar reminder");
-  g_autofree gchar *description = e_reminder_watcher_describe_data(self->watcher, reminder, E_REMINDER_WATCHER_DESCRIBE_FLAG_NONE);
+  g_autofree gchar *description = describe(self,reminder);
   NotifyNotification *notification = notify_notification_new(title, description, "x-office-calendar");
   notify_notification_set_category(notification, "appointment");
   notify_notification_set_timeout(notification, NOTIFY_EXPIRES_DEFAULT);
@@ -186,7 +187,7 @@ static void update_active(CwcReminders *self,NotifyNotification *notification,co
   if(notice->confirmed) { request_close(self,notification,FALSE); return; }
   ICalComponent *ical=e_cal_component_get_icalcomponent(e_reminder_data_get_component(current));
   const gchar *title=i_cal_component_get_summary(ical) ?: _("Calendar reminder");
-  g_autofree gchar *body=e_reminder_watcher_describe_data(self->watcher,current,E_REMINDER_WATCHER_DESCRIBE_FLAG_NONE);
+  g_autofree gchar *body=describe(self,current);
   notice->withdrawing=FALSE;
   if(g_strcmp0(title,notice->title) || g_strcmp0(body ?: "",notice->body)) {
     g_autoptr(GError) error=NULL;
@@ -246,14 +247,14 @@ static void validation_done(GObject *object G_GNUC_UNUSED,GAsyncResult *result,g
     else if(error) { g_debug("Reminder validation will be retried: %s",error->message); schedule_retry(self); }
     else if(job->expected) {
       if(!current || !source_enabled(self,current) || !notification_alarm(current)) withdraw(self,job->expected);
-      else if(self->provider_known && !self->other_provider && self->notifications_available) update_active(self,job->expected,current);
+      else if(self->notifications_available) update_active(self,job->expected,current);
     } else if(current && source_enabled(self,current)) deliver_current(self,current);
     pump_validations(self);
   }
   if(current) e_reminder_data_free(current);
 }
 static void pump_validations(CwcReminders *self) {
-  if(self->disposed || !self->provider_known || self->other_provider || !self->notifications_available) return;
+  if(self->disposed || !self->notifications_available) return;
   while(self->running<4 && !g_queue_is_empty(&self->queue)) {
     Validation *job=g_queue_pop_head(&self->queue); self->running++; job->generation=self->generation;
     GTask *task=g_task_new(NULL,self->validation_cancel,validation_done,NULL);
@@ -263,7 +264,7 @@ static void pump_validations(CwcReminders *self) {
   }
 }
 static void queue_validation(CwcReminders *self,const EReminderData *reminder,NotifyNotification *expected) {
-  if(self->disposed || !self->provider_known || self->other_provider || !self->notifications_available) return;
+  if(self->disposed || !self->notifications_available) return;
   if(!source_enabled(self,reminder)) { if(expected) withdraw(self,expected); return; }
   g_autofree gchar *key=key_for(reminder);
   if(g_hash_table_contains(self->checking,key)) return;
@@ -282,8 +283,55 @@ static void deliver(CwcReminders *self,const EReminderData *reminder) {
   g_autofree gchar *key=key_for(reminder);
   if(g_hash_table_contains(self->active,key) || g_key_file_has_key(self->ledger,key,"SentAt",NULL)) return;
   gint64 at=e_cal_component_alarm_instance_get_time(e_reminder_data_get_instance(reminder)),now=g_get_real_time()/G_USEC_PER_SEC;
+  ICalTimezone *zone=e_reminder_watcher_dup_default_zone(self->watcher);gint64 local_at;
+  gboolean shifted=cwc_reminder_local_time(reminder,zone,&local_at) && local_at!=at;g_object_unref(zone);
+  if(shifted)return;
   if(at<now-86400 || at>now+1) return;
   queue_validation(self,reminder,NULL);
+}
+/* Cached DATE alarms have their own civil-time timer.  Every delivery still
+ * passes the same current-component validation and durable deduplication. */
+static gboolean dispatch_local(gpointer data) {
+  CwcReminders *self=data;self->local_timer=0;
+  if(self->disposed || !self->notifications_available)return G_SOURCE_REMOVE;
+  gint64 now=g_get_real_time()/G_USEC_PER_SEC,next=now+60;
+  GHashTableIter iter;gpointer value;g_hash_table_iter_init(&iter,self->local_alarms);
+  while(g_hash_table_iter_next(&iter,NULL,&value)) {
+    EReminderData *reminder=value;gint64 at=e_cal_component_alarm_instance_get_time(e_reminder_data_get_instance(reminder));
+    if(at<now-86400) {g_hash_table_iter_remove(&iter);continue;}
+    if(at<=now)deliver(self,reminder);else next=MIN(next,at);
+  }
+  self->local_timer=g_timeout_add_seconds(MAX((gint64)1,next-now),dispatch_local,self);
+  return G_SOURCE_REMOVE;
+}
+typedef struct {GWeakRef manager;ESourceRegistry *registry;ICalTimezone *zone;guint64 generation;} LocalScan;
+static void local_scan_free(gpointer data) {
+  LocalScan *scan=data;g_weak_ref_clear(&scan->manager);g_object_unref(scan->registry);g_object_unref(scan->zone);g_free(scan);
+}
+static void local_scan_thread(GTask *task,gpointer object G_GNUC_UNUSED,gpointer data,GCancellable *cancel) {
+  LocalScan *scan=data;
+  g_task_return_pointer(task,cwc_reminder_local_candidates(scan->registry,scan->zone,g_get_real_time()/G_USEC_PER_SEC,cancel),(GDestroyNotify)g_ptr_array_unref);
+}
+static void local_scan_done(GObject *object G_GNUC_UNUSED,GAsyncResult *result,gpointer data G_GNUC_UNUSED) {
+  LocalScan *scan=g_task_get_task_data(G_TASK(result));g_autoptr(CwcReminders) self=g_weak_ref_get(&scan->manager);
+  g_autoptr(GError) error=NULL;g_autoptr(GPtrArray) items=g_task_propagate_pointer(G_TASK(result),&error);
+  if(!self || self->disposed)return;
+  self->local_loading=FALSE;
+  if(scan->generation!=self->generation) {scan_local(self);return;}
+  if(items)for(guint i=0;i<items->len;i++) {
+    EReminderData *reminder=items->pdata[i];g_autofree gchar *key=key_for(reminder);
+    g_hash_table_replace(self->local_alarms,g_steal_pointer(&key),e_reminder_data_copy(reminder));
+  }
+  if(self->local_timer) {g_source_remove(self->local_timer);self->local_timer=0;}
+  dispatch_local(self);
+}
+static void scan_local(CwcReminders *self) {
+  if(self->disposed || self->local_loading || !self->notifications_available)return;
+  self->local_loading=TRUE;self->local_scanned=g_get_monotonic_time();
+  LocalScan *scan=g_new0(LocalScan,1);g_weak_ref_init(&scan->manager,self);
+  scan->registry=g_object_ref(e_reminder_watcher_get_registry(self->watcher));scan->zone=e_reminder_watcher_dup_default_zone(self->watcher);scan->generation=self->generation;
+  GTask *task=g_task_new(NULL,self->validation_cancel,local_scan_done,NULL);g_task_set_task_data(task,scan,local_scan_free);
+  g_task_run_in_thread(task,local_scan_thread);g_object_unref(task);
 }
 static void refresh_active(CwcReminders *self) {
   g_autoptr(GPtrArray) items=active_notifications(self);
@@ -296,16 +344,16 @@ static void refresh_active(CwcReminders *self) {
   }
 }
 static void calendar_invalidated(CwcCalendarWatch *watch G_GNUC_UNUSED,CwcReminders *self) { self->generation++; }
-static void calendar_changed(CwcCalendarWatch *watch G_GNUC_UNUSED,CwcReminders *self) { recover(self); }
+static void calendar_changed(CwcCalendarWatch *watch G_GNUC_UNUSED,CwcReminders *self) { self->retry_delay=1;recover(self); }
 static void triggered(EReminderWatcher *watcher G_GNUC_UNUSED, const GSList *reminders,
                        gboolean snoozed G_GNUC_UNUSED, CwcReminders *self) {
   for (const GSList *it = reminders; it; it = it->next) deliver(self, it->data);
 }
 static void recover(CwcReminders *self) {
-  if (self->disposed || !self->provider_known || !self->notifications_available) return;
+  if (self->disposed || !self->notifications_available) return;
   stop_retry(self);
-  if(self->other_provider) { withdraw_all(self); return; }
   refresh_active(self);
+  scan_local(self);
   GSList *past = e_reminder_watcher_dup_past(self->watcher);
   for (GSList *it = past; it; it = it->next) deliver(self, it->data);
   g_slist_free_full(past, e_reminder_data_free);
@@ -325,6 +373,7 @@ void cwc_reminders_recheck(CwcReminders *self) {
 }
 static gboolean check_clock(gpointer data) {
   CwcReminders *self=data; gint64 real=g_get_real_time(),monotonic=g_get_monotonic_time();
+  if(monotonic-self->local_scanned>=300*G_USEC_PER_SEC)scan_local(self);
   gint64 drift=(real-self->last_real_time)-(monotonic-self->last_monotonic_time);
   g_autoptr(GTimeZone) local=g_time_zone_new_local();
   if(llabs(drift)>2*G_USEC_PER_SEC || g_strcmp0(g_time_zone_get_identifier(local),self->timezone_id)) cwc_reminders_recheck(self);
@@ -346,21 +395,10 @@ static void login1_ready(GObject *source G_GNUC_UNUSED,GAsyncResult *result,gpoi
   else { g_clear_object(&proxy); if(error && !g_error_matches(error,G_IO_ERROR,G_IO_ERROR_CANCELLED)) g_debug("Sleep monitor unavailable: %s",error->message); }
   g_object_unref(self);
 }
-static void provider_appeared(GDBusConnection *bus G_GNUC_UNUSED, const gchar *name G_GNUC_UNUSED,
-                               const gchar *owner G_GNUC_UNUSED, gpointer data) {
-  CwcReminders *self = data; self->provider_known=TRUE; self->other_provider = TRUE;
-  stop_retry(self);
-  e_reminder_watcher_set_timers_enabled(self->watcher, FALSE);
-  withdraw_all(self);
-}
-static void provider_vanished(GDBusConnection *bus G_GNUC_UNUSED, const gchar *name G_GNUC_UNUSED, gpointer data) {
-  CwcReminders *self = data; self->provider_known=TRUE; self->other_provider = FALSE;
-  e_reminder_watcher_set_timers_enabled(self->watcher, self->notifications_available); recover(self);
-}
 static void notification_appeared(GDBusConnection *bus G_GNUC_UNUSED, const gchar *name G_GNUC_UNUSED,
                                    const gchar *owner G_GNUC_UNUSED, gpointer data) {
   CwcReminders *self = data; self->notifications_available = TRUE;
-  e_reminder_watcher_set_timers_enabled(self->watcher, self->provider_known && !self->other_provider); recover(self);
+  e_reminder_watcher_set_timers_enabled(self->watcher, TRUE); recover(self);
 }
 static void notification_vanished(GDBusConnection *bus G_GNUC_UNUSED, const gchar *name G_GNUC_UNUSED, gpointer data) {
   CwcReminders *self = data; self->notifications_available = FALSE;
@@ -371,6 +409,7 @@ static void notification_vanished(GDBusConnection *bus G_GNUC_UNUSED, const gcha
 static void dispose(GObject *object) {
   CwcReminders *self = CWC_REMINDERS(object); self->disposed = TRUE;
   stop_retry(self);
+  if(self->local_timer) {g_source_remove(self->local_timer);self->local_timer=0;}
   if(self->clock_watch) { g_source_remove(self->clock_watch); self->clock_watch=0; }
   if(self->timezone_monitor) { g_file_monitor_cancel(self->timezone_monitor); g_signal_handlers_disconnect_by_data(self->timezone_monitor,self); g_clear_object(&self->timezone_monitor); }
   if(self->system_cancel) g_cancellable_cancel(self->system_cancel);
@@ -378,7 +417,6 @@ static void dispose(GObject *object) {
   g_cancellable_cancel(self->validation_cancel);
   if(self->live) g_signal_handlers_disconnect_by_data(self->live,self);
   g_clear_object(&self->live);
-  if (self->provider_watch) { g_bus_unwatch_name(self->provider_watch); self->provider_watch = 0; }
   if (self->notification_watch) { g_bus_unwatch_name(self->notification_watch); self->notification_watch = 0; }
   if (self->watcher) g_signal_handlers_disconnect_by_data(self->watcher, self);
   g_clear_object(&self->watcher);
@@ -391,12 +429,13 @@ static void dispose(GObject *object) {
   G_OBJECT_CLASS(cwc_reminders_parent_class)->dispose(object);
 }
 static void finalize(GObject *object) {
-  CwcReminders *self = CWC_REMINDERS(object); g_key_file_unref(self->ledger); g_hash_table_unref(self->active); g_hash_table_unref(self->checking); g_clear_object(&self->validation_cancel); g_clear_object(&self->system_cancel); g_free(self->timezone_id); g_free(self->ledger_path);
+  CwcReminders *self = CWC_REMINDERS(object); g_key_file_unref(self->ledger); g_hash_table_unref(self->local_alarms);g_hash_table_unref(self->active); g_hash_table_unref(self->checking); g_clear_object(&self->validation_cancel); g_clear_object(&self->system_cancel); g_free(self->timezone_id); g_free(self->ledger_path);
   G_OBJECT_CLASS(cwc_reminders_parent_class)->finalize(object);
 }
 static void cwc_reminders_class_init(CwcRemindersClass *klass) { G_OBJECT_CLASS(klass)->dispose = dispose; G_OBJECT_CLASS(klass)->finalize = finalize; }
 static void cwc_reminders_init(CwcReminders *self) {
   self->retry_delay=1;
+  self->local_alarms=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,e_reminder_data_free);
   self->validation_cancel=g_cancellable_new(); self->system_cancel=g_cancellable_new(); self->checking=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,NULL); g_queue_init(&self->queue);
   self->ledger = g_key_file_new(); self->active = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_object_unref);
   g_autofree gchar *directory = g_build_filename(g_get_user_data_dir(), "clock-with-caldav", NULL);
@@ -420,8 +459,6 @@ CwcReminders *cwc_reminders_new(ESourceRegistry *registry) {
   self->live=cwc_calendar_watch_new(); g_signal_connect(self->live,"invalidated",G_CALLBACK(calendar_invalidated),self); g_signal_connect(self->live,"changed",G_CALLBACK(calendar_changed),self);
   g_signal_connect(self->watcher, "triggered", G_CALLBACK(triggered), self);
   g_signal_connect_swapped(self->watcher, "changed", G_CALLBACK(recover), self);
-  self->provider_watch = g_bus_watch_name(G_BUS_TYPE_SESSION, "org.gnome.Evolution-alarm-notify", G_BUS_NAME_WATCHER_FLAGS_NONE,
-    provider_appeared, provider_vanished, self, NULL);
   self->notification_watch = g_bus_watch_name(G_BUS_TYPE_SESSION, "org.freedesktop.Notifications", G_BUS_NAME_WATCHER_FLAGS_AUTO_START,
     notification_appeared, notification_vanished, self, NULL);
   return self;

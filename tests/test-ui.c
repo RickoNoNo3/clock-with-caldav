@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "screenshot.h"
 #include <locale.h>
 #include <libintl.h>
@@ -42,13 +43,13 @@ static gboolean capture(gpointer data G_GNUC_UNUSED) {
     main_window = window; window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     GtkWidget *agenda = cwc_agenda_new(NULL);
     GtkWidget *cal = cwc_agenda_calendar(CWC_AGENDA(agenda));
-    gtk_calendar_mark_day(GTK_CALENDAR(cal), 12);
-    gtk_calendar_select_day(GTK_CALENDAR(cal), 31);
-    gtk_calendar_select_month(GTK_CALENDAR(cal), 1, 2027);
-    g_assert_false(gtk_calendar_get_day_is_marked(GTK_CALENDAR(cal), 12));
-    guint selected_day; gtk_calendar_get_date(GTK_CALENDAR(cal), NULL, NULL, &selected_day);
+    cwc_date_calendar_mark_day(CWC_DATE_CALENDAR(cal), 12);
+    cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cal), 31);
+    cwc_date_calendar_select_month(CWC_DATE_CALENDAR(cal), 1, 2027);
+    g_assert_false(cwc_date_calendar_get_day_is_marked(CWC_DATE_CALENDAR(cal), 12));
+    guint selected_day; cwc_date_calendar_get_date(CWC_DATE_CALENDAR(cal), NULL, NULL, &selected_day);
     g_assert_cmpuint(selected_day, ==, 28);
-    gtk_calendar_select_month(GTK_CALENDAR(cal), 10, 2026); gtk_calendar_select_day(GTK_CALENDAR(cal), 19);
+    cwc_date_calendar_select_month(CWC_DATE_CALENDAR(cal), 10, 2026); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cal), 19);
     gtk_container_add(GTK_CONTAINER(window), agenda);
     g_signal_connect(agenda, "calendar-loaded", G_CALLBACK(loaded), NULL); gtk_widget_show_all(window);
   } else if (stage == 5) {
@@ -56,7 +57,7 @@ static gboolean capture(gpointer data G_GNUC_UNUSED) {
     g_autoptr(GDateTime) start = g_date_time_new_local(2026, 11, 20, 11, 0, 0), end = g_date_time_add_hours(start, 1);
     pending->draft = cwc_event_build("Offline draft · 离线草稿", start, end, FALSE, &error); g_assert_no_error(error);
     g_assert_true(cwc_outbox_store(NULL, pending, &error)); g_assert_no_error(error);
-    GtkWidget *agenda = gtk_bin_get_child(GTK_BIN(window)); gtk_calendar_select_day(GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), 20);
+    GtkWidget *agenda = gtk_bin_get_child(GTK_BIN(window)); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), 20);
   } else if (stage == 6) {
     g_assert_true(cwc_outbox_remove(NULL, pending->id, pending->generation, &error)); g_assert_no_error(error);
   } else { gtk_widget_destroy(window); gtk_widget_destroy(main_window); g_main_loop_quit(loop); }
@@ -65,10 +66,10 @@ static gboolean capture(gpointer data G_GNUC_UNUSED) {
 static void loaded(GtkWidget *widget, gpointer data G_GNUC_UNUSED) {
   if (stage >= 4 && !CWC_IS_AGENDA(widget)) return;
   if (CWC_IS_AGENDA(widget)) {
-    GtkCalendar *cal = GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(widget)));
-    g_assert_true(gtk_calendar_get_day_is_marked(cal, 19)); g_assert_false(gtk_calendar_get_day_is_marked(cal, 18));
-    g_assert_true(gtk_calendar_get_day_is_marked(cal, 30));
-    g_assert_cmpint(gtk_calendar_get_day_is_marked(cal, 20), ==, stage == 5);
+    CwcDateCalendar *cal = CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(widget)));
+    g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 19)); g_assert_false(cwc_date_calendar_get_day_is_marked(cal, 18));
+    g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 30));
+    g_assert_cmpint(cwc_date_calendar_get_day_is_marked(cal, 20), ==, stage == 5);
   }
   if (!capture_timer) capture_timer = g_timeout_add(200, capture, NULL);
 }

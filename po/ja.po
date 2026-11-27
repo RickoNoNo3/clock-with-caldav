@@ -4916,3 +4916,34 @@ msgstr "時刻"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "時計のオプション"
+
+
+msgid "Default reminders for new events"
+msgstr "新しい予定の既定のリマインダー"
+
+msgid "Timed events"
+msgstr "時刻のある予定"
+
+msgid "minutes before start"
+msgstr "分前"
+
+msgid "All-day events"
+msgstr "終日の予定"
+
+msgid "Minutes before start"
+msgstr "開始前の分数"
+
+msgid "The calendar preference is out of range."
+msgstr "カレンダー設定の値が範囲外です。"
+
+msgid "Previous month"
+msgstr "前の月"
+
+msgid "Next month"
+msgstr "次の月"
+
+msgid "Previous year"
+msgstr "前の年"
+
+msgid "Next year"
+msgstr "次の年"

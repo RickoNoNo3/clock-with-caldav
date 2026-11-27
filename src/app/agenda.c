@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "app/agenda.h"
 #include "app/event-tooltip.h"
 #include "calendar/layout.h"
@@ -24,25 +25,25 @@ struct _CwcAgenda {
 };
 G_DEFINE_TYPE(CwcAgenda, cwc_agenda, GTK_TYPE_BOX)
 static void refresh(CwcAgenda *self);
-static void month_changed(GtkCalendar *, CwcAgenda *);
-static void day_changed(GtkCalendar *, CwcAgenda *);
+static void month_changed(CwcDateCalendar *, CwcAgenda *);
+static void day_changed(CwcDateCalendar *, CwcAgenda *);
 static void update_local_zone(CwcAgenda *self) {
   if (self->local_zone) {
     g_clear_pointer(&self->zone, g_time_zone_unref);
     self->zone = g_time_zone_new_local();
   }
 }
-/* Deselect in the current month before changing the grid. GtkCalendar keeps
+/* Deselect in the current month before changing the grid. CwcDateCalendar keeps
  * the selected day across month changes, including days absent from the target. */
 static void select_date(CwcAgenda *self,guint year,guint month,guint day) {
   g_signal_handlers_block_by_func(self->calendar,month_changed,self);
   g_signal_handlers_block_by_func(self->calendar,day_changed,self);
-  guint old_year,old_month;gtk_calendar_get_date(GTK_CALENDAR(self->calendar),&old_year,&old_month,NULL);
+  guint old_year,old_month;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(self->calendar),&old_year,&old_month,NULL);
   if(old_year!=year || old_month!=month) {
-    gtk_calendar_select_day(GTK_CALENDAR(self->calendar),0);
-    gtk_calendar_select_month(GTK_CALENDAR(self->calendar),month,year);
+    cwc_date_calendar_select_day(CWC_DATE_CALENDAR(self->calendar),0);
+    cwc_date_calendar_select_month(CWC_DATE_CALENDAR(self->calendar),month,year);
   }
-  gtk_calendar_select_day(GTK_CALENDAR(self->calendar),day);
+  cwc_date_calendar_select_day(CWC_DATE_CALENDAR(self->calendar),day);
   g_signal_handlers_unblock_by_func(self->calendar,day_changed,self);
   g_signal_handlers_unblock_by_func(self->calendar,month_changed,self);
 }
@@ -52,7 +53,7 @@ static void update_current_day(CwcAgenda *self) {
   update_local_zone(self);
   g_autoptr(GDateTime) now = g_date_time_new_now(self->zone);
   guint y, m, d;
-  gtk_calendar_get_date(GTK_CALENDAR(self->calendar), &y, &m, &d);
+  cwc_date_calendar_get_date(CWC_DATE_CALENDAR(self->calendar), &y, &m, &d);
   gboolean follow = self->today_year && y == self->today_year &&
     m == self->today_month && d == self->today_day;
   self->today_year = g_date_time_get_year(now);
@@ -64,7 +65,7 @@ static void update_current_day(CwcAgenda *self) {
 }
 static GDateTime *selected(CwcAgenda *self, guint day_override) {
   guint y, m, d;
-  gtk_calendar_get_date(GTK_CALENDAR(self->calendar), &y, &m, &d);
+  cwc_date_calendar_get_date(CWC_DATE_CALENDAR(self->calendar), &y, &m, &d);
   if (y < 1 || y > 9999) return NULL;
   guint day = day_override ? day_override : CLAMP(d, 1, g_date_get_days_in_month(m+1, y));
   return g_date_time_new_utc(y, m + 1, day, 0, 0, 0);
@@ -172,7 +173,7 @@ static void render(CwcAgenda *self) {
   g_autoptr(CwcEvent) previous=focused ? cwc_event_copy(focused):NULL;
   GtkWidget *restore=NULL,*first=NULL;
   gtk_container_foreach(GTK_CONTAINER(self->list), clear_children, NULL);
-  gtk_calendar_clear_marks(GTK_CALENDAR(self->calendar));
+  cwc_date_calendar_clear_marks(CWC_DATE_CALENDAR(self->calendar));
   g_autoptr(GDateTime) date = selected(self, 0);
   if (!date) return;
   g_autofree gchar *label = g_date_time_format(date, "%A, %x");
@@ -196,7 +197,7 @@ static void render(CwcAgenda *self) {
       if (g_date_time_get_month(day) != g_date_time_get_month(month)) break;
       GDate fields=date_fields(day);
       if (cwc_event_on_date(ev, &fields, self->zone))
-        gtk_calendar_mark_day(GTK_CALENDAR(self->calendar), d);
+        cwc_date_calendar_mark_day(CWC_DATE_CALENDAR(self->calendar), d);
     }
     if (!cwc_event_on_date(ev, &selected_date, self->zone)) continue;
     const gchar *summary = i_cal_component_get_summary(ev->component);
@@ -235,34 +236,6 @@ static void render(CwcAgenda *self) {
   gtk_widget_show_all(self->list);
   if(previous) gtk_widget_grab_focus(restore ? restore:first ? first:self->calendar);
   gtk_widget_queue_resize(self->calendar);
-}
-static gboolean calendar_dots(GtkWidget *widget,cairo_t *cr,gpointer data G_GNUC_UNUSED) {
-  /* Native day-number padding reserves a small footer for the indicator.
-   * The date input window tracks that row geometry and optional week numbers. */
-  GdkRectangle area={0};GdkWindow *window=gtk_widget_get_window(widget);if(!window) return FALSE;
-  GList *children=gdk_window_get_children(window);
-  for(GList *it=children;it;it=it->next) {
-    gpointer owner=NULL;gdk_window_get_user_data(it->data,&owner);if(owner!=widget) continue;
-    GdkRectangle candidate;gdk_window_get_geometry(it->data,&candidate.x,&candidate.y,&candidate.width,&candidate.height);
-    if(candidate.width*candidate.height>area.width*area.height) area=candidate;
-  }
-  g_list_free(children);if(area.width<=0 || area.height<=0) return FALSE;
-  GtkAllocation allocation;gtk_widget_get_allocation(widget,&allocation);area.x-=allocation.x;area.y-=allocation.y;
-  GtkCalendar *calendar=GTK_CALENDAR(widget);GtkCalendarDisplayOptions flags=gtk_calendar_get_display_options(calendar);
-  gint horizontal=0,vertical=0;gtk_widget_style_get(widget,"horizontal-separation",&horizontal,"vertical-separation",&vertical,NULL);
-  gint gap=(flags & GTK_CALENDAR_SHOW_WEEK_NUMBERS) ? horizontal:0;
-  gint width=(area.width-gap)/7,height=(area.height-((flags & GTK_CALENDAR_SHOW_DAY_NAMES) ? vertical:0))/6;
-  if(width<=0 || height<=0) return FALSE;
-  guint year,month,selected;gtk_calendar_get_date(calendar,&year,&month,&selected);
-  GDate first;g_date_clear(&first,1);g_date_set_dmy(&first,1,month+1,year);if(!g_date_valid(&first)) return FALSE;
-  guint offset=(g_date_get_weekday(&first)%7+7-cwc_locale_week_start())%7;if(!offset) offset=7;
-  gboolean rtl=gtk_widget_get_direction(widget)==GTK_TEXT_DIR_RTL;
-  for(guint day=1;day<=g_date_get_days_in_month(month+1,year);day++) if(gtk_calendar_get_day_is_marked(calendar,day)) {
-    guint cell=offset+day-1,column=cell%7;if(rtl) column=6-column;
-    GdkRGBA color;gtk_style_context_get_color(gtk_widget_get_style_context(widget),day==selected ? GTK_STATE_FLAG_SELECTED:GTK_STATE_FLAG_NORMAL,&color);
-    gdk_cairo_set_source_rgba(cr,&color);cairo_arc(cr,(rtl ? 0:area.x)+gap+(column+.5)*width,area.y+(cell/7+1)*height-3.5,2.7,0,2*G_PI);cairo_fill(cr);
-  }
-  return FALSE;
 }
 typedef struct { GWeakRef widget; guint generation; gint64 start; gchar *zone; } Callback;
 static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer data) {
@@ -319,15 +292,15 @@ static void refresh(CwcAgenda *self) {
   cwc_snapshot_load_async(g_date_time_to_unix(begin), g_date_time_to_unix(finish),
     g_time_zone_get_identifier(self->zone), self->cancel, loaded, cb);
 }
-static void month_changed(GtkCalendar *cal, CwcAgenda *self) {
-  guint year, month, day; gtk_calendar_get_date(cal, &year, &month, &day);
+static void month_changed(CwcDateCalendar *cal, CwcAgenda *self) {
+  guint year, month, day; cwc_date_calendar_get_date(cal, &year, &month, &day);
   if (year >= 1 && year <= 9999) {
     guint last = g_date_get_days_in_month(month+1, year);
-    if (day > last) gtk_calendar_select_day(cal, last);
+    if (day > last) cwc_date_calendar_select_day(cal, last);
   }
   refresh(self);
 }
-static void day_changed(GtkCalendar *cal G_GNUC_UNUSED, CwcAgenda *self) { render(self); }
+static void day_changed(CwcDateCalendar *cal G_GNUC_UNUSED, CwcAgenda *self) { render(self); }
 static gboolean periodic(gpointer data) { CwcAgenda *self = data; if (gtk_widget_get_mapped(GTK_WIDGET(self))) refresh(self); return G_SOURCE_CONTINUE; }
 static void destroy(GtkWidget *widget) {
   CwcAgenda *self = CWC_AGENDA(widget);
@@ -358,7 +331,7 @@ static gboolean calendar_key(GtkWidget *calendar,GdkEventKey *event,CwcAgenda *s
   GdkModifierType modifiers=event->state & gtk_accelerator_get_default_mod_mask();
   if(modifiers & (GDK_MOD1_MASK|GDK_SUPER_MASK|GDK_META_MASK)) return FALSE;
   if(event->keyval==GDK_KEY_Return || event->keyval==GDK_KEY_KP_Enter) {new_event(self);return TRUE;}
-  guint y,m,d;gtk_calendar_get_date(GTK_CALENDAR(calendar),&y,&m,&d);
+  guint y,m,d;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(calendar),&y,&m,&d);
   if(y<1 || y>9999 || !g_date_valid_dmy(d,m+1,y)) return FALSE;
   GDate date;g_date_clear(&date,1);g_date_set_dmy(&date,d,m+1,y);
   gint days=0,months=0;
@@ -387,7 +360,7 @@ static gboolean calendar_key(GtkWidget *calendar,GdkEventKey *event,CwcAgenda *s
   }
   if(g_date_get_year(&date)!=y || g_date_get_month(&date)-1!=m)
     cwc_agenda_select_date(self,g_date_get_year(&date),g_date_get_month(&date)-1,g_date_get_day(&date));
-  else gtk_calendar_select_day(GTK_CALENDAR(calendar),g_date_get_day(&date));
+  else cwc_date_calendar_select_day(CWC_DATE_CALENDAR(calendar),g_date_get_day(&date));
   return TRUE;
 }
 static gboolean refresh_height(gpointer data) {
@@ -413,18 +386,10 @@ static void cwc_agenda_init(CwcAgenda *self) {
   gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(self->body_scroll),1);
   gtk_container_add(GTK_CONTAINER(self->body_scroll),body);gtk_box_pack_start(GTK_BOX(self),self->body_scroll,TRUE,TRUE,0);
   self->zone = g_time_zone_new_local();
-  self->calendar = gtk_calendar_new();
-  GtkStyleContext *calendar_style=gtk_widget_get_style_context(self->calendar);
-  gtk_style_context_add_class(calendar_style,"cwc-agenda-calendar");
-  GtkCssProvider *calendar_css=gtk_css_provider_new();
-  /* Day padding participates in GTK's native row sizing, leaving the number
-   * above a separate indicator footer at every font size and display scale. */
-  gtk_css_provider_load_from_data(calendar_css,"calendar.cwc-agenda-calendar.day-number { padding-bottom: 8px; }",-1,NULL);
-  gtk_style_context_add_provider(calendar_style,GTK_STYLE_PROVIDER(calendar_css),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);g_object_unref(calendar_css);
+  self->calendar = cwc_date_calendar_new();
   gtk_widget_set_name(self->calendar, "agenda-calendar");
   g_signal_connect(self->calendar,"key-press-event",G_CALLBACK(calendar_key),self);
-  gtk_calendar_set_display_options(GTK_CALENDAR(self->calendar),gtk_calendar_get_display_options(GTK_CALENDAR(self->calendar)) & ~GTK_CALENDAR_SHOW_DETAILS);
-  g_signal_connect_after(self->calendar,"draw",G_CALLBACK(calendar_dots),NULL);
+  cwc_date_calendar_set_display_options(CWC_DATE_CALENDAR(self->calendar),cwc_date_calendar_get_display_options(CWC_DATE_CALENDAR(self->calendar)) & ~GTK_CALENDAR_SHOW_DETAILS);
   gtk_box_pack_start(GTK_BOX(body), self->calendar, FALSE, FALSE, 0);
   GtkWidget *toolbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
   GtkWidget *now = gtk_button_new_with_label(_("Today")), *add = gtk_button_new_with_label(_("New event"));

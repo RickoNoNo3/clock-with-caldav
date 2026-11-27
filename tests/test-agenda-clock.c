@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "app/date-calendar.h"
 #include "app/agenda.h"
 #include <string.h>
 
@@ -36,7 +37,7 @@ static void tick(void) {
 }
 static void date(GtkWidget *agenda, guint y, guint m, guint d) {
   guint actual_y, actual_m, actual_d;
-  gtk_calendar_get_date(GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), &actual_y, &actual_m, &actual_d);
+  cwc_date_calendar_get_date(CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), &actual_y, &actual_m, &actual_d);
   g_assert_cmpuint(actual_y, ==, y); g_assert_cmpuint(actual_m + 1, ==, m); g_assert_cmpuint(actual_d, ==, d);
 }
 static GtkWidget *named(GtkWidget *root, const gchar *name) {
@@ -54,7 +55,7 @@ static gboolean text(GtkWidget *root, const gchar *value) {
   g_list_free(children); return found;
 }
 static void select_day(GtkWidget *agenda, guint day) {
-  gtk_calendar_select_day(GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), day);
+  cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))), day);
   pump();
 }
 static void finalized(gpointer data, GObject *object G_GNUC_UNUSED) { *(gboolean *)data = TRUE; }
@@ -72,21 +73,21 @@ static void runtime(void) {
   gtk_container_add(GTK_CONTAINER(window), agenda);
   g_signal_connect(agenda, "calendar-loaded", G_CALLBACK(on_loaded), NULL);
   guint before = loaded; gtk_widget_show_all(window); wait_loaded(before);
-  GtkCalendar *cal = GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
-  date(agenda, 2026, 3, 1); g_assert_true(gtk_calendar_get_day_is_marked(cal, 2)); g_assert_false(text(agenda, "Boundary appointment"));
+  CwcDateCalendar *cal = CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
+  date(agenda, 2026, 3, 1); g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 2)); g_assert_false(text(agenda, "Boundary appointment"));
   local_id = "America/New_York"; tick(); date(agenda, 2026, 3, 1);
   g_assert_true(text(agenda, "Boundary appointment")); g_assert_true(text(agenda, "19:15:00"));
-  g_assert_true(gtk_calendar_get_day_is_marked(cal, 1)); g_assert_false(gtk_calendar_get_day_is_marked(cal, 2));
+  g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 1)); g_assert_false(cwc_date_calendar_get_day_is_marked(cal, 2));
   local_id = "Asia/Tokyo"; tick(); date(agenda, 2026, 3, 2);
-  g_assert_true(text(agenda, "09:15:00")); g_assert_true(gtk_calendar_get_day_is_marked(cal, 2)); g_assert_false(gtk_calendar_get_day_is_marked(cal, 1));
+  g_assert_true(text(agenda, "09:15:00")); g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 2)); g_assert_false(cwc_date_calendar_get_day_is_marked(cal, 1));
   select_day(agenda, 7); local_id = "UTC"; tick(); date(agenda, 2026, 3, 7); g_assert_false(text(agenda, "Boundary appointment"));
   before = loaded; cwc_agenda_set_timezone(CWC_AGENDA(agenda), "UTC"); wait_loaded(before);
   select_day(agenda, 2); g_assert_true(text(agenda, "00:15:00"));
   local_id = "Asia/Tokyo"; tick(); date(agenda, 2026, 3, 2); g_assert_true(text(agenda, "00:15:00"));
   before = loaded; cwc_agenda_set_timezone(CWC_AGENDA(agenda), ""); wait_loaded(before); g_assert_true(text(agenda, "09:15:00"));
   at("2026-03-31T23:59:00Z"); tick(); date(agenda, 2026, 4, 1); g_assert_false(text(agenda, "Boundary appointment"));
-  g_assert_false(gtk_calendar_get_day_is_marked(cal, 2));
-  at("2026-02-28T15:05:00Z"); tick(); date(agenda, 2026, 3, 1); g_assert_true(gtk_calendar_get_day_is_marked(cal, 2));
+  g_assert_false(cwc_date_calendar_get_day_is_marked(cal, 2));
+  at("2026-02-28T15:05:00Z"); tick(); date(agenda, 2026, 3, 1); g_assert_true(cwc_date_calendar_get_day_is_marked(cal, 2));
   select_day(agenda, 7); at("2026-05-01T00:00:00Z"); tick(); date(agenda, 2026, 3, 7);
   gtk_widget_hide(window); local_id = "Pacific/Kiritimati"; at("2026-12-31T12:30:00Z");
   before = loaded; gtk_widget_show(window); wait_loaded(before); date(agenda, 2026, 3, 7);
@@ -118,15 +119,15 @@ static void civil_dates(void) {
   GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new("Pacific/Apia");
   gtk_container_add(GTK_CONTAINER(window),agenda);g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(on_loaded),NULL);
   guint before=loaded;gtk_widget_show_all(window);wait_loaded(before);
-  GtkCalendar *cal=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
+  CwcDateCalendar *cal=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
   select_day(agenda,30);date(agenda,2011,12,30);
-  g_assert_true(gtk_calendar_get_day_is_marked(cal,30));g_assert_true(text(agenda,"Skipped date appointment"));g_assert_false(text(agenda,"Following date appointment"));
+  g_assert_true(cwc_date_calendar_get_day_is_marked(cal,30));g_assert_true(text(agenda,"Skipped date appointment"));g_assert_false(text(agenda,"Following date appointment"));
   select_day(agenda,31);g_assert_false(text(agenda,"Skipped date appointment"));g_assert_true(text(agenda,"Following date appointment"));
   before=loaded;cwc_agenda_set_timezone(CWC_AGENDA(agenda),"UTC");wait_loaded(before);select_day(agenda,30);g_assert_true(text(agenda,"Skipped date appointment"));
-  at("2018-11-04T12:00:00Z");before=loaded;gtk_calendar_select_month(cal,10,2018);wait_loaded(before);
+  at("2018-11-04T12:00:00Z");before=loaded;cwc_date_calendar_select_month(cal,10,2018);wait_loaded(before);
   before=loaded;cwc_agenda_set_timezone(CWC_AGENDA(agenda),"America/Sao_Paulo");wait_loaded(before);
-  select_day(agenda,4);g_assert_false(text(agenda,"After midnight appointment"));g_assert_false(gtk_calendar_get_day_is_marked(cal,4));
-  select_day(agenda,5);g_assert_true(text(agenda,"After midnight appointment"));g_assert_true(gtk_calendar_get_day_is_marked(cal,5));
+  select_day(agenda,4);g_assert_false(text(agenda,"After midnight appointment"));g_assert_false(cwc_date_calendar_get_day_is_marked(cal,4));
+  select_day(agenda,5);g_assert_true(text(agenda,"After midnight appointment"));g_assert_true(cwc_date_calendar_get_day_is_marked(cal,5));
   gtk_widget_destroy(window);pump();
   g_autoptr(ESource) registered=e_source_registry_ref_source(registry,e_source_get_uid(source));g_assert_nonnull(registered);
   g_assert_true(e_source_remove_sync(registered,NULL,&error));g_assert_no_error(error);

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "screenshot.h"
 #include <locale.h>
 #include <libintl.h>
@@ -108,11 +109,11 @@ static void live(void) {
     if(view==2) screenshot(window,"calendar-live-week.png");
     write_event(source,"delete",uid,NULL); wait_event(window,e_source_get_uid(source),uid,NULL);
   }
-  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL); g_object_ref_sink(popup); gtk_container_add(GTK_CONTAINER(popup),agenda); GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))); gtk_calendar_select_month(calendar,2,2026); gtk_calendar_select_day(calendar,1); guint agenda_loads=0; g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads); gtk_widget_show_all(popup); load_count(&agenda_loads,0);
+  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL); g_object_ref_sink(popup); gtk_container_add(GTK_CONTAINER(popup),agenda); CwcDateCalendar *calendar=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda))); cwc_date_calendar_select_month(calendar,2,2026); cwc_date_calendar_select_day(calendar,1); guint agenda_loads=0; g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads); gtk_widget_show_all(popup); load_count(&agenda_loads,0);
   gboolean gone=FALSE; g_object_weak_ref(G_OBJECT(watch),finalized,&gone); gtk_widget_destroy(window); g_object_unref(window); g_object_unref(watch); g_assert_false(gone);
-  g_autofree gchar *uid=g_uuid_string_random(); write_event(source,"create",uid,"Popup live event"); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while((!gtk_calendar_get_day_is_marked(calendar,1) || !text(agenda,"Popup live event")) && g_get_monotonic_time()<end) pump(10); g_assert_true(gtk_calendar_get_day_is_marked(calendar,1)); g_assert_true(text(agenda,"Popup live event")); screenshot(popup,"calendar-live-agenda.png");
+  g_autofree gchar *uid=g_uuid_string_random(); write_event(source,"create",uid,"Popup live event"); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while((!cwc_date_calendar_get_day_is_marked(calendar,1) || !text(agenda,"Popup live event")) && g_get_monotonic_time()<end) pump(10); g_assert_true(cwc_date_calendar_get_day_is_marked(calendar,1)); g_assert_true(text(agenda,"Popup live event")); screenshot(popup,"calendar-live-agenda.png");
   write_event(source,"modify",uid,"Popup changed externally"); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(!text(agenda,"Popup changed externally") && g_get_monotonic_time()<end) pump(10); g_assert_true(text(agenda,"Popup changed externally"));
-  write_event(source,"delete",uid,NULL); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(gtk_calendar_get_day_is_marked(calendar,1) && g_get_monotonic_time()<end) pump(10); g_assert_false(gtk_calendar_get_day_is_marked(calendar,1)); g_assert_false(text(agenda,"Popup changed externally")); gtk_widget_destroy(popup); g_object_unref(popup); g_assert_true(gone); pump(200);
+  write_event(source,"delete",uid,NULL); end=g_get_monotonic_time()+10*G_USEC_PER_SEC; while(cwc_date_calendar_get_day_is_marked(calendar,1) && g_get_monotonic_time()<end) pump(10); g_assert_false(cwc_date_calendar_get_day_is_marked(calendar,1)); g_assert_false(text(agenda,"Popup changed externally")); gtk_widget_destroy(popup); g_object_unref(popup); g_assert_true(gone); pump(200);
   g_assert_true(e_source_remove_sync(source,NULL,&error)); g_assert_no_error(error);
 }
 static void end_to_end(void) {
@@ -135,12 +136,12 @@ static void end_to_end(void) {
 
   GtkWidget *window=cwc_window_new(application);g_object_ref_sink(window);guint loads=0;g_signal_connect(window,"calendar-loaded",G_CALLBACK(loaded),&loads);g_autofree gchar *date=g_date_time_format(start,"%Y-%m-%d");cwc_window_set_date(CWC_WINDOW(window),date);gtk_widget_show_all(window);load_count(&loads,0);
   for(guint view=0;view<4;view++) {guint before=loads;cwc_window_set_view(CWC_WINDOW(window),view);cwc_window_reload(CWC_WINDOW(window));load_count(&loads,before);wait_event(window,e_source_get_uid(source),uid,"End-to-end original");}
-  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);g_object_ref_sink(popup);gtk_container_add(GTK_CONTAINER(popup),agenda);GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));cwc_agenda_select_date(CWC_AGENDA(agenda),g_date_time_get_year(start),g_date_time_get_month(start)-1,g_date_time_get_day_of_month(start));guint agenda_loads=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads);gtk_widget_show_all(popup);load_count(&agenda_loads,0);g_assert_true(gtk_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start)));g_assert_true(text(agenda,"End-to-end original"));
+  GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);g_object_ref_sink(popup);gtk_container_add(GTK_CONTAINER(popup),agenda);CwcDateCalendar *calendar=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));cwc_agenda_select_date(CWC_AGENDA(agenda),g_date_time_get_year(start),g_date_time_get_month(start)-1,g_date_time_get_day_of_month(start));guint agenda_loads=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads);gtk_widget_show_all(popup);load_count(&agenda_loads,0);g_assert_true(cwc_date_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start)));g_assert_true(text(agenda,"End-to-end original"));
   cwc_reminders_recheck(reminders);wait_notification(connection,"End-to-end original",TRUE);
 
   write_event(source,"modify",uid,"End-to-end updated externally");wait_event(window,e_source_get_uid(source),uid,"End-to-end updated externally");gint64 until=g_get_monotonic_time()+30*G_USEC_PER_SEC;while(!text(agenda,"End-to-end updated externally") && g_get_monotonic_time()<until) pump(20);g_assert_true(text(agenda,"End-to-end updated externally"));g_autoptr(ICalComponent) updated=NULL;g_assert_true(e_cal_client_get_object_sync(client,uid,NULL,&updated,NULL,&error));g_assert_no_error(error);g_assert_cmpstr(i_cal_component_get_summary(updated),==,"End-to-end updated externally");if(url) g_assert_true(remote_contains(url,"SUMMARY:End-to-end updated externally"));wait_notification(connection,"End-to-end updated externally",TRUE);g_assert_false(notification_active(connection,"End-to-end original"));
 
-  write_event(source,"delete",uid,NULL);wait_event(window,e_source_get_uid(source),uid,NULL);until=g_get_monotonic_time()+30*G_USEC_PER_SEC;while((text(agenda,"End-to-end updated externally") || gtk_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start))) && g_get_monotonic_time()<until) pump(20);g_assert_false(text(agenda,"End-to-end updated externally"));g_assert_false(gtk_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start)));g_autoptr(ICalComponent) deleted=NULL;g_assert_false(e_cal_client_get_object_sync(client,uid,NULL,&deleted,NULL,&error));g_assert_nonnull(error);g_clear_error(&error);if(url) g_assert_false(remote_contains(url,uid));wait_notification(connection,"End-to-end updated externally",FALSE);
+  write_event(source,"delete",uid,NULL);wait_event(window,e_source_get_uid(source),uid,NULL);until=g_get_monotonic_time()+30*G_USEC_PER_SEC;while((text(agenda,"End-to-end updated externally") || cwc_date_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start))) && g_get_monotonic_time()<until) pump(20);g_assert_false(text(agenda,"End-to-end updated externally"));g_assert_false(cwc_date_calendar_get_day_is_marked(calendar,g_date_time_get_day_of_month(start)));g_autoptr(ICalComponent) deleted=NULL;g_assert_false(e_cal_client_get_object_sync(client,uid,NULL,&deleted,NULL,&error));g_assert_nonnull(error);g_clear_error(&error);if(url) g_assert_false(remote_contains(url,uid));wait_notification(connection,"End-to-end updated externally",FALSE);
   gtk_widget_destroy(window);g_object_unref(window);gtk_widget_destroy(popup);g_object_unref(popup);g_clear_object(&reminders);g_subprocess_send_signal(server,SIGTERM);g_assert_true(g_subprocess_wait(server,NULL,&error));g_assert_no_error(error);g_assert_true(e_source_remove_sync(source,NULL,&error));g_assert_no_error(error);
 }
 static GtkWidget *selection_item(GtkWidget *window,const gchar *uid) {
@@ -165,9 +166,9 @@ static void filtering(void) {
   GtkWidget *selector=named(window,"calendar-selection");g_signal_connect(selector,"selection-changed",G_CALLBACK(loaded),&changes);
   cwc_window_set_date(CWC_WINDOW(window),"2026-03-01");gtk_widget_show_all(window);load_count(&loads,0);wait_event(window,e_source_get_uid(source),uid,"Visible through filter");
   GtkWidget *popup=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);g_object_ref_sink(popup);gtk_container_add(GTK_CONTAINER(popup),agenda);
-  GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));gtk_calendar_select_month(calendar,2,2026);gtk_calendar_select_day(calendar,1);
+  CwcDateCalendar *calendar=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));cwc_date_calendar_select_month(calendar,2,2026);cwc_date_calendar_select_day(calendar,1);
   guint agenda_loads=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&agenda_loads);gtk_widget_show_all(popup);load_count(&agenda_loads,0);
-  g_assert_true(gtk_calendar_get_day_is_marked(calendar,1));g_assert_true(text(agenda,"Visible through filter"));
+  g_assert_true(cwc_date_calendar_get_day_is_marked(calendar,1));g_assert_true(text(agenda,"Visible through filter"));
   for(gint selected=0;selected<2;selected++) {
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(selector),TRUE);pump(100);
     GtkWidget *item=selection_item(window,e_source_get_uid(source));g_assert_nonnull(item);g_assert_cmpint(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(item)),==,!selected);
@@ -181,8 +182,8 @@ static void filtering(void) {
       wait_event(window,e_source_get_uid(source),uid,selected ? "Visible through filter":NULL);
     }
     gint64 until=g_get_monotonic_time()+10*G_USEC_PER_SEC;
-    while((gtk_calendar_get_day_is_marked(calendar,1)!=selected || text(agenda,"Visible through filter")!=selected) && g_get_monotonic_time()<until) pump(10);
-    g_assert_cmpint(gtk_calendar_get_day_is_marked(calendar,1),==,selected);g_assert_cmpint(text(agenda,"Visible through filter"),==,selected);
+    while((cwc_date_calendar_get_day_is_marked(calendar,1)!=selected || text(agenda,"Visible through filter")!=selected) && g_get_monotonic_time()<until) pump(10);
+    g_assert_cmpint(cwc_date_calendar_get_day_is_marked(calendar,1),==,selected);g_assert_cmpint(text(agenda,"Visible through filter"),==,selected);
     g_autoptr(ESourceRegistry) check=cwc_registry_open(NULL,&error);g_assert_no_error(error);g_autoptr(ESource) saved=e_source_registry_ref_source(check,e_source_get_uid(source));g_assert_nonnull(saved);
     g_assert_cmpint(e_source_selectable_get_selected(e_source_get_extension(saved,E_SOURCE_EXTENSION_CALENDAR)),==,selected);
     write_event(source,"selected",selected ? "1":"0",NULL);

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "screenshot.h"
 #include <gio/gunixsocketaddress.h>
 #include "app/editor.h"
@@ -8,6 +9,7 @@
 #include "backends/edit.h"
 #include "backends/future.h"
 #include "app/alarm-editor.h"
+#include "calendar/preferences.h"
 #include "app/repeat-editor.h"
 #include "app/details-editor.h"
 #include <stdio.h>
@@ -584,6 +586,30 @@ static GtkWidget *alarm_row(GtkWidget *editor, guint index) {
 static void alarm_count(GtkWidget *editor, guint count) {
   GList *rows = gtk_container_get_children(GTK_CONTAINER(widget(editor, "alarm-list"))); g_assert_cmpuint(g_list_length(rows), ==, count); g_list_free(rows);
 }
+static CwcAlarm *default_alarm_from_editor(GtkWidget *editor) {
+  gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),1);pump();
+  g_autofree gchar *text=raw(editor);g_autoptr(ICalComponent) comp=i_cal_component_new_from_string(text);
+  g_assert_nonnull(comp);g_assert_cmpint(i_cal_component_count_components(comp,I_CAL_VALARM_COMPONENT),==,1);
+  g_autoptr(ICalComponent) alarm=i_cal_component_get_first_component(comp,I_CAL_VALARM_COMPONENT);g_autoptr(GError) error=NULL;CwcAlarm *spec=cwc_alarm_read(alarm,&error);g_assert_no_error(error);g_assert_nonnull(spec);g_assert_cmpint(spec->repeat,==,0);
+  gtk_notebook_set_current_page(GTK_NOTEBOOK(widget(editor,"event-pages")),0);pump();return spec;
+}
+static void default_reminders(void) {
+  g_autoptr(GError) error=NULL;g_autoptr(CwcPreferences) preferences=cwc_preferences_new("/usr/bin/true");
+  g_assert_true(cwc_preferences_set_timed_reminder(preferences,15,&error));g_assert_true(cwc_preferences_set_all_day_reminder(preferences,540,&error));g_assert_no_error(error);
+  g_autoptr(ESourceRegistry) registry=cwc_registry_open(NULL,&error);g_assert_no_error(error);g_autoptr(ESource) source=cwc_calendar_create_local(registry,"Default reminders",NULL,&error);g_assert_no_error(error);
+  CwcCalendar calendar={.uid=(gchar *)e_source_get_uid(source),.name="Default reminders",.writable=TRUE};g_autoptr(GPtrArray) calendars=g_ptr_array_new();g_ptr_array_add(calendars,&calendar);CwcSnapshot snapshot={.calendars=calendars};
+  g_autoptr(GDateTime) date=g_date_time_new_local(2026,3,1,9,0,0);GtkWidget *editor=open_editor(&snapshot,NULL,date);set(editor,"event-title","Default reminder");alarm_count(editor,1);
+  g_autoptr(CwcAlarm) timed=default_alarm_from_editor(editor);g_assert_cmpint(timed->anchor,==,CWC_ALARM_START);g_assert_cmpint(timed->offset,==,-900);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(widget(editor,"event-all-day")),TRUE);g_autoptr(CwcAlarm) all_day=default_alarm_from_editor(editor);g_assert_cmpint(all_day->offset,==,9*3600);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(widget(editor,"event-all-day")),FALSE);g_autoptr(CwcAlarm) again=default_alarm_from_editor(editor);g_assert_cmpint(again->offset,==,-900);
+  gtk_button_clicked(GTK_BUTTON(widget(alarm_row(editor,0),"alarm-remove")));alarm_count(editor,0);gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(widget(editor,"event-all-day")),TRUE);alarm_count(editor,0);
+  gtk_widget_destroy(editor);g_object_unref(editor);
+  g_assert_true(cwc_preferences_set_timed_reminder(preferences,30,&error));g_assert_true(cwc_preferences_set_all_day_reminder(preferences,8*60+15,&error));g_assert_no_error(error);
+  editor=open_editor(&snapshot,NULL,date);set(editor,"event-title","Configured reminder");g_autoptr(CwcAlarm) configured=default_alarm_from_editor(editor);g_assert_cmpint(configured->offset,==,-1800);
+  gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(widget(editor,"event-all-day")),TRUE);g_autoptr(CwcAlarm) morning=default_alarm_from_editor(editor);g_assert_cmpint(morning->offset,==,495*60);
+  gtk_widget_destroy(editor);g_object_unref(editor);
+  g_assert_true(cwc_preferences_set_timed_reminder(preferences,15,NULL));g_assert_true(cwc_preferences_set_all_day_reminder(preferences,540,NULL));
+}
 static void alarm_fields(void) {
   saves = 0; g_autoptr(GError) error = NULL; g_autoptr(ESourceRegistry) registry = cwc_registry_open(NULL, &error); g_assert_no_error(error);
   const gchar *url = g_getenv("CWC_TEST_DAV_URL");
@@ -685,7 +711,7 @@ static void recurrence_fields(void) {
   gtk_combo_box_set_active(GTK_COMBO_BOX(widget(editor, "event-scope")), 1); wait_scope(editor); gtk_button_clicked(GTK_BUTTON(widget(editor, "event-repeat-configure"))); form = repeat_dialog();
   gtk_combo_box_set_active(GTK_COMBO_BOX(widget(form, "repeat-frequency")), CWC_REPEAT_DAILY); gtk_combo_box_set_active(GTK_COMBO_BOX(widget(form, "repeat-end")), CWC_REPEAT_UNTIL);
   GtkWidget *date_button = widget(form, "repeat-date-button"); gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(date_button), TRUE); pump(); GtkWidget *popover = GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(date_button))), *cal = widget(popover, "repeat-calendar");
-  gtk_calendar_select_month(GTK_CALENDAR(cal), 2, 2026); gtk_calendar_select_day(GTK_CALENDAR(cal), 8); gtk_button_clicked(GTK_BUTTON(widget(popover, "repeat-use-date")));
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(cal), 2, 2026); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(cal), 8); gtk_button_clicked(GTK_BUTTON(widget(popover, "repeat-use-date")));
   gtk_dialog_response(GTK_DIALOG(form), GTK_RESPONSE_ACCEPT); pump(); g_assert_nonnull(strstr(get(editor, "event-repeat"), "UNTIL=20260309T035959Z")); gtk_dialog_response(GTK_DIALOG(editor), GTK_RESPONSE_ACCEPT); wait_saved(editor, 2); g_object_unref(editor);
   g_clear_pointer(&events, g_ptr_array_unref); events = query_uid(client, uid, 2026, 3, 2026, 4); g_assert_cmpuint(events->len, ==, 6); g_assert_nonnull(day(events, 8));
   editor = open_editor(&snapshot, day(events, 2), NULL); gtk_combo_box_set_active(GTK_COMBO_BOX(widget(editor, "event-scope")), 1); wait_scope(editor);
@@ -937,7 +963,7 @@ static GtkWidget *date_time_popover(GtkWidget *dialog,const gchar *name) {
   GtkWidget *popover=g_object_get_data(G_OBJECT(entry),"date-time-popover");g_assert_nonnull(popover);g_assert_true(gtk_widget_get_visible(popover));return popover;
 }
 static void picker_choose(GtkWidget *popover,const gchar *name,gint day,gint hour,gint minute,gint second) {
-  g_autofree gchar *calendar=g_strconcat(name,"-calendar",NULL);gtk_calendar_select_month(GTK_CALENDAR(widget(popover,calendar)),2,2026);gtk_calendar_select_day(GTK_CALENDAR(widget(popover,calendar)),day);
+  g_autofree gchar *calendar=g_strconcat(name,"-calendar",NULL);cwc_date_calendar_select_month(CWC_DATE_CALENDAR(widget(popover,calendar)),2,2026);cwc_date_calendar_select_day(CWC_DATE_CALENDAR(widget(popover,calendar)),day);
   const gchar *suffixes[]={"-hour","-minute","-second"};const gint values[]={hour,minute,second};
   for(guint i=0;i<3;i++) {g_autofree gchar *field=g_strconcat(name,suffixes[i],NULL);gtk_spin_button_set_value(GTK_SPIN_BUTTON(widget(popover,field)),values[i]);}
 }
@@ -1034,6 +1060,7 @@ int main(int argc, char **argv) {
   g_test_add_func("/editor/pending-discard-and-close", pending_discard);
   g_test_add_func("/editor/pending-draft-from-four-views", pending_views);
   g_test_add_func("/editor/resume-partly-saved-future-series", future_recovery);
+  g_test_add_func("/editor/default-reminders",default_reminders);
   g_test_add_func("/editor/reminder-form-raw-and-preservation", alarm_fields);
   g_test_add_func("/editor/recurrence-presets-and-inclusive-end", recurrence_fields);
   g_test_add_func("/editor/category-draft-escaping", category_draft);

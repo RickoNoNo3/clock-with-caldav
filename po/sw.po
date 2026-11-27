@@ -4963,3 +4963,34 @@ msgstr "Saa"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "Chaguo za saa"
+
+
+msgid "Default reminders for new events"
+msgstr "Vikumbusho chaguomsingi vya matukio mapya"
+
+msgid "Timed events"
+msgstr "Matukio yenye saa"
+
+msgid "minutes before start"
+msgstr "dakika kabla ya kuanza"
+
+msgid "All-day events"
+msgstr "Matukio ya siku nzima"
+
+msgid "Minutes before start"
+msgstr "Dakika kabla ya kuanza"
+
+msgid "The calendar preference is out of range."
+msgstr "Thamani ya mpangilio wa kalenda iko nje ya kiwango kinachoruhusiwa."
+
+msgid "Previous month"
+msgstr "Mwezi uliopita"
+
+msgid "Next month"
+msgstr "Mwezi unaofuata"
+
+msgid "Previous year"
+msgstr "Mwaka uliopita"
+
+msgid "Next year"
+msgstr "Mwaka unaofuata"

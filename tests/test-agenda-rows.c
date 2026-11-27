@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "app/date-calendar.h"
 #include "config.h"
 #include "screenshot.h"
 #include "app/agenda.h"
@@ -46,9 +47,9 @@ static void workflow(void) {
   g_autoptr(GPtrArray) instances=cwc_calendar_query(client,g_date_time_to_unix(begin),g_date_time_to_unix(end),NULL,&error);g_assert_no_error(error);CwcEvent *third=NULL;
   for(guint i=0;i<instances->len;i++) {CwcEvent *ev=instances->pdata[i];if(!g_strcmp0(i_cal_component_get_summary(ev->component),"Repeat")) {g_autoptr(GDateTime) date=g_date_time_new_from_unix_utc(ev->start);if(g_date_time_get_day_of_month(date)==3) third=ev;}}
   g_assert_nonnull(third);g_autoptr(ICalComponent) moved=cwc_calendar_prepare_edit(client,third->component,E_CAL_OBJ_MOD_THIS,NULL,&error);g_assert_no_error(error);i_cal_component_set_summary(moved,"Moved repeat");g_assert_true(cwc_component_set_times(moved,"2026-03-03 15:00:00","2026-03-03 16:00:00","UTC",FALSE,&error));g_assert_no_error(error);g_assert_true(cwc_calendar_save(client,moved,FALSE,E_CAL_OBJ_MOD_THIS,NULL,&error));g_assert_no_error(error);
-  GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);gtk_container_add(GTK_CONTAINER(window),agenda);GtkCalendar *cal=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
-  g_autoptr(GDateTime) today=g_date_time_new_now_local();guint year,month,day;gtk_calendar_get_date(cal,&year,&month,&day);g_assert_cmpuint(year,==,g_date_time_get_year(today));g_assert_cmpuint(month+1,==,g_date_time_get_month(today));g_assert_cmpuint(day,==,g_date_time_get_day_of_month(today));
-  cwc_agenda_set_timezone(CWC_AGENDA(agenda),"UTC");gtk_calendar_select_month(cal,2,2026);gtk_calendar_select_day(cal,1);guint count=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&count);gtk_widget_show_all(window);wait_loaded(&count,0);
+  GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new(NULL);gtk_container_add(GTK_CONTAINER(window),agenda);CwcDateCalendar *cal=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));
+  g_autoptr(GDateTime) today=g_date_time_new_now_local();guint year,month,day;cwc_date_calendar_get_date(cal,&year,&month,&day);g_assert_cmpuint(year,==,g_date_time_get_year(today));g_assert_cmpuint(month+1,==,g_date_time_get_month(today));g_assert_cmpuint(day,==,g_date_time_get_day_of_month(today));
+  cwc_agenda_set_timezone(CWC_AGENDA(agenda),"UTC");cwc_date_calendar_select_month(cal,2,2026);cwc_date_calendar_select_day(cal,1);guint count=0;g_signal_connect(agenda,"calendar-loaded",G_CALLBACK(loaded),&count);gtk_widget_show_all(window);wait_loaded(&count,0);
   text(agenda,"Timed","09:00:00  Timed","09时00分00秒  Timed");text(agenda,"All day","All day","All day");
   text(agenda,"Span","23:00:00  Span\nContinues tomorrow","23时00分00秒  Span\n延续至明日");text(agenda,"Midnight end","20:00:00  Midnight end","20时00分00秒  Midnight end");
   text(agenda,"Boundary","Until end of day  Boundary\nFrom previous day","至当日结束  Boundary\n从前日延续");
@@ -58,12 +59,12 @@ static void workflow(void) {
   range(agenda,"Date span","2026-03-01T00:00:00Z","2026-03-03T00:00:00Z",TRUE);
   range(agenda,"Boundary","2026-02-28T20:00:00Z","2026-03-02T00:00:00Z",FALSE);
   shot(window,zh ? "agenda-rows-first-zh.png":"agenda-rows-first.png");
-  gtk_calendar_select_day(cal,2);pump();text(agenda,"Span","Continues  Span\nFrom previous day · Continues tomorrow","持续日程  Span\n从前日延续 · 延续至明日");text(agenda,"Date span","Date span\nFrom previous day · Continues tomorrow","Date span\n从前日延续 · 延续至明日");g_assert_null(row(agenda,"Timed"));g_assert_null(row(agenda,"All day"));g_assert_null(row(agenda,"Midnight end"));g_assert_null(row(agenda,"Boundary"));g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"Moved repeat"));g_assert_null(row(agenda,"RDATE"));text(agenda,"Date repeat","Date repeat","Date repeat");
+  cwc_date_calendar_select_day(cal,2);pump();text(agenda,"Span","Continues  Span\nFrom previous day · Continues tomorrow","持续日程  Span\n从前日延续 · 延续至明日");text(agenda,"Date span","Date span\nFrom previous day · Continues tomorrow","Date span\n从前日延续 · 延续至明日");g_assert_null(row(agenda,"Timed"));g_assert_null(row(agenda,"All day"));g_assert_null(row(agenda,"Midnight end"));g_assert_null(row(agenda,"Boundary"));g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"Moved repeat"));g_assert_null(row(agenda,"RDATE"));text(agenda,"Date repeat","Date repeat","Date repeat");
   shot(window,zh ? "agenda-rows-middle-zh.png":"agenda-rows-middle.png");
-  gtk_calendar_select_day(cal,3);pump();text(agenda,"Span","Until 01:00:00  Span\nFrom previous day","至 01时00分00秒  Span\n从前日延续");text(agenda,"Moved repeat","15:00:00  Moved repeat","15时00分00秒  Moved repeat");g_autofree gchar *rid=cwc_component_rid(((CwcEvent *)g_object_get_data(G_OBJECT(row(agenda,"Moved repeat")),"event"))->component);g_assert_nonnull(rid);g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"Date repeat"));
+  cwc_date_calendar_select_day(cal,3);pump();text(agenda,"Span","Until 01:00:00  Span\nFrom previous day","至 01时00分00秒  Span\n从前日延续");text(agenda,"Moved repeat","15:00:00  Moved repeat","15时00分00秒  Moved repeat");g_autofree gchar *rid=cwc_component_rid(((CwcEvent *)g_object_get_data(G_OBJECT(row(agenda,"Moved repeat")),"event"))->component);g_assert_nonnull(rid);g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"Date repeat"));
   range(agenda,"Moved repeat","2026-03-03T15:00:00Z","2026-03-03T16:00:00Z",FALSE);
-  gtk_calendar_select_day(cal,4);pump();g_assert_null(row(agenda,"Span"));g_assert_null(row(agenda,"Date span"));text(agenda,"Repeat","12:00:00  Repeat","12时00分00秒  Repeat");text(agenda,"RDATE","11:00:00  RDATE","11时00分00秒  RDATE");
-  gtk_calendar_select_day(cal,5);pump();g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"RDATE"));
+  cwc_date_calendar_select_day(cal,4);pump();g_assert_null(row(agenda,"Span"));g_assert_null(row(agenda,"Date span"));text(agenda,"Repeat","12:00:00  Repeat","12时00分00秒  Repeat");text(agenda,"RDATE","11:00:00  RDATE","11时00分00秒  RDATE");
+  cwc_date_calendar_select_day(cal,5);pump();g_assert_null(row(agenda,"Repeat"));g_assert_null(row(agenda,"RDATE"));
   gtk_widget_destroy(window);pump();g_autoptr(ESource) registered=e_source_registry_ref_source(registry,e_source_get_uid(source));g_assert_nonnull(registered);g_assert_true(e_source_remove_sync(registered,NULL,&error));g_assert_no_error(error);
   g_test_message("Today, five selected dates, timed/DATE spans, exclusive midnight, RRULE/EXDATE/detached and RDATE labels verified");
 }
@@ -83,12 +84,12 @@ static void dot_spacing(void) {
     GtkWidget *calendar=cwc_agenda_calendar(CWC_AGENDA(agenda));g_object_ref(calendar);gtk_container_remove(GTK_CONTAINER(gtk_widget_get_parent(calendar)),calendar);
     g_signal_handlers_disconnect_by_data(calendar,agenda);gtk_widget_destroy(agenda);
     GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL);gtk_container_add(GTK_CONTAINER(window),calendar);
-    gtk_calendar_select_month(GTK_CALENDAR(calendar),10,2026);gtk_calendar_set_display_options(GTK_CALENDAR(calendar),GTK_CALENDAR_SHOW_HEADING|GTK_CALENDAR_SHOW_DAY_NAMES|(mode==3 ? GTK_CALENDAR_SHOW_WEEK_NUMBERS:0));
+    cwc_date_calendar_select_month(CWC_DATE_CALENDAR(calendar),10,2026);cwc_date_calendar_set_display_options(CWC_DATE_CALENDAR(calendar),GTK_CALENDAR_SHOW_HEADING|GTK_CALENDAR_SHOW_DAY_NAMES|(mode==3 ? GTK_CALENDAR_SHOW_WEEK_NUMBERS:0));
     gtk_widget_set_direction(calendar,mode==3 ? GTK_TEXT_DIR_RTL:GTK_TEXT_DIR_LTR);gtk_widget_show_all(window);
     gint64 until=g_get_monotonic_time()+150000;while(g_get_monotonic_time()<until) pump();
     for(guint selected=0;selected<2;selected++) {
-      gtk_calendar_unmark_day(GTK_CALENDAR(calendar),25);gtk_calendar_select_day(GTK_CALENDAR(calendar),selected ? 25:0);pump();
-      g_autoptr(GdkPixbuf) before=calendar_image(calendar);gtk_calendar_mark_day(GTK_CALENDAR(calendar),25);pump();g_autoptr(GdkPixbuf) after=calendar_image(calendar);
+      cwc_date_calendar_unmark_day(CWC_DATE_CALENDAR(calendar),25);cwc_date_calendar_select_day(CWC_DATE_CALENDAR(calendar),selected ? 25:0);pump();
+      g_autoptr(GdkPixbuf) before=calendar_image(calendar);cwc_date_calendar_mark_day(CWC_DATE_CALENDAR(calendar),25);pump();g_autoptr(GdkPixbuf) after=calendar_image(calendar);
       gint height=gdk_pixbuf_get_height(after),width=gdk_pixbuf_get_width(after),stride=gdk_pixbuf_get_rowstride(after),channels=gdk_pixbuf_get_n_channels(after);
       const guchar *a=gdk_pixbuf_get_pixels(before),*b=gdk_pixbuf_get_pixels(after);g_autofree gboolean *rows=g_new0(gboolean,height);
       for(gint y=0;y<height;y++) for(gint x=0;x<width;x++) for(gint c=0;c<3;c++) if(ABS((gint)a[y*stride+x*channels+c]-(gint)b[y*stride+x*channels+c])>3) rows[y]=TRUE;

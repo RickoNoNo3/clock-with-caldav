@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "app/date-calendar.h"
 #include "screenshot.h"
 #include "app/search.h"
 #include "app/window.h"
@@ -128,7 +129,7 @@ static void workflow(void) {
   reopened = loads; gtk_menu_item_activate(GTK_MENU_ITEM(widget(main, "search-range-open"))); wait_load(reopened); wait_count(search, 3);
   GtkWidget *from_entry = widget(search, "event-search-from"); g_signal_emit_by_name(from_entry, "icon-press", GTK_ENTRY_ICON_SECONDARY, NULL);
   GtkWidget *picker = g_object_get_data(G_OBJECT(from_entry), "picker"), *popup = g_object_get_data(G_OBJECT(from_entry), "popup");
-  gtk_calendar_select_month(GTK_CALENDAR(picker), 1, 2028); gtk_calendar_select_day(GTK_CALENDAR(picker), 29); gtk_button_clicked(GTK_BUTTON(widget(popup, "event-search-from-pick")));
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(picker), 1, 2028); cwc_date_calendar_select_day(CWC_DATE_CALENDAR(picker), 29); gtk_button_clicked(GTK_BUTTON(widget(popup, "event-search-from-pick")));
   g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(from_entry)), ==, "2028-02-29");
   const gchar *invalid[] = {"2026-02-29", "2026-00-01", "2026-13-01", "2026-12-32", "2026-2-01", "invalid"};
   for (guint i = 0; i < G_N_ELEMENTS(invalid); i++) { set(search, "event-search-from", invalid[i]); g_assert_cmpuint(count(search), ==, 0); gtk_button_clicked(GTK_BUTTON(widget(search, "event-search-submit"))); g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(widget(search, "event-search-status"))), ==, T("Choose a valid date range (YYYY-MM-DD)")); }

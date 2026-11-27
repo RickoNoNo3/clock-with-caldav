@@ -193,22 +193,22 @@ def exercise(s):
     s.input.click(s.button()); s.agenda()
     for enabled in (False, True, False):
         s.prop('show-week-numbers',str(enabled).lower())
-        s.wait('live calendar week numbers '+str(enabled),lambda ns: any(n['type']=='GtkCalendar' and n['mapped'] and n['props'].get('show-week-numbers')==int(enabled) and n['pid']==s.plugin(71)['pid'] for n in ns))
+        s.wait('live calendar week numbers '+str(enabled),lambda ns: any(n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['props'].get('show-week-numbers')==int(enabled) and n['pid']==s.plugin(71)['pid'] for n in ns))
         s.shot('panel-weeks-'+str(enabled).lower()+'.png')
     s.input.escape(); s.no_agenda(); s.input.click(s.button()); s.agenda()
-    s.wait('reopened calendar week numbers',lambda ns: any(n['type']=='GtkCalendar' and n['mapped'] and n['props'].get('show-week-numbers')==0 and n['pid']==s.plugin(71)['pid'] for n in ns))
+    s.wait('reopened calendar week numbers',lambda ns: any(n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['props'].get('show-week-numbers')==0 and n['pid']==s.plugin(71)['pid'] for n in ns))
     assert s.plugin(72)['props']['show-week-numbers']==1
     s.prop('show-week-numbers','true')
-    s.wait('restored calendar week numbers',lambda ns: any(n['type']=='GtkCalendar' and n['mapped'] and n['props'].get('show-week-numbers')==1 and n['pid']==s.plugin(71)['pid'] for n in ns))
+    s.wait('restored calendar week numbers',lambda ns: any(n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['props'].get('show-week-numbers')==1 and n['pid']==s.plugin(71)['pid'] for n in ns))
     s.input.escape(); s.no_agenda()
     s.ok('live and reopened popup week numbers with independent plugin settings')
     s.input.click(s.button()); agenda=s.agenda()
-    calendar=s.wait('timezone calendar',lambda ns: next((n for n in ns if n['type']=='GtkCalendar' and n['mapped'] and n['pid']==agenda['pid']),None))
+    calendar=s.wait('timezone calendar',lambda ns: next((n for n in ns if n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['pid']==agenda['pid']),None))
     selected=tuple(calendar['props'][key] for key in ('year','month','day'))
     for zone,hour in (('Asia/Singapore',20),('Asia/Tokyo',21),('UTC',12)):
         s.prop('timezone',zone,'string')
         s.text('%02d:00:00  Panel integration fixture'%hour,agenda['pid'],'GtkButton')
-        current=s.wait('selected date after timezone change',lambda ns: next((n for n in ns if n['type']=='GtkCalendar' and n['mapped'] and n['pid']==agenda['pid']),None))
+        current=s.wait('selected date after timezone change',lambda ns: next((n for n in ns if n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['pid']==agenda['pid']),None))
         assert tuple(current['props'][key] for key in ('year','month','day'))==selected
         assert current['props']['marked-days']==[selected[2]]
         s.shot('panel-live-timezone-'+zone.replace('/','-')+'.png')
@@ -216,7 +216,7 @@ def exercise(s):
     tomorrow=dt.date(selected[0],selected[1]+1,selected[2])+dt.timedelta(days=1)
     expected_marks=[tomorrow.day] if tomorrow.month==selected[1]+1 and tomorrow.year==selected[0] else []
     s.text('No events on this day',agenda['pid'],'GtkLabel')
-    s.wait('timezone moves event mark across midnight',lambda ns: any(n['type']=='GtkCalendar' and n['mapped'] and n['pid']==agenda['pid'] and tuple(n['props'][key] for key in ('year','month','day'))==selected and n['props'].get('marked-days')==expected_marks for n in ns))
+    s.wait('timezone moves event mark across midnight',lambda ns: any(n['type'] in ('GtkCalendar','CwcDateCalendar') and n['mapped'] and n['pid']==agenda['pid'] and tuple(n['props'][key] for key in ('year','month','day'))==selected and n['props'].get('marked-days')==expected_marks for n in ns))
     s.shot('panel-live-timezone-cross-midnight.png')
     s.prop('timezone','UTC','string'); s.text('12:00:00  Panel integration fixture',agenda['pid'],'GtkButton')
     s.input.escape(); s.no_agenda()

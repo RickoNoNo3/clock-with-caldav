@@ -11,6 +11,13 @@ gboolean cwc_preferences_autostart(CwcPreferences *);
 gboolean cwc_preferences_set_background(CwcPreferences *, gboolean, GError **);
 gboolean cwc_preferences_set_reminders(CwcPreferences *, gboolean, GError **);
 gboolean cwc_preferences_set_autostart(CwcPreferences *, gboolean, GError **);
+guint cwc_preferences_week_start(CwcPreferences *);
+guint cwc_preferences_timed_reminder(CwcPreferences *);
+guint cwc_preferences_all_day_reminder(CwcPreferences *);
+guint cwc_preferences_current_week_start(void);
+gboolean cwc_preferences_set_week_start(CwcPreferences *, guint, GError **);
+gboolean cwc_preferences_set_timed_reminder(CwcPreferences *, guint, GError **);
+gboolean cwc_preferences_set_all_day_reminder(CwcPreferences *, guint, GError **);
 
 const gchar *cwc_preferences_language(CwcPreferences *);
 gboolean cwc_preferences_set_language(CwcPreferences *, const gchar *, GError **);

@@ -4941,3 +4941,34 @@ msgstr "เวลา"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "ตัวเลือกของนาฬิกา"
+
+
+msgid "Default reminders for new events"
+msgstr "การแจ้งเตือนเริ่มต้นสำหรับกิจกรรมใหม่"
+
+msgid "Timed events"
+msgstr "กิจกรรมที่ระบุเวลา"
+
+msgid "minutes before start"
+msgstr "นาทีก่อนเริ่ม"
+
+msgid "All-day events"
+msgstr "กิจกรรมตลอดวัน"
+
+msgid "Minutes before start"
+msgstr "จำนวนนาทีก่อนเริ่ม"
+
+msgid "The calendar preference is out of range."
+msgstr "ค่าการตั้งค่าปฏิทินอยู่นอกช่วงที่อนุญาต"
+
+msgid "Previous month"
+msgstr "เดือนก่อนหน้า"
+
+msgid "Next month"
+msgstr "เดือนถัดไป"
+
+msgid "Previous year"
+msgstr "ปีก่อนหน้า"
+
+msgid "Next year"
+msgstr "ปีถัดไป"

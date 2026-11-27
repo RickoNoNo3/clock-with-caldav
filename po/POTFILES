@@ -111,3 +111,4 @@ src/service/inbox-monitor.c
 src/service/reminders.c
 src/service/synchronization.c
 data/clock-dialog.glade
+src/app/date-calendar.c

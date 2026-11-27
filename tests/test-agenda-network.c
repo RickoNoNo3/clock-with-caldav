@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "app/agenda.h"
 #include <glib/gi18n.h>
 #include <locale.h>
@@ -67,7 +68,7 @@ static void workflow(void) {
   g_autoptr(ESource) created=cwc_calendar_create_dav(registry,"Agenda network fixture",g_getenv("CWC_TEST_DAV_URL"),g_getenv("CWC_TEST_DAV_USER"),"wrong-fixture-password",NULL,&error);g_assert_no_error(error);
   g_autoptr(ESource) source=e_source_registry_ref_source(registry,e_source_get_uid(created));g_assert_nonnull(source);
   GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL),*agenda=cwc_agenda_new("UTC");gtk_container_add(GTK_CONTAINER(window),agenda);
-  GtkCalendar *calendar=GTK_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));gtk_calendar_select_month(calendar,2,2026);gtk_calendar_select_day(calendar,1);gtk_widget_show_all(window);
+  CwcDateCalendar *calendar=CWC_DATE_CALENDAR(cwc_agenda_calendar(CWC_AGENDA(agenda)));cwc_date_calendar_select_month(calendar,2,2026);cwc_date_calendar_select_day(calendar,1);gtk_widget_show_all(window);
   wait_status(agenda,_("Sign-in required — open Accounts in Calendar"));capture(window,"sign-in");g_test_message("Real HTTP authentication failure displayed");
   authenticate(source,g_getenv("CWC_TEST_DAV_PASSWORD"));
   g_autoptr(ECalClient) client=cwc_calendar_connect(source,NULL,&error);g_assert_no_error(error);g_assert_nonnull(client);
@@ -76,7 +77,7 @@ static void workflow(void) {
   g_assert_true(cwc_calendar_save(client,component,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
   gint64 deadline=g_get_monotonic_time()+25*G_USEC_PER_SEC;
   while((!event(agenda,"Recovered network appointment") || strstr(status(agenda),_("Sign-in required — open Accounts in Calendar"))) && g_get_monotonic_time()<deadline) pump();
-  g_test_message("Recovered status: %s",status(agenda));g_assert_true(event(agenda,"Recovered network appointment"));g_assert_null(strstr(status(agenda),_("Sign-in required — open Accounts in Calendar")));g_assert_true(gtk_calendar_get_day_is_marked(calendar,1));
+  g_test_message("Recovered status: %s",status(agenda));g_assert_true(event(agenda,"Recovered network appointment"));g_assert_null(strstr(status(agenda),_("Sign-in required — open Accounts in Calendar")));g_assert_true(cwc_date_calendar_get_day_is_marked(calendar,1));
   if(g_getenv("CWC_TEST_SYNC_MODE")) {
     proxy_mode("forbidden");synchronize(registry,source,FALSE);wait_status(agenda,_("Calendar synchronization failed"));capture(window,"failed");
     g_assert_true(event(agenda,"Recovered network appointment"));proxy_mode("normal");synchronize(registry,source,TRUE);
@@ -87,9 +88,9 @@ static void workflow(void) {
   deadline=g_get_monotonic_time()+25*G_USEC_PER_SEC;
   while((strstr(status(agenda),_("Offline — showing available calendar data")) || strstr(status(agenda),_("Calendar synchronization failed")) || strstr(status(agenda),_("Loading calendars…"))) && g_get_monotonic_time()<deadline) pump();
   g_assert_cmpstr(status(agenda),==,"");g_assert_true(event(agenda,"Recovered network appointment"));capture(window,"ready");
-  gtk_calendar_select_day(calendar,2);pump();GtkWidget *empty=named(agenda,"agenda-empty");g_assert_nonnull(empty);
-  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(empty)),==,_("No events on this day"));g_assert_false(gtk_calendar_get_day_is_marked(calendar,2));
-  gtk_calendar_select_day(calendar,1);pump();g_assert_true(event(agenda,"Recovered network appointment"));
+  cwc_date_calendar_select_day(calendar,2);pump();GtkWidget *empty=named(agenda,"agenda-empty");g_assert_nonnull(empty);
+  g_assert_cmpstr(gtk_label_get_text(GTK_LABEL(empty)),==,_("No events on this day"));g_assert_false(cwc_date_calendar_get_day_is_marked(calendar,2));
+  cwc_date_calendar_select_day(calendar,1);pump();g_assert_true(event(agenda,"Recovered network appointment"));
   gtk_widget_destroy(window);pump();
 }
 int main(int argc,char **argv) {

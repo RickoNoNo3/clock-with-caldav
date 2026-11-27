@@ -20,6 +20,7 @@
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
+#include "app/date-calendar.h"
 #include "calendar/preferences.h"
 #endif
 
@@ -1692,5 +1693,5 @@ cwc_clock_plugin_set_calendar_options (CwcClockPlugin *plugin)
   if (plugin->show_week_numbers)
     options |= GTK_CALENDAR_SHOW_WEEK_NUMBERS;
 
-  gtk_calendar_set_display_options (GTK_CALENDAR (plugin->calendar), options);
+  cwc_date_calendar_set_display_options (CWC_DATE_CALENDAR (plugin->calendar), options);
 }

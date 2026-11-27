@@ -4981,3 +4981,34 @@ msgstr "Время"
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr "Параметры часов"
+
+
+msgid "Default reminders for new events"
+msgstr "Напоминания по умолчанию для новых событий"
+
+msgid "Timed events"
+msgstr "События со временем"
+
+msgid "minutes before start"
+msgstr "минут до начала"
+
+msgid "All-day events"
+msgstr "События на весь день"
+
+msgid "Minutes before start"
+msgstr "Минут до начала"
+
+msgid "The calendar preference is out of range."
+msgstr "Значение настройки календаря вне допустимого диапазона."
+
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+msgid "Next month"
+msgstr "Следующий месяц"
+
+msgid "Previous year"
+msgstr "Предыдущий год"
+
+msgid "Next year"
+msgstr "Следующий год"

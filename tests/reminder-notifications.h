@@ -20,14 +20,15 @@ static inline guint count(const gchar *title) {
   return result;
 }
 static inline void wait_count(const gchar *title,guint expected) {
+  g_test_message("Waiting for notification: %s",title);
   gint64 end=g_get_monotonic_time()+12*G_USEC_PER_SEC;
   while(count(title)<expected && g_get_monotonic_time()<end) pump_for(20);
   g_assert_cmpuint(count(title),==,expected);
 }
 static inline void wait_manager(CwcReminders *manager,gboolean available) {
   gint64 end=g_get_monotonic_time()+30*G_USEC_PER_SEC;
-  while((!manager->provider_known || manager->notifications_available!=available) && g_get_monotonic_time()<end) pump_for(20);
-  g_assert_true(manager->provider_known); g_assert_cmpint(manager->notifications_available,==,available);
+  while((manager->notifications_available!=available) && g_get_monotonic_time()<end) pump_for(20);
+  g_assert_cmpint(manager->notifications_available,==,available);
 }
 static inline void start_server(gboolean manual,gboolean no_actions) {
   g_autoptr(GError) error=NULL;

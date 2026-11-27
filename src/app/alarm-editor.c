@@ -130,6 +130,7 @@ static void cwc_alarm_editor_init(CwcAlarmEditor *self) {
   GtkWidget *add = gtk_button_new_with_label(_("Add reminder")); gtk_widget_set_name(add, "alarm-add"); g_signal_connect(add, "clicked", G_CALLBACK(add_clicked), self); gtk_box_pack_start(GTK_BOX(self), add, FALSE, FALSE, 0);
 }
 GtkWidget *cwc_alarm_editor_new(void) { return g_object_new(CWC_TYPE_ALARM_EDITOR, NULL); }
+guint cwc_alarm_editor_generation(CwcAlarmEditor *self) { return self->generation; }
 static void clear(GtkWidget *widget, gpointer data G_GNUC_UNUSED) { gtk_widget_destroy(widget); }
 void cwc_alarm_editor_set_component(CwcAlarmEditor *self, ICalComponent *component) {
   self->generation++; gtk_container_foreach(GTK_CONTAINER(self->list), clear, NULL);

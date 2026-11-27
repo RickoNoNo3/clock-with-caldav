@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "config.h"
+#include "app/date-calendar.h"
 #include "app/date-time-picker.h"
 #include "i18n.h"
 #include <stdio.h>
@@ -16,7 +17,7 @@ static void name_widget(GtkWidget *widget, Picker *self, const gchar *suffix) {
 }
 static void apply(GtkButton *button G_GNUC_UNUSED, Picker *self) {
   if(!gtk_widget_is_sensitive(self->entry) || !gtk_editable_get_editable(GTK_EDITABLE(self->entry))) return;
-  guint y,m,d;gtk_calendar_get_date(GTK_CALENDAR(self->calendar),&y,&m,&d);
+  guint y,m,d;cwc_date_calendar_get_date(CWC_DATE_CALENDAR(self->calendar),&y,&m,&d);
   for(guint i=0;i<3;i++) gtk_spin_button_update(GTK_SPIN_BUTTON(self->clock[i]));
   self->hour=gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(self->clock[0]));
   self->minute=gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(self->clock[1]));
@@ -46,7 +47,7 @@ static void show(Picker *self) {
     y=g_date_time_get_year(now);m=g_date_time_get_month(now);d=g_date_time_get_day_of_month(now);
   }
   if(fields>=5) {self->hour=CLAMP(h,0,23);self->minute=CLAMP(min,0,59);self->second=fields>=6 ? CLAMP(s,0,59):0;}
-  gtk_calendar_select_month(GTK_CALENDAR(self->calendar),m-1,y);gtk_calendar_select_day(GTK_CALENDAR(self->calendar),d);
+  cwc_date_calendar_select_month(CWC_DATE_CALENDAR(self->calendar),m-1,y);cwc_date_calendar_select_day(CWC_DATE_CALENDAR(self->calendar),d);
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->clock[0]),self->hour);
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->clock[1]),self->minute);
   gtk_spin_button_set_value(GTK_SPIN_BUTTON(self->clock[2]),self->second);
@@ -82,7 +83,7 @@ void cwc_date_time_picker_attach(GtkWidget *entry,const gchar *caption) {
   g_object_set_data(G_OBJECT(entry),"date-time-popover",self->popover);
   atk_object_set_name(gtk_widget_get_accessible(self->popover),caption);
   GtkWidget *box=gtk_box_new(GTK_ORIENTATION_VERTICAL,12);gtk_container_set_border_width(GTK_CONTAINER(box),12);
-  self->calendar=gtk_calendar_new();name_widget(self->calendar,self,"-calendar");
+  self->calendar=cwc_date_calendar_new();name_widget(self->calendar,self,"-calendar");
   atk_object_set_name(gtk_widget_get_accessible(self->calendar),_("Date"));
   gtk_box_pack_start(GTK_BOX(box),self->calendar,FALSE,FALSE,0);
   self->time=gtk_grid_new();name_widget(self->time,self,"-time");gtk_grid_set_column_spacing(GTK_GRID(self->time),8);gtk_grid_set_row_spacing(GTK_GRID(self->time),4);
