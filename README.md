@@ -223,9 +223,3 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 - [ ] **Debian APT repository, as needed:** build separately for supported Debian releases, publish signed repository metadata, distribute the signing key with `Signed-By` configuration, and document installation and upgrades.
 - [ ] **Official repositories:** pursue distribution-specific review once releases and maintenance are established. For Debian, prepare an ITP, policy-compliant source package, and sponsorship review; follow the respective Arch and Fedora inclusion processes. See the [Debian maintainer introduction](https://mentors.debian.net/intro-maintainers/).
 - [ ] Maintain version and checksum updates, signing-key rotation, dependency transitions, and retirement of obsolete build targets across published channels.
-
-#### Optional Channels
-
-- [ ] **Flatpak:** evaluate a standalone calendar release, including EDS accounts and background reminders; define any host-panel integration separately.
-- [ ] **Snap:** assess standalone-calendar demand and the confinement / host-integration work before committing to publication.
-- [ ] **Homebrew on Linux:** consider a tap when there is user demand, with explicit checks for host Xfce plugin discovery and EDS compatibility.
