@@ -2,6 +2,7 @@
 #include "config.h"
 #include "app/date-calendar.h"
 #include "calendar/layout.h"
+#include "calendar/preferences.h"
 #include "screenshot.h"
 #include <locale.h>
 #include <libintl.h>
@@ -660,6 +661,42 @@ static void month_font_bounds(Fixture *f,const gchar *uid) {
   g_assert_true(gtk_widget_translate_coordinates(more,f->window,0,0,&x,&y));g_assert_true(gtk_widget_translate_coordinates(cell,f->window,0,0,&cx,&cy));
   g_assert_cmpint(y+gtk_widget_get_allocated_height(more),<=,cy+gtk_widget_get_allocated_height(cell)-1);
 }
+/* Same-sized months must not resize the grid when events are added or removed. */
+static gint month_height(Fixture *f,const gchar *date) {
+  f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),date);wait_load(f);
+  GtkWidget *header=date_action(f->window,date);g_assert_nonnull(header);
+  GtkWidget *frame=gtk_widget_get_ancestor(header,GTK_TYPE_FRAME);
+  gint cell=gtk_widget_get_allocated_height(frame);
+  GtkWidget *scroll=named(f->window,"calendar-month-scroll");
+  g_test_message("Month week %s: window=%d viewport=%d cell=%d",date,gtk_widget_get_allocated_height(f->window),gtk_widget_get_allocated_height(scroll),cell);
+  return cell;
+}
+static void month_height_stable(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  g_autoptr(GError) error=NULL;
+  g_autoptr(GPtrArray) seeded=g_ptr_array_new_with_free_func(g_object_unref);
+  for(guint i=0;i<5;i++) {
+    g_autoptr(GDateTime) start=g_date_time_new_local(2026,3,15,9+i,0,0),end=g_date_time_add_hours(start,1);
+    ICalComponent *event=cwc_event_build("Busy day",start,end,FALSE,&error);
+    g_assert_true(cwc_calendar_save(f->client,event,TRUE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+    g_ptr_array_add(seeded,event);
+  }
+  switch_view(f,3,0);
+  g_autoptr(CwcPreferences) prefs=cwc_preferences_new("/usr/bin/clock-with-caldav");
+  guint saved=cwc_preferences_week_start(prefs);
+  g_assert_true(cwc_preferences_set_week_start(prefs,0,&error));g_assert_no_error(error);
+  gint heights[2][2];
+  for(guint i=0;i<2;i++) {
+    gtk_window_resize(GTK_WINDOW(f->window),1120,i ? 980:530);pump(250);
+    heights[i][0]=month_height(f,"2026-03-15");
+    heights[i][1]=month_height(f,"2026-04-15");
+  }
+  for(guint i=0;i<2;i++) g_assert_cmpint(heights[i][0],==,heights[i][1]);
+  g_assert_cmpint(heights[1][0],>,heights[0][0]);
+  g_assert_true(cwc_preferences_set_week_start(prefs,saved,&error));g_assert_no_error(error);
+  for(guint i=0;i<seeded->len;i++) {
+    g_assert_true(cwc_calendar_remove(f->client,seeded->pdata[i],E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  }
+}
 static void month_spans(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   g_autoptr(GError) error=NULL;g_autoptr(GPtrArray) seeded=g_ptr_array_new_with_free_func(g_object_unref);
   for(guint i=0;i<8;i++) {
@@ -691,7 +728,12 @@ static void month_spans(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
     if(column==0 && width==(gint)(4-first_width)) {second=TRUE;g_assert_true(g_str_has_prefix(gtk_button_get_label(GTK_BUTTON(button)),"‹"));}
   }
   g_assert_true(first);g_assert_true(second);g_assert_null(month_overflow(f->window,8));
-  GtkWidget *more=month_overflow(f->window,7);g_assert_nonnull(more);g_assert_nonnull(strstr(gtk_button_get_label(GTK_BUTTON(more)),"5"));
+  GtkWidget *more=month_overflow(f->window,7);g_assert_nonnull(more);
+  g_autofree gchar *initial_count=g_strdup(gtk_button_get_label(GTK_BUTTON(more)));
+  guint shown=0;
+  for(guint i=0;i<7;i++) if(month_segments(f->window,i_cal_component_get_uid(seeded->pdata[i]),NULL)) shown++;
+  g_autofree gchar *count=g_strdup_printf(g_dngettext(GETTEXT_PACKAGE,"+%u more event","+%u more events",7-shown),7-shown);
+  g_assert_cmpstr(initial_count,==,count);
   GtkWidget *cell=march_target(f->window,7);gint mx=0,my=0,cx=0,cy=0;g_assert_true(gtk_widget_translate_coordinates(more,f->window,0,0,&mx,&my));g_assert_true(gtk_widget_translate_coordinates(cell,f->window,0,0,&cx,&cy));
   GtkWidget *days=gtk_widget_get_parent(cell),*rows=gtk_widget_get_parent(more);gint requested=0,min_height=0,natural_height=0;gtk_widget_get_size_request(days,NULL,&requested);gtk_widget_get_preferred_height(rows,&min_height,&natural_height);
   g_test_message("Month week: requested=%d allocated=%d rows=%d/%d margin=%d frame=%d more-bottom=%d",requested,gtk_widget_get_allocated_height(days),min_height,natural_height,gtk_widget_get_margin_top(rows),gtk_widget_get_allocated_height(cell),my+gtk_widget_get_allocated_height(more)-cy);
@@ -699,11 +741,13 @@ static void month_spans(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   gtk_window_get_size(GTK_WINDOW(f->window),&width,&height);
   gint pitch=gtk_widget_get_allocated_height(more)+2;
   gint chrome=height-gtk_widget_get_allocated_height(named(f->window,"calendar-month-scroll"));
-  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+6*requested+15*pitch);pump(350);
+  gint weeks=week_column(0)+31>35 ? 6:5;
+  gint top=gtk_widget_get_margin_top(gtk_widget_get_parent(rows));
+  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+weeks*(top+5*pitch+pitch/2));pump(350);
   more=month_overflow(f->window,7);g_assert_nonnull(more);
   g_test_message("Month week after resize: %d, %s",gtk_widget_get_allocated_height(march_target(f->window,7)),gtk_button_get_label(GTK_BUTTON(more)));
   g_assert_nonnull(strstr(gtk_button_get_label(GTK_BUTTON(more)),"3"));
-  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+6*requested+27*pitch);pump(350);
+  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+weeks*(top+7*pitch+pitch/2));pump(350);
   g_assert_null(month_overflow(f->window,7));
   for(guint i=1;i<7;i++) {
     const gchar *uid=i_cal_component_get_uid(seeded->pdata[i]);
@@ -714,7 +758,7 @@ static void month_spans(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   screenshot(f->window,"month-expanded.png");
   gtk_window_resize(GTK_WINDOW(f->window),width,height);pump(350);
   more=month_overflow(f->window,7);g_assert_nonnull(more);
-  g_assert_nonnull(strstr(gtk_button_get_label(GTK_BUTTON(more)),"5"));
+  g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(more)),==,initial_count);
   cell=march_target(f->window,7);
   g_assert_true(gtk_widget_translate_coordinates(more,f->window,0,0,&mx,&my));
   g_assert_true(gtk_widget_translate_coordinates(cell,f->window,0,0,&cx,&cy));
@@ -779,6 +823,37 @@ static GtkWidget *date_action(GtkWidget *root,const gchar *iso) {
   if(GTK_IS_BUTTON(root) && date) {g_autofree gchar *text=g_date_time_format(date,"%F");if(!g_strcmp0(text,iso)) return root;}
   if(GTK_IS_CONTAINER(root)) {GList *children=gtk_container_get_children(GTK_CONTAINER(root));GtkWidget *found=NULL;for(GList *it=children;it && !found;it=it->next) found=date_action(it->data,iso);g_list_free(children);return found;}return NULL;
 }
+static void month_week_counts(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  g_autoptr(GError) error=NULL;
+  g_autoptr(CwcPreferences) prefs=cwc_preferences_new("/usr/bin/clock-with-caldav");
+  guint saved=cwc_preferences_week_start(prefs);
+  g_assert_true(cwc_preferences_set_week_start(prefs,0,&error));g_assert_no_error(error);
+  switch_view(f,3,0);
+  gtk_window_resize(GTK_WINDOW(f->window),1120,980);pump(200);
+  gint four=month_height(f,"2026-02-15");assert_range(f,28,"2026-02-01");
+  g_assert_nonnull(date_action(f->window,"2026-02-28"));
+  g_assert_null(date_action(f->window,"2026-03-01"));
+  gint five=month_height(f,"2026-03-15");assert_range(f,35,"2026-03-01");
+  gint six=month_height(f,"2026-08-15");assert_range(f,42,"2026-07-26");
+  g_assert_nonnull(date_action(f->window,"2026-09-05"));
+  g_assert_cmpint(four,>,five);g_assert_cmpint(five,>,six);
+  wall_clock=g_date_time_new_local(2026,9,1,12,0,0);
+  f->loads=0;gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-today")));wait_load(f);
+  assert_range(f,35,"2026-08-30");g_assert_nonnull(date_action(f->window,"2026-09-30"));
+  g_clear_pointer(&wall_clock,g_date_time_unref);
+  /* February 2026 starts on Sunday. Its grid needs a fifth row for every
+   * other first weekday, including the trailing days of March. */
+  const gchar *first[]={"2026-02-01","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-01-31"};
+  for(guint start=1;start<7;start++) {
+    g_assert_true(cwc_preferences_set_week_start(prefs,start,&error));g_assert_no_error(error);
+    month_height(f,"2026-02-15");assert_range(f,35,first[start]);
+    g_assert_nonnull(date_action(f->window,"2026-03-01"));
+  }
+  g_assert_true(cwc_preferences_set_week_start(prefs,1,&error));g_assert_no_error(error);
+  month_height(f,"2024-02-15");assert_range(f,35,"2024-01-29");
+  g_assert_nonnull(date_action(f->window,"2024-02-29"));
+  g_assert_true(cwc_preferences_set_week_start(prefs,saved,&error));g_assert_no_error(error);
+}
 static void locale_week(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   const gchar *region=g_getenv("LC_TIME");
   g_test_message("Requested LC_TIME=%s; active LC_TIME=%s",region ?: "(default)",setlocale(LC_TIME,NULL));
@@ -789,8 +864,9 @@ static void locale_week(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   switch_view(f,1,3);assert_range(f,3,"2026-01-01");switch_view(f,2,7);assert_range(f,7,first);
   f->loads=0;click_pointer(named(f->window,"calendar-next"),20,10);wait_load(f);assert_range(f,7,next);
   f->loads=0;click_pointer(named(f->window,"calendar-previous"),20,10);wait_load(f);assert_range(f,7,first);
-  switch_view(f,3,0);assert_range(f,42,first);f->loads=0;click_pointer(named(f->window,"calendar-next"),20,10);wait_load(f);assert_range(f,42,feb);
-  f->loads=0;click_pointer(named(f->window,"calendar-previous"),20,10);wait_load(f);assert_range(f,42,first);
+  guint january=start==6 ? 42:35,february=start==0 ? 28:35;
+  switch_view(f,3,0);assert_range(f,january,first);f->loads=0;click_pointer(named(f->window,"calendar-next"),20,10);wait_load(f);assert_range(f,february,feb);
+  f->loads=0;click_pointer(named(f->window,"calendar-previous"),20,10);wait_load(f);assert_range(f,january,first);
   click_current(f,NULL,last);GtkWidget *dialog=editor(f);g_autofree gchar *expected=g_strconcat(last," 00:00:00",NULL);g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,expected);gtk_entry_set_text(GTK_ENTRY(named(dialog,"event-title")),"Week start event");save(f,dialog);
   g_autoptr(GError) error=NULL;g_autoptr(GDateTime) begin=g_date_time_new_local(2026,1,1,0,0,0),end=g_date_time_add_days(begin,7);g_autoptr(GPtrArray) events=cwc_calendar_query(f->client,g_date_time_to_unix(begin),g_date_time_to_unix(end),NULL,&error);g_assert_no_error(error);g_assert_cmpuint(events->len,==,1);
   CwcEvent *event=events->pdata[0];g_assert_cmpstr(i_cal_component_get_summary(event->component),==,"Week start event");g_autofree gchar *actual=cwc_component_time_text(event->component,FALSE);g_assert_cmpstr(actual,==,expected);g_autofree gchar *href=remote_verify(f,event->component,NULL,FALSE);
@@ -1148,7 +1224,11 @@ static void all_day_overflow(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
     g_autofree gchar *count=g_strdup_printf(g_dngettext(GETTEXT_PACKAGE,"+%u more event","+%u more events",30),30);g_assert_cmpstr(gtk_button_get_label(GTK_BUTTON(more)),==,count);
     const gchar *uid=NULL;
     for(guint i=1;i<32 && !uid;i++) {const gchar *candidate=i_cal_component_get_uid(seeded->pdata[i]);if(!event_button(column,candidate,e_source_get_uid(f->source))) uid=candidate;}g_assert_nonnull(uid);g_free(last_uid);last_uid=g_strdup(uid);
-    click_pointer(more,10,10);pump(200);GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(more)));g_assert_true(gtk_widget_get_mapped(popover));g_assert_cmpuint(all_day_items(popover),==,32);
+    click_pointer(more,10,10);pump(200);
+    /* A pending calendar refresh can replace the column during pointer motion. */
+    more=named(march_target(f->window,4),"calendar-allday-more");g_assert_nonnull(more);
+    GtkWidget *popover=GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(more)));
+    g_assert_true(gtk_widget_get_mapped(popover));g_assert_cmpuint(all_day_items(popover),==,32);
     g_autofree gchar *shot=g_strdup_printf("all-day-overflow-%u.png",view);screenshot(f->window,shot);
     g_object_ref(popover);g_autoptr(ICalComponent) external=i_cal_component_clone(seeded->pdata[30]);
     g_autofree gchar *external_title=g_strdup_printf("External all-day change view %u",view);i_cal_component_set_summary(external,external_title);
@@ -1333,12 +1413,13 @@ static void civil_navigation(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   switch_view(f,1,3);g_assert_nonnull(date_action(f->window,selected));g_assert_nonnull(date_action(f->window,following));
   switch_view(f,2,7);g_assert_nonnull(date_action(f->window,selected));
   switch_view(f,3,0);g_autoptr(GHashTable) dates=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,NULL);
-  g_assert_cmpuint(date_cells(f->window,dates),==,42);g_assert_true(g_hash_table_contains(dates,selected));g_assert_true(g_hash_table_contains(dates,following));
+  guint expected=7*((week_column(4)+(apia ? 31:30)+6)/7);
+  g_assert_cmpuint(date_cells(f->window,dates),==,expected);g_assert_true(g_hash_table_contains(dates,selected));g_assert_true(g_hash_table_contains(dates,following));
   GtkWidget *item=event_button(f->window,"main-civil-day",e_source_get_uid(f->source));g_assert_nonnull(item);
   g_autofree gchar *tooltip=gtk_widget_get_tooltip_text(item);g_autoptr(GDateTime) anchor=g_date_time_new_from_iso8601(apia ? "2011-12-30T00:00:00Z":"2018-11-04T00:00:00Z",NULL);g_autofree gchar *formatted=g_date_time_format(anchor,"%x"),*range=g_strdup_printf("%s – %s",formatted,formatted);g_assert_nonnull(strstr(tooltip,range));
   g_autofree gchar *shot=g_strdup_printf("civil-date-%s.png",apia ? "apia":"sao-paulo");screenshot(f->window,shot);
   gtk_button_clicked(GTK_BUTTON(date_action(f->window,selected)));dialog=editor(f);g_assert_true(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named(dialog,"event-all-day"))));gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(100);
-  g_test_message("Civil dates: day navigation, picker, four views, 42 distinct month cells, DATE tooltip and toolbar/header creation passed");
+  g_test_message("Civil dates: day navigation, picker, four views, distinct month cells, DATE tooltip and toolbar/header creation passed");
 }
 static void wheel(guint number) {
   fake_button(gdk_x11_display_get_xdisplay(gdk_display_get_default()),number,TRUE,CurrentTime);
@@ -1652,6 +1733,8 @@ int main(int argc, char **argv) {
   g_test_add("/interaction/drag-move-resize-month", Fixture, NULL, setup, drag_workflow, teardown);
   g_test_add("/interaction/four-view-crud",Fixture,NULL,setup,four_view_crud,teardown);
   g_test_add("/interaction/locale-week-alignment",Fixture,NULL,setup,locale_week,teardown);
+  g_test_add("/interaction/month-week-counts",Fixture,NULL,setup,month_week_counts,teardown);
+  g_test_add("/interaction/month-height-stable",Fixture,NULL,setup,month_height_stable,teardown);
   g_test_add("/interaction/month-spans-and-overflow",Fixture,NULL,setup,month_spans,teardown);
   g_test_add("/interaction/date-picker-and-time-slot", Fixture, NULL, setup, date_and_slot, teardown);
   g_test_add("/interaction/autoscroll-day", Fixture, GUINT_TO_POINTER(0), setup, autoscroll, teardown);

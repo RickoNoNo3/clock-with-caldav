@@ -613,7 +613,8 @@ static GtkWidget *more_events(CwcWindow *self,GDateTime *date,guint hidden,gbool
   }
   gtk_container_add(GTK_CONTAINER(popover),box);gtk_widget_show_all(box);gtk_menu_button_set_popover(GTK_MENU_BUTTON(button),popover);return button;
 }
-/* Keep the grid's minimum independent of extra rows shown in a tall window.
+enum { MONTH_MIN_HEIGHT=112, MONTH_ROW_GAP=2 };
+/* The month grid owns row height. Event overlays consume the space below each header.
  * Each span owns one button across all columns it covers, even when clipped. */
 typedef struct {
   GArray *spans;
@@ -658,25 +659,30 @@ static gboolean month_week_resize(gpointer data) {
 }
 static void month_week_allocated(GtkWidget *days,GtkAllocation *allocation G_GNUC_UNUSED,GtkWidget *events) {
   if(!gtk_widget_get_visible(days) || !gtk_widget_get_visible(events)) return;
-  gint top=0;GList *frames=gtk_container_get_children(GTK_CONTAINER(days));
+  gint top=0,header_height=0;GList *frames=gtk_container_get_children(GTK_CONTAINER(days));
   for(GList *it=frames;it;it=it->next) {
     GtkWidget *header=g_object_get_data(G_OBJECT(it->data),"month-header");gint x=0,y=0;
-    if(header && gtk_widget_translate_coordinates(header,days,0,0,&x,&y)) top=MAX(top,y+gtk_widget_get_allocated_height(header)+2);
+    if(header && gtk_widget_translate_coordinates(header,days,0,0,&x,&y)) {
+      gint h=gtk_widget_get_allocated_height(header);
+      top=MAX(top,y+h+MONTH_ROW_GAP);
+      header_height=MAX(header_height,h);
+    }
   }
   g_list_free(frames);
   GtkWidget *grid=gtk_bin_get_child(GTK_BIN(events));
   MonthWeek *week=g_object_get_data(G_OBJECT(grid),"month-week");
-  gint height=112,previous=0;
+  /* Scale the floor with the date header for large fonts. The same floor
+   * applies to empty and busy weeks, including while a snapshot loads. */
+  gint height=MAX(MONTH_MIN_HEIGHT,top+2*(header_height+MONTH_ROW_GAP)+1),previous=0;
   if(week->rows) {
-    GtkWidget *first=g_array_index(week->spans,CwcSpan,0).data;
+    CwcSpan *span=&g_array_index(week->spans,CwcSpan,0);
+    GtkWidget *first=gtk_widget_get_visible(span->data) ? span->data : week->more[span->start];
     gint row=0;
     gtk_widget_get_preferred_height(first,NULL,&row);
     /* Row zero contains empty column anchors. Each event row follows a gap. */
     gint pitch=MAX(1,row+(gint)gtk_grid_get_row_spacing(GTK_GRID(grid)));
-    guint minimum=MIN(3u,week->rows);
-    height=MAX(height,top+(gint)minimum*pitch+1);
-    gint available=MAX(height,gtk_widget_get_allocated_height(days))-top-1;
-    month_show_rows(GTK_GRID(grid),week,available/pitch);
+    gint available=gtk_widget_get_allocated_height(days)-top-1;
+    month_show_rows(GTK_GRID(grid),week,MAX(1,available/pitch));
   }
   gtk_widget_get_size_request(days,NULL,&previous);
   if(gtk_widget_get_margin_top(events)!=top) gtk_widget_set_margin_top(events,top);
@@ -700,26 +706,35 @@ static gboolean month_blank(GtkWidget *widget,GdkEventButton *event,CwcWindow *s
   if(start) cwc_window_create_event(self,start);
   return TRUE;
 }
+/* The last day of the first displayed week always belongs to the month.
+ * The stored range already incorporates the user's first weekday. */
+static guint month_weeks(GDateTime *range_start) {
+  g_autoptr(GDateTime) first_week_end=calendar_date(range_start,6);
+  guint days=g_date_get_days_in_month(g_date_time_get_month(first_week_end),g_date_time_get_year(first_week_end));
+  guint remaining=days-g_date_time_get_day_of_month(first_week_end);
+  return 1+(remaining+6)/7;
+}
 static void render_month(CwcWindow *self) {
   GtkWidget *grid=gtk_grid_new();gtk_widget_set_hexpand(grid,TRUE);gtk_grid_set_row_homogeneous(GTK_GRID(grid),TRUE);
   g_autoptr(GtkCssProvider) compact=gtk_css_provider_new();
   gtk_css_provider_load_from_data(compact,".calendar-month-event, .calendar-month-more { min-height: 18px; padding: 2px 4px; }",-1,NULL);
-  for(guint row=0;row<6;row++) {
+  guint weeks=month_weeks(self->range_start);
+  for(guint row=0;row<weeks;row++) {
     g_autoptr(GDateTime) week=g_date_time_add_days(self->range_start,row*7);
     GtkWidget *overlay=gtk_overlay_new(),*days=gtk_grid_new(),*events=gtk_grid_new(),*surface=gtk_event_box_new();
     gtk_event_box_set_visible_window(GTK_EVENT_BOX(surface),FALSE);gtk_widget_set_name(surface,"calendar-month-event-surface");
     gtk_widget_set_valign(surface,GTK_ALIGN_START);gtk_widget_add_events(surface,GDK_BUTTON_RELEASE_MASK);
     g_signal_connect(surface,"button-release-event",G_CALLBACK(month_blank),self);gtk_container_add(GTK_CONTAINER(surface),events);
-    gtk_widget_set_hexpand(overlay,TRUE);gtk_widget_set_hexpand(days,TRUE);gtk_widget_set_hexpand(events,TRUE);gtk_widget_set_size_request(days,-1,112);
+    gtk_widget_set_hexpand(overlay,TRUE);gtk_widget_set_hexpand(days,TRUE);gtk_widget_set_hexpand(events,TRUE);gtk_widget_set_size_request(days,-1,MONTH_MIN_HEIGHT);
     gtk_grid_set_column_homogeneous(GTK_GRID(days),TRUE);gtk_grid_set_column_homogeneous(GTK_GRID(events),TRUE);
-    gtk_grid_set_row_spacing(GTK_GRID(events),2);gtk_widget_set_margin_start(events,2);gtk_widget_set_margin_end(events,2);gtk_widget_set_valign(events,GTK_ALIGN_START);
+    gtk_grid_set_row_spacing(GTK_GRID(events),MONTH_ROW_GAP);gtk_widget_set_margin_start(events,2);gtk_widget_set_margin_end(events,2);gtk_widget_set_valign(events,GTK_ALIGN_START);
     for(guint d=0;d<7;d++) {
       g_autoptr(GDateTime) date=g_date_time_add_days(week,d);
       GtkWidget *frame=gtk_frame_new(NULL),*box=gtk_box_new(GTK_ORIENTATION_VERTICAL,0),*blank=gtk_event_box_new();
       gtk_event_box_set_visible_window(GTK_EVENT_BOX(blank),FALSE);gtk_widget_set_name(blank,"calendar-month-blank");
       gtk_widget_add_events(blank,GDK_BUTTON_RELEASE_MASK);g_object_set_data_full(G_OBJECT(blank),"month-blank-date",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
       g_signal_connect(blank,"button-release-event",G_CALLBACK(month_blank),self);gtk_container_add(GTK_CONTAINER(blank),box);
-      gtk_widget_set_hexpand(frame,TRUE);gtk_widget_set_vexpand(frame,TRUE);gtk_widget_set_size_request(frame,100,112);gtk_container_add(GTK_CONTAINER(frame),blank);drop_target(self,frame,date);
+      gtk_widget_set_hexpand(frame,TRUE);gtk_widget_set_vexpand(frame,TRUE);gtk_widget_set_size_request(frame,100,-1);gtk_container_add(GTK_CONTAINER(frame),blank);drop_target(self,frame,date);
       GtkWidget *header=date_button(self,date,row ? "%e" : "%a %e");g_object_set_data(G_OBJECT(frame),"month-header",header);
       gtk_box_pack_start(GTK_BOX(box),header,FALSE,FALSE,0);
       gtk_grid_attach(GTK_GRID(days),frame,d,0,1,1);
@@ -749,16 +764,16 @@ static void render_month(CwcWindow *self) {
     }
     for(guint d=0;d<7;d++) {
       gtk_grid_attach(GTK_GRID(events),gtk_box_new(GTK_ORIENTATION_VERTICAL,0),d,0,1,1);
-      if(layout->rows<=3 || layout->depth[d]<3) continue;
+      if(layout->rows<2 || !layout->depth[d]) continue;
       g_autoptr(GDateTime) date=g_date_time_add_days(week,d);
       GtkWidget *more=layout->more[d]=more_events(self,date,1,FALSE);
       gtk_style_context_add_class(gtk_widget_get_style_context(more),"calendar-month-more");
       gtk_style_context_add_provider(gtk_widget_get_style_context(more),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-      gtk_grid_attach(GTK_GRID(events),more,d,3,1,1);
+      gtk_grid_attach(GTK_GRID(events),more,d,1,1,1);
       gtk_size_group_add_widget(heights,more);
       gtk_widget_show_all(more);gtk_widget_set_no_show_all(more,TRUE);
     }
-    month_show_rows(GTK_GRID(events),layout,3);
+    month_show_rows(GTK_GRID(events),layout,2);
     g_object_set_data_full(G_OBJECT(surface),"drop-week",g_date_time_ref(week),(GDestroyNotify)g_date_time_unref);
     drop_target(self,surface,NULL);
     gtk_container_add(GTK_CONTAINER(overlay),days);gtk_overlay_add_overlay(GTK_OVERLAY(overlay),surface);
@@ -767,6 +782,8 @@ static void render_month(CwcWindow *self) {
     gtk_grid_attach(GTK_GRID(grid),overlay,0,row,1,1);
   }
   GtkWidget *viewport=gtk_scrolled_window_new(NULL,NULL);atk_object_set_name(gtk_widget_get_accessible(viewport),_("Month"));gtk_widget_set_name(viewport,"calendar-month-scroll");
+  if(self->snapshot && !self->snapshot->events->len)
+    atk_object_set_description(gtk_widget_get_accessible(viewport),_("No events in this date range"));
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(viewport),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);
   gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(viewport),1);gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(viewport),1);
   gtk_container_add(GTK_CONTAINER(viewport),grid);gtk_box_pack_start(GTK_BOX(self->content),viewport,TRUE,TRUE,0);
@@ -1162,7 +1179,7 @@ static void loaded(GObject *source G_GNUC_UNUSED, GAsyncResult *result, gpointer
       g_autofree gchar *status = cwc_snapshot_status(self->snapshot);
       if (!*status && !self->location_missing) {
         guint selected=0;for(guint i=0;i<self->snapshot->calendars->len;i++) selected+=((CwcCalendar *)self->snapshot->calendars->pdata[i])->selected;
-        const gchar *empty=!self->snapshot->calendars->len ? _("Add an account to display your calendars") : !selected ? _("All calendars are hidden — choose calendars to display") : !self->snapshot->events->len ? _("No events in this date range"):"";
+        const gchar *empty=!self->snapshot->calendars->len ? _("Add an account to display your calendars") : !selected ? _("All calendars are hidden — choose calendars to display") : self->days && !self->snapshot->events->len ? _("No events in this date range"):"";
         g_free(status);status=g_strdup(empty);
       }
       g_autofree gchar *display_status = self->location_missing ? g_strconcat(status, *status ? "\n" : "", _("Refresh search results to locate this event."), NULL) : g_strdup(status);
@@ -1259,7 +1276,7 @@ static void refresh(CwcWindow *self) {
     self->range_start = start_of_week(first);
   } else if (self->days == 7) self->range_start = start_of_week(self->date);
   else self->range_start = g_date_time_ref(self->date);
-  g_autoptr(GDateTime) last_date=calendar_date(self->range_start,self->days ?: 42),first_date=calendar_date(self->range_start,0);
+  g_autoptr(GDateTime) last_date=calendar_date(self->range_start,self->days ?: 7*month_weeks(self->range_start)),first_date=calendar_date(self->range_start,0);
   g_autoptr(GDateTime) begin=display_midnight(first_date),end=display_midnight(last_date);
   g_autofree gchar *title = g_date_time_format(self->date, "%B %Y"); gtk_button_set_label(GTK_BUTTON(self->title), title);
   if(!self->navigation_busy && (!previous_range || calendar_day(previous_range)!=calendar_day(self->range_start) ||
@@ -1335,9 +1352,13 @@ static void today(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) {
   if(self->navigation_busy) return;
   g_autoptr(GDateTime) now = g_date_time_new_now_local(), date=calendar_date(now,0);
   clear_location(self);
+  gboolean same_month=self->date && g_date_time_get_year(self->date)==g_date_time_get_year(date) &&
+                      g_date_time_get_month(self->date)==g_date_time_get_month(date);
   g_clear_pointer(&self->date, g_date_time_unref);self->date=g_date_time_ref(date);
-  g_autoptr(GDateTime) end=self->range_start ? calendar_date(self->range_start,self->days ?: 42):NULL;
-  if(self->snapshot && end && calendar_day(date)>=calendar_day(self->range_start) && calendar_day(date)<calendar_day(end)) {
+  /* A leading or trailing date belongs to a different month page. */
+  g_autoptr(GDateTime) end=self->range_start && self->days ? calendar_date(self->range_start,self->days):NULL;
+  gboolean visible=self->days ? end && calendar_day(date)>=calendar_day(self->range_start) && calendar_day(date)<calendar_day(end) : same_month;
+  if(self->snapshot && visible) {
     self->date_focus_pending=TRUE;select_visible_date(self->content,self);self->date_focus_pending=FALSE;
     if(self->layout) {
       GtkAdjustment *vertical=gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(self->layout));

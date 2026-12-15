@@ -157,7 +157,7 @@ Each account form includes expandable proxy settings (System, PAC URL, or manual
 | Save changes in the event editor | `Ctrl+S` or click **Save** |
 | Configure language, background sync & reminders | **Calendar menu → Preferences** |
 
-Month view shows as many event rows as fit. Click the remaining count to see the full day’s agenda.
+Month view shows four to six full weeks, based on your first day of the week. Each week gets an equal share of the available height. On busy days, click the remaining event count to see the full agenda.
 
 Adjusting **Start** automatically shifts **End** by the same offset to preserve the event's duration until you manually edit **End** in that dialog.
 
