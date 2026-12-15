@@ -270,12 +270,12 @@ stateDiagram-v2
 ### v0.2.0 原生软件包
 
 - [x] Meson、Debian 和 RPM 使用上游版本 0.2.0，打包修订号为 1。
-- [ ] GitHub Actions 在 13 个目标上完成编译、安装、启动、重装、卸载及语言目录检查。
-- [ ] GitHub Release 提供 10 个 DEB、2 个二进制 RPM、Arch x86_64 包、源码、源码 RPM、AUR 配方和 SHA256SUMS。
+- [x] GitHub Actions 在 13 个目标上完成编译、安装、启动、重装、卸载及语言目录检查。
+- [x] GitHub Release 提供 10 个 DEB、2 个二进制 RPM、Arch x86_64 包、源码、源码 RPM、AUR 配方和 SHA256SUMS。
 - [ ] Ubuntu PPA 覆盖 22.04、24.04、26.04 的 amd64 和 arm64，验证签名索引、候选版本及实际下载。
-- [ ] Debian 签名 APT 源覆盖 12、13 的 amd64 和 arm64，验证签名索引、候选版本及实际下载。
-- [ ] Fedora Copr 覆盖 Fedora 44 的 x86_64 和 aarch64，核对公开索引和 RPM 校验值。
-- [ ] Arch Linux x86_64 原生包通过公开下载、包身份和 SHA-256 检查。AUR 配方固定源码版本及 SHA-256，采用 0BSD。
+- [x] Debian 签名 APT 源覆盖 12、13 的 amd64 和 arm64，验证签名索引、候选版本及实际下载。
+- [x] Fedora Copr 覆盖 Fedora 44 的 x86_64 和 aarch64，核对公开索引和 RPM 校验值。
+- [x] Arch Linux x86_64 原生包通过公开下载、包身份和 SHA-256 检查。AUR 配方固定源码版本及 SHA-256，采用 0BSD。
 - [ ] 发布 AUR 稳定包。
 - [x] README 提供四个平台的安装和更新命令，开发指南说明原生打包流程。
 
