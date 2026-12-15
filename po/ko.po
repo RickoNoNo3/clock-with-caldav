@@ -4950,3 +4950,11 @@ msgstr "이전 해"
 
 msgid "Next year"
 msgstr "다음 해"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "복제"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "일정 복제"

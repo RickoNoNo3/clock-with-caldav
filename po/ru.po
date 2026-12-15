@@ -5012,3 +5012,11 @@ msgstr "Предыдущий год"
 
 msgid "Next year"
 msgstr "Следующий год"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "Дублировать"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "Дублировать событие"

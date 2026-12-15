@@ -606,7 +606,7 @@ static void four_view_crud(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
 }
 static guint month_segments(GtkWidget *root,const gchar *uid,GPtrArray *found) {
   guint count=0;CwcEvent *event=g_object_get_data(G_OBJECT(root),"event");
-  if(event && !g_strcmp0(i_cal_component_get_uid(event->component),uid) && g_object_get_data(G_OBJECT(root),"month-columns")) {if(found) g_ptr_array_add(found,root);count++;}
+  if(event && gtk_widget_get_visible(root) && !g_strcmp0(i_cal_component_get_uid(event->component),uid) && g_object_get_data(G_OBJECT(root),"month-columns")) {if(found) g_ptr_array_add(found,root);count++;}
   if(GTK_IS_CONTAINER(root)) {GList *children=gtk_container_get_children(GTK_CONTAINER(root));for(GList *it=children;it;it=it->next) count+=month_segments(it->data,uid,found);g_list_free(children);}return count;
 }
 static gint dated_x(GtkWidget *item,guint day,gboolean month) {
@@ -641,6 +641,7 @@ static GtkWidget *aim_dated_event(Fixture *f,const gchar *uid,guint day,gboolean
 }
 static GtkWidget *month_overflow(GtkWidget *root,guint day) {
   GDateTime *date=g_object_get_data(G_OBJECT(root),"month-date");
+  if(date && !gtk_widget_get_visible(root)) return NULL;
   if(date && g_date_time_get_year(date)==2026 && g_date_time_get_month(date)==3 && g_date_time_get_day_of_month(date)==(gint)day) return root;
   if(GTK_IS_CONTAINER(root)) {GList *children=gtk_container_get_children(GTK_CONTAINER(root));GtkWidget *found=NULL;for(GList *it=children;it && !found;it=it->next) found=month_overflow(it->data,day);g_list_free(children);return found;}return NULL;
 }
@@ -694,6 +695,29 @@ static void month_spans(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   GtkWidget *cell=march_target(f->window,7);gint mx=0,my=0,cx=0,cy=0;g_assert_true(gtk_widget_translate_coordinates(more,f->window,0,0,&mx,&my));g_assert_true(gtk_widget_translate_coordinates(cell,f->window,0,0,&cx,&cy));
   GtkWidget *days=gtk_widget_get_parent(cell),*rows=gtk_widget_get_parent(more);gint requested=0,min_height=0,natural_height=0;gtk_widget_get_size_request(days,NULL,&requested);gtk_widget_get_preferred_height(rows,&min_height,&natural_height);
   g_test_message("Month week: requested=%d allocated=%d rows=%d/%d margin=%d frame=%d more-bottom=%d",requested,gtk_widget_get_allocated_height(days),min_height,natural_height,gtk_widget_get_margin_top(rows),gtk_widget_get_allocated_height(cell),my+gtk_widget_get_allocated_height(more)-cy);
+  gint width,height;
+  gtk_window_get_size(GTK_WINDOW(f->window),&width,&height);
+  gint pitch=gtk_widget_get_allocated_height(more)+2;
+  gint chrome=height-gtk_widget_get_allocated_height(named(f->window,"calendar-month-scroll"));
+  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+6*requested+15*pitch);pump(350);
+  more=month_overflow(f->window,7);g_assert_nonnull(more);
+  g_test_message("Month week after resize: %d, %s",gtk_widget_get_allocated_height(march_target(f->window,7)),gtk_button_get_label(GTK_BUTTON(more)));
+  g_assert_nonnull(strstr(gtk_button_get_label(GTK_BUTTON(more)),"3"));
+  gtk_window_resize(GTK_WINDOW(f->window),width,chrome+6*requested+27*pitch);pump(350);
+  g_assert_null(month_overflow(f->window,7));
+  for(guint i=1;i<7;i++) {
+    const gchar *uid=i_cal_component_get_uid(seeded->pdata[i]);
+    g_assert_cmpuint(month_segments(f->window,uid,NULL),==,1);
+    GtkWidget *item=event_button(f->window,uid,e_source_get_uid(f->source));
+    g_assert_true(gtk_widget_get_mapped(item));
+  }
+  screenshot(f->window,"month-expanded.png");
+  gtk_window_resize(GTK_WINDOW(f->window),width,height);pump(350);
+  more=month_overflow(f->window,7);g_assert_nonnull(more);
+  g_assert_nonnull(strstr(gtk_button_get_label(GTK_BUTTON(more)),"5"));
+  cell=march_target(f->window,7);
+  g_assert_true(gtk_widget_translate_coordinates(more,f->window,0,0,&mx,&my));
+  g_assert_true(gtk_widget_translate_coordinates(cell,f->window,0,0,&cx,&cy));
   screenshot(f->window,"month-font-layout.png");g_assert_cmpint(my+gtk_widget_get_allocated_height(more),<=,cy+gtk_widget_get_allocated_height(cell)-1);
   if(g_getenv("CWC_TEST_FONT_CYCLE")) {
     g_autofree gchar *original=NULL;g_object_get(gtk_settings_get_default(),"gtk-font-name",&original,NULL);
@@ -1321,6 +1345,65 @@ static void wheel(guint number) {
   fake_button(gdk_x11_display_get_xdisplay(gdk_display_get_default()),number,FALSE,CurrentTime);
   gdk_display_flush(gdk_display_get_default());pump(200);
 }
+static void duplicate_event(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  switch_view(f,3,0);
+  keyval(GDK_KEY_Control_L,TRUE);pump(60);
+  GtkWidget *month_copy=drag_to(f,NULL,12,march_target(f->window,6),30,70);
+  keyval(GDK_KEY_Control_L,FALSE);pump(60);
+  g_assert_null(gtk_dialog_get_widget_for_response(GTK_DIALOG(month_copy),GTK_RESPONSE_REJECT));
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(month_copy,"event-start"))),==,"2026-03-06 09:00:00");
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(month_copy,"event-end"))),==,"2026-03-06 10:00:00");
+  gtk_dialog_response(GTK_DIALOG(month_copy),GTK_RESPONSE_CANCEL);pump(100);
+  switch_view(f,0,1);
+  g_autoptr(GError) error=NULL;
+  g_autoptr(ICalComponent) original=NULL;
+  g_assert_true(e_cal_client_get_object_sync(f->client,f->uid,NULL,&original,NULL,&error));
+  g_autoptr(ICalProperty) rule=i_cal_property_new_from_string("RRULE:FREQ=DAILY;COUNT=4");
+  i_cal_component_add_property(original,rule);
+  i_cal_component_set_location(original,"Room B");
+  g_autoptr(ICalComponent) alarm=i_cal_component_new_from_string("BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Test\r\nTRIGGER:-PT25M\r\nEND:VALARM\r\n");
+  i_cal_component_add_component(original,alarm);
+  g_assert_true(cwc_calendar_save(f->client,original,FALSE,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  f->loads=0;cwc_window_set_date(CWC_WINDOW(f->window),"2026-03-02");wait_load(f);
+  gint x,y;GtkWidget *source=aim_event(f,1,15,&x,&y);wheel(3);
+  GList *menus=gtk_menu_get_for_attach_widget(source);g_assert_nonnull(menus);
+  GtkWidget *item=named(menus->data,"event-menu-duplicate");g_assert_nonnull(item);
+  gtk_menu_shell_activate_item(GTK_MENU_SHELL(menus->data),item,TRUE);g_object_unref(source);
+  GtkWidget *dialog=editor(f);
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,"2026-03-02 09:00:00");
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-location"))),==,"Room B");
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-repeat"))),==,"");
+  g_assert_true(gtk_widget_is_sensitive(named(dialog,"event-calendar")));
+  g_assert_null(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),GTK_RESPONSE_REJECT));
+  gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(150);
+  keyval(GDK_KEY_Control_L,TRUE);pump(60);
+  dialog=drag_timeline(f,15,0,10*60+45);
+  keyval(GDK_KEY_Control_L,FALSE);pump(100);
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,"2026-03-02 10:30:00");
+  g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-end"))),==,"2026-03-02 11:30:00");
+  g_assert_false(gtk_widget_get_mapped(named(dialog,"event-scope")));
+  g_assert_cmpstr(gtk_combo_box_get_active_id(GTK_COMBO_BOX(named(dialog,"event-calendar"))),==,e_source_get_uid(f->source));
+  gtk_entry_set_text(GTK_ENTRY(named(dialog,"event-title")),"Independent copy");
+  screenshot(dialog,"event-duplicate.png");save(f,dialog);
+  g_autoptr(GDateTime) from=g_date_time_new_local(2026,3,1,0,0,0),to=g_date_time_add_days(from,6);
+  g_autoptr(GPtrArray) events=cwc_calendar_query(f->client,g_date_time_to_unix(from),g_date_time_to_unix(to),NULL,&error);
+  g_assert_no_error(error);g_assert_cmpuint(events->len,==,5);
+  guint copies=0;
+  for(guint i=0;i<events->len;i++) {
+    CwcEvent *ev=events->pdata[i];
+    if(!g_strcmp0(i_cal_component_get_uid(ev->component),f->uid)) {
+      g_assert_cmpstr(i_cal_component_get_summary(ev->component),==,"Drag test");continue;
+    }
+    copies++;
+    g_assert_cmpstr(i_cal_component_get_summary(ev->component),==,"Independent copy");
+    g_assert_false(e_cal_util_component_is_instance(ev->component));
+    g_assert_false(e_cal_util_component_has_recurrences(ev->component));
+    g_assert_cmpint(i_cal_component_count_components(ev->component,I_CAL_VALARM_COMPONENT),==,1);
+    g_autofree gchar *ical=i_cal_component_as_ical_string(ev->component);g_assert_nonnull(strstr(ical,"-PT25M"));
+    g_assert_true(cwc_calendar_remove(f->client,ev->component,E_CAL_OBJ_MOD_ALL,NULL,&error));g_assert_no_error(error);
+  }
+  g_assert_cmpuint(copies,==,1);
+}
 static void direct_operations(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
   guint initial_loads=f->loads;GtkWidget *initial_timeline=named(f->window,"calendar-timeline");g_object_ref(initial_timeline);
   gtk_button_clicked(GTK_BUTTON(named(f->window,"calendar-new-event")));GtkWidget *initial_editor=editor(f);
@@ -1398,6 +1481,14 @@ static void dragged_recurrence(Fixture *f,gconstpointer data) {
   response_ready(dialog,GTK_RESPONSE_ACCEPT);
   g_assert_cmpint(gtk_combo_box_get_active(GTK_COMBO_BOX(named(dialog,"event-scope"))),==,scope);
   g_assert_cmpstr(gtk_entry_get_text(GTK_ENTRY(named(dialog,"event-start"))),==,scope==1 ? "2026-03-01 10:30:00":"2026-03-02 10:30:00");
+  pump(250);
+  GtkWidget *apply=named(dialog,"event-scope"),*configure=named(dialog,"event-repeat-configure");
+  gint ax,ay,bx,by;
+  g_assert_true(gtk_widget_get_mapped(apply));
+  g_assert_true(gtk_widget_translate_coordinates(apply,dialog,0,0,&ax,&ay));
+  g_assert_true(gtk_widget_translate_coordinates(configure,dialog,0,0,&bx,&by));
+  g_assert_cmpint(ay+gtk_widget_get_allocated_height(apply),<=,by);
+  g_assert_cmpint(gtk_widget_is_sensitive(configure),==,scope!=0);
   screenshot(dialog,"drag-recurrence.png");gtk_dialog_response(GTK_DIALOG(dialog),GTK_RESPONSE_CANCEL);pump(80);
 }
 static GtkWidget *month_blank_for(GtkWidget *widget,guint day) {
@@ -1548,6 +1639,7 @@ int main(int argc, char **argv) {
   g_test_add("/interaction/event-tooltips",Fixture,NULL,setup,event_tooltips,teardown);
   g_test_add("/interaction/animated-navigation",Fixture,NULL,setup,animated_navigation,teardown);
   g_test_add("/interaction/header-and-month-create",Fixture,NULL,setup,header_and_month_create,teardown);
+  g_test_add("/interaction/duplicate-event",Fixture,NULL,setup,duplicate_event,teardown);
   g_test_add("/interaction/direct-operations",Fixture,NULL,setup,direct_operations,teardown);
   g_test_add("/interaction/cross-period-left",Fixture,GUINT_TO_POINTER(8),setup,cross_period,teardown);
   g_test_add("/interaction/cross-period-day",Fixture,GUINT_TO_POINTER(0),setup,cross_period,teardown);

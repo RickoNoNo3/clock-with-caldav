@@ -4921,3 +4921,11 @@ msgstr ""
 #: data/clock-dialog.glade:872
 msgid "Clock Options"
 msgstr ""
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr ""
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr ""

@@ -152,23 +152,38 @@ static gboolean turn_drag_period(gpointer data) {
   load_drag_period(self);return G_SOURCE_CONTINUE;
 }
 static void drag_end(GtkWidget *widget G_GNUC_UNUSED, GdkDragContext *context G_GNUC_UNUSED, CwcWindow *self) { stop_drag_scroll(self); stop_period(self);g_clear_object(&self->drag_source); self->drag_active=FALSE; self->pointer_active=FALSE; if(self->live_dirty) { self->live_dirty=FALSE; refresh(self); } }
-static void drag_leave(GtkWidget *widget G_GNUC_UNUSED, GdkDragContext *context G_GNUC_UNUSED, guint time G_GNUC_UNUSED, CwcWindow *self) { stop_drag_scroll(self);stop_period(self); }
-static gboolean drag_motion(GtkWidget *widget, GdkDragContext *context, gint x, gint y, guint time G_GNUC_UNUSED, CwcWindow *self) {
-  GtkWidget *source = gtk_drag_get_source_widget(context);
-  CwcEvent *event = source ? g_object_get_data(G_OBJECT(source), "cwc-event") : NULL;
-  CwcCalendar *calendar = event ? cwc_snapshot_calendar(self->snapshot, event->calendar_uid) : NULL;
+static void drag_leave(GtkWidget *widget, GdkDragContext *context G_GNUC_UNUSED, guint time G_GNUC_UNUSED, CwcWindow *self) {
+  gtk_drag_unhighlight(widget);stop_drag_scroll(self);stop_period(self);
+}
+/* GTK may suggest COPY even for an unmodified drag within one application. */
+static gboolean drag_motion(GtkWidget *widget,GdkDragContext *context,gint x,gint y,guint time,CwcWindow *self) {
+  GtkWidget *source=gtk_drag_get_source_widget(context);
+  CwcEvent *event=source ? g_object_get_data(G_OBJECT(source),"cwc-event"):NULL;
+  if(!event || self->destroyed || self->navigation_busy) return FALSE;
+  GdkModifierType state=gdk_keymap_get_modifier_state(gdk_keymap_get_for_display(gtk_widget_get_display(widget)));
+  GdkDragAction action=state&GDK_CONTROL_MASK ? GDK_ACTION_COPY:GDK_ACTION_MOVE;
+  CwcCalendar *calendar=cwc_snapshot_calendar(self->snapshot,event->calendar_uid);
+  if(!calendar || event->pending_id || !(gdk_drag_context_get_actions(context)&action) ||
+     (action==GDK_ACTION_MOVE && !calendar->writable)) action=0;
+  gdk_drag_status(context,action,time);
+  if(!action) {
+    gtk_drag_unhighlight(widget);stop_drag_scroll(self);stop_period(self);
+    return TRUE;
+  }
+  gtk_drag_highlight(widget);
+  if(widget!=self->layout) return TRUE;
   gint height=gtk_widget_get_allocated_height(widget),width=gtk_widget_get_allocated_width(widget),edge=MIN(48,height/4);
-  if(self->destroyed || widget!=self->layout || !calendar || !calendar->writable || event->pending_id || x<0 || x>=width || y<0 || y>=height) {stop_drag_scroll(self);stop_period(self);return FALSE;}
+  if(x<0 || x>=width || y<0 || y>=height) {stop_drag_scroll(self);stop_period(self);return TRUE;}
   CwcPlacement mode=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source),"cwc-mode"));
   gint left=MAX(0,self->timeline_gutter-(gint)gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(widget))));
-  gint direction=(mode==CWC_PLACE_MOVE || mode==CWC_PLACE_DATE) ? (x>=width-28 ? 1:x>=left && x<left+28 ? -1:0):0;
+  gint direction=(mode==CWC_PLACE_MOVE || mode==CWC_PLACE_DATE || action==GDK_ACTION_COPY) ? (x>=width-28 ? 1:x>=left && x<left+28 ? -1:0):0;
   if(direction!=self->period_direction) {
     stop_period(self);self->period_direction=direction;
     if(direction) self->period_timer=g_timeout_add(700,turn_drag_period,self);
   }
   if(x+(gint)gtk_adjustment_get_value(gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(widget)))<self->timeline_gutter || (y>=edge && y<=height-edge)) stop_drag_scroll(self);
   else {self->drag_y=y;if(!self->drag_scroll) self->drag_scroll=g_timeout_add(40,scroll_drag,self);}
-  return FALSE;
+  return TRUE;
 }
 static void reload(gpointer data) { refresh(CWC_WINDOW(data)); }
 static void clear(GtkWidget *child, gpointer data G_GNUC_UNUSED) { gtk_widget_hide(child); gtk_widget_destroy(child); }
@@ -204,23 +219,41 @@ static void clicked_event(GtkButton *button, CwcWindow *self) {
 static void event_menu_closed(GtkMenuShell *menu G_GNUC_UNUSED,CwcWindow *self) {
   self->context_menu_active=FALSE;if(self->live_dirty) defer_updates(self);
 }
+static gboolean can_duplicate(CwcWindow *self,CwcEvent *event) {
+  if(!self->snapshot || event->pending_id) return FALSE;
+  CwcCalendar *source=cwc_snapshot_calendar(self->snapshot,event->calendar_uid);
+  if(source && source->writable) return TRUE;
+  for(guint i=0;i<self->snapshot->calendars->len;i++) {
+    CwcCalendar *calendar=self->snapshot->calendars->pdata[i];
+    if(calendar->writable) return TRUE;
+  }
+  return FALSE;
+}
+typedef enum { EVENT_EDIT, EVENT_DUPLICATE, EVENT_DELETE } EventAction;
 static void event_menu_action(GtkMenuItem *item,GtkWidget *button) {
   CwcWindow *self=g_object_get_data(G_OBJECT(item),"owner");
   CwcEvent *event=g_object_get_data(G_OBJECT(button),"event");
+  EventAction action=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(item),"action"));
+  if(action==EVENT_DUPLICATE) {
+    if(can_duplicate(self,event)) cwc_editor_duplicate(GTK_WINDOW(self),self->snapshot,event,NULL,G_CALLBACK(reload),self);
+    return;
+  }
   GtkWidget *editor=event->pending_id ? cwc_editor_open_pending(GTK_WINDOW(self),self->snapshot,event->pending_id,G_CALLBACK(reload),self):
     cwc_editor_open(GTK_WINDOW(self),self->snapshot,event,NULL,G_CALLBACK(reload),self);
-  if(GPOINTER_TO_INT(g_object_get_data(G_OBJECT(item),"delete"))) gtk_dialog_response(GTK_DIALOG(editor),GTK_RESPONSE_REJECT);
+  if(action==EVENT_DELETE) gtk_dialog_response(GTK_DIALOG(editor),GTK_RESPONSE_REJECT);
 }
 static gboolean event_context(GtkWidget *button,GdkEventButton *event,CwcWindow *self) {
   if(event && event->button!=3) return FALSE;
   CwcEvent *ev=g_object_get_data(G_OBJECT(button),"event");
   CwcCalendar *calendar=cwc_snapshot_calendar(self->snapshot,ev->calendar_uid);
   GtkWidget *menu=gtk_menu_new();gtk_menu_attach_to_widget(GTK_MENU(menu),button,NULL);
-  const gchar *labels[]={_("Edit"),_("Delete")};
-  for(guint i=0;i<2;i++) {
-    GtkWidget *item=gtk_menu_item_new_with_label(labels[i]);gtk_widget_set_name(item,i ? "event-menu-delete":"event-menu-edit");
-    g_object_set_data(G_OBJECT(item),"owner",self);g_object_set_data(G_OBJECT(item),"delete",GINT_TO_POINTER(i));
-    gtk_widget_set_sensitive(item,!i || (calendar && calendar->writable && !ev->pending_id));
+  const gchar *labels[]={_("Edit"),_("Duplicate"),_("Delete")};
+  const gchar *names[]={"event-menu-edit","event-menu-duplicate","event-menu-delete"};
+  for(guint i=0;i<G_N_ELEMENTS(labels);i++) {
+    GtkWidget *item=gtk_menu_item_new_with_label(labels[i]);gtk_widget_set_name(item,names[i]);
+    g_object_set_data(G_OBJECT(item),"owner",self);g_object_set_data(G_OBJECT(item),"action",GUINT_TO_POINTER(i));
+    if(i==EVENT_DUPLICATE) gtk_widget_set_sensitive(item,can_duplicate(self,ev));
+    if(i==EVENT_DELETE) gtk_widget_set_sensitive(item,calendar && calendar->writable && !ev->pending_id);
     gtk_menu_shell_append(GTK_MENU_SHELL(menu),item);g_signal_connect_object(item,"activate",G_CALLBACK(event_menu_action),button,0);
   }
   self->context_menu_active=TRUE;
@@ -300,8 +333,9 @@ static void drag_begin(GtkWidget *widget, GdkDragContext *context G_GNUC_UNUSED,
 }
 static void enable_drag(CwcWindow *self, GtkWidget *button, CwcEvent *event) {
   CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
-  if (!calendar || !calendar->writable || event->pending_id) return;
-  gtk_drag_source_set(button, GDK_BUTTON1_MASK, drag_targets, G_N_ELEMENTS(drag_targets), GDK_ACTION_MOVE);
+  if(!calendar || !can_duplicate(self,event)) return;
+  gtk_drag_source_set(button,GDK_BUTTON1_MASK,drag_targets,G_N_ELEMENTS(drag_targets),
+                      calendar->writable ? GDK_ACTION_MOVE | GDK_ACTION_COPY : GDK_ACTION_COPY);
   g_signal_connect_object(button, "button-press-event", G_CALLBACK(event_press), self, 0);
   g_signal_connect_object(button, "button-release-event", G_CALLBACK(event_release), self, 0);
   g_signal_connect_object(button, "grab-broken-event", G_CALLBACK(event_release), self, 0);
@@ -336,7 +370,12 @@ static gboolean drop_event(GtkWidget *widget, GdkDragContext *context, gint x, g
   CwcEvent *event = source ? g_object_get_data(G_OBJECT(source), "cwc-event") : NULL;
   if (!event || self->destroyed) return FALSE;
   CwcCalendar *calendar = cwc_snapshot_calendar(self->snapshot, event->calendar_uid);
-  if (!calendar || !calendar->writable || event->pending_id) { gtk_drag_finish(context, FALSE, FALSE, time); return TRUE; }
+  GdkDragAction action=gdk_drag_context_get_selected_action(context);
+  gboolean duplicate=action==GDK_ACTION_COPY;
+  if(self->navigation_busy || !calendar || event->pending_id ||
+     (duplicate ? !can_duplicate(self,event) : (action!=GDK_ACTION_MOVE || !calendar->writable))) {
+    gtk_drag_finish(context,FALSE,FALSE,time);return TRUE;
+  }
   GDateTime *date = g_object_get_data(G_OBJECT(widget), "drop-date");
   GDateTime *week = g_object_get_data(G_OBJECT(widget), "drop-week");
   g_autoptr(GDateTime) week_date = week ? g_date_time_add_days(week, CLAMP((gint)(7.0*x/MAX(1,gtk_widget_get_allocated_width(widget))),0,6)) : NULL;
@@ -349,6 +388,7 @@ static gboolean drop_event(GtkWidget *widget, GdkDragContext *context, gint x, g
     shifted=g_date_time_add_days(date,(gint64)calendar_day(original)-(gint64)calendar_day(grabbed));date=shifted;
   }
   CwcPlacement mode = date ? CWC_PLACE_DATE : GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source), "cwc-mode"));
+  if(duplicate && mode!=CWC_PLACE_DATE) mode=CWC_PLACE_MOVE;
   gint offset=mode==CWC_PLACE_MOVE ? 0:GPOINTER_TO_INT(g_object_get_data(G_OBJECT(source),"cwc-offset"));
   g_autoptr(GDateTime) target = date ? g_date_time_ref(date) : timeline_time(self,widget,x,y,offset,source,mode!=CWC_PLACE_MOVE);
   gint64 *elapsed=source ? g_object_get_data(G_OBJECT(source),"cwc-elapsed"):NULL;
@@ -370,7 +410,10 @@ static gboolean drop_event(GtkWidget *widget, GdkDragContext *context, gint x, g
   g_autoptr(GError) error = NULL;
   g_autoptr(ICalComponent) proposal = cwc_event_place(event, target, mode, &error);
   gboolean accepted = FALSE;
-  if (proposal) {
+  if (proposal && duplicate) {
+    cwc_editor_duplicate(GTK_WINDOW(self),self->snapshot,event,proposal,G_CALLBACK(reload),self);
+    accepted=TRUE;
+  } else if (proposal) {
     gint scope=e_cal_util_component_is_instance(event->component) ? 0:1;
     if(e_cal_util_component_is_instance(event->component) || e_cal_util_component_has_recurrences(event->component)) {
       GtkWidget *choice=gtk_dialog_new_with_buttons(_("Apply change to"),GTK_WINDOW(self),GTK_DIALOG_MODAL|GTK_DIALOG_DESTROY_WITH_PARENT,
@@ -391,12 +434,10 @@ static gboolean drop_event(GtkWidget *widget, GdkDragContext *context, gint x, g
 }
 static void drop_target(CwcWindow *self, GtkWidget *widget, GDateTime *date) {
   if (date) g_object_set_data_full(G_OBJECT(widget), "drop-date", g_date_time_ref(date), (GDestroyNotify)g_date_time_unref);
-  gtk_drag_dest_set(widget, GTK_DEST_DEFAULT_MOTION | GTK_DEST_DEFAULT_HIGHLIGHT, drag_targets, G_N_ELEMENTS(drag_targets), GDK_ACTION_MOVE);
+  gtk_drag_dest_set(widget, 0, drag_targets, G_N_ELEMENTS(drag_targets), GDK_ACTION_MOVE | GDK_ACTION_COPY);
   g_signal_connect(widget, "drag-drop", G_CALLBACK(drop_event), self);
-  if (!date) {
-    g_signal_connect_object(widget, "drag-motion", G_CALLBACK(drag_motion), self, 0);
-    g_signal_connect_object(widget, "drag-leave", G_CALLBACK(drag_leave), self, 0);
-  }
+  g_signal_connect_object(widget,"drag-motion",G_CALLBACK(drag_motion),self,0);
+  g_signal_connect_object(widget,"drag-leave",G_CALLBACK(drag_leave),self,0);
 }
 static gboolean event_is_focused(CwcWindow *self,CwcEvent *event) {
   if(!self->focus_uid || g_strcmp0(event->calendar_uid,self->focus_calendar) || g_strcmp0(i_cal_component_get_uid(event->component),self->focus_uid)) return FALSE;
@@ -541,11 +582,14 @@ static void fit_event_list(GtkWidget *popover,gpointer data G_GNUC_UNUSED) {
   gtk_popover_set_position(GTK_POPOVER(popover),below>=above ? GTK_POS_BOTTOM:GTK_POS_TOP);
   gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll),CLAMP(MAX(above,below)-minimum-48,1,360));
 }
+static void set_more_count(GtkWidget *button,guint hidden) {
+  g_autofree gchar *label=g_strdup_printf(g_dngettext(GETTEXT_PACKAGE,"+%u more event","+%u more events",hidden),hidden);
+  gtk_button_set_label(GTK_BUTTON(button),label);
+}
 static GtkWidget *more_events(CwcWindow *self,GDateTime *date,guint hidden,gboolean all_day) {
   GtkWidget *button=gtk_menu_button_new();gtk_widget_set_name(button,all_day ? "calendar-allday-more":"calendar-month-more");
   g_object_set_data_full(G_OBJECT(button),all_day ? "all-day-date":"month-date",g_date_time_ref(date),(GDestroyNotify)g_date_time_unref);
-  g_autofree gchar *label=g_strdup_printf(g_dngettext(GETTEXT_PACKAGE,"+%u more event","+%u more events",hidden),hidden);
-  gtk_button_set_label(GTK_BUTTON(button),label);gtk_button_set_relief(GTK_BUTTON(button),GTK_RELIEF_NONE);
+  set_more_count(button,hidden);gtk_button_set_relief(GTK_BUTTON(button),GTK_RELIEF_NONE);
   GtkWidget *caption=gtk_bin_get_child(GTK_BIN(button));gtk_label_set_ellipsize(GTK_LABEL(caption),PANGO_ELLIPSIZE_END);
   GtkWidget *popover=gtk_popover_new(button),*box=gtk_box_new(GTK_ORIENTATION_VERTICAL,4),*scroll=gtk_scrolled_window_new(NULL,NULL),*list=gtk_box_new(GTK_ORIENTATION_VERTICAL,2);
   gtk_container_set_border_width(GTK_CONTAINER(box),8);
@@ -569,9 +613,44 @@ static GtkWidget *more_events(CwcWindow *self,GDateTime *date,guint hidden,gbool
   }
   gtk_container_add(GTK_CONTAINER(popover),box);gtk_widget_show_all(box);gtk_menu_button_set_popover(GTK_MENU_BUTTON(button),popover);return button;
 }
-/* Overlay children do not contribute to GTK's preferred size. Reserve their
- * measured content below the actual date headers so theme and font changes
- * preserve each week's bounds without accumulating size requests. */
+/* Keep the grid's minimum independent of extra rows shown in a tall window.
+ * Each span owns one button across all columns it covers, even when clipped. */
+typedef struct {
+  GArray *spans;
+  GtkWidget *more[7];
+  guint depth[7],rows,capacity;
+} MonthWeek;
+static void month_week_free(gpointer data) {
+  MonthWeek *week=data;
+  g_array_unref(week->spans);
+  g_free(week);
+}
+static void month_show_rows(GtkGrid *grid,MonthWeek *week,guint capacity) {
+  capacity=MIN(capacity,week->rows);
+  if(capacity==week->capacity) return;
+  week->capacity=capacity;
+  guint hidden[7]={0};
+  for(guint i=0;i<week->spans->len;i++) {
+    CwcSpan *span=&g_array_index(week->spans,CwcSpan,i);
+    gboolean show=span->lane<capacity;
+    /* Reserve the last slot only where the day actually overflows. */
+    if(span->lane+1==capacity)
+      for(gint d=span->start;d<span->end;d++) if(week->depth[d]>capacity) show=FALSE;
+    gtk_widget_set_visible(span->data,show);
+    if(!show) for(gint d=span->start;d<span->end;d++) hidden[d]++;
+  }
+  for(guint d=0;d<7;d++) {
+    GtkWidget *more=week->more[d];
+    if(!more) continue;
+    if(hidden[d]) {
+      set_more_count(more,hidden[d]);
+      gtk_container_child_set(GTK_CONTAINER(grid),more,"top-attach",(gint)capacity,NULL);
+    } else if(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(more))) {
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(more),FALSE);
+    }
+    gtk_widget_set_visible(more,hidden[d]>0);
+  }
+}
 static gboolean month_week_resize(gpointer data) {
   GtkWidget *days=data;
   if(gtk_widget_get_parent(days) && gtk_widget_get_visible(days)) gtk_widget_queue_resize(days);
@@ -584,10 +663,21 @@ static void month_week_allocated(GtkWidget *days,GtkAllocation *allocation G_GNU
     GtkWidget *header=g_object_get_data(G_OBJECT(it->data),"month-header");gint x=0,y=0;
     if(header && gtk_widget_translate_coordinates(header,days,0,0,&x,&y)) top=MAX(top,y+gtk_widget_get_allocated_height(header)+2);
   }
-  g_list_free(frames);gint minimum=0,natural=0;
-  gtk_widget_get_preferred_height(events,&minimum,&natural);
-  gint content=MAX(minimum,natural)-gtk_widget_get_margin_top(events)-gtk_widget_get_margin_bottom(events);
-  gint height=MAX(112,top+MAX(0,content)+1),previous=0;
+  g_list_free(frames);
+  GtkWidget *grid=gtk_bin_get_child(GTK_BIN(events));
+  MonthWeek *week=g_object_get_data(G_OBJECT(grid),"month-week");
+  gint height=112,previous=0;
+  if(week->rows) {
+    GtkWidget *first=g_array_index(week->spans,CwcSpan,0).data;
+    gint row=0;
+    gtk_widget_get_preferred_height(first,NULL,&row);
+    /* Row zero contains empty column anchors. Each event row follows a gap. */
+    gint pitch=MAX(1,row+(gint)gtk_grid_get_row_spacing(GTK_GRID(grid)));
+    guint minimum=MIN(3u,week->rows);
+    height=MAX(height,top+(gint)minimum*pitch+1);
+    gint available=MAX(height,gtk_widget_get_allocated_height(days))-top-1;
+    month_show_rows(GTK_GRID(grid),week,available/pitch);
+  }
   gtk_widget_get_size_request(days,NULL,&previous);
   if(gtk_widget_get_margin_top(events)!=top) gtk_widget_set_margin_top(events,top);
   if(previous!=height) {
@@ -641,24 +731,36 @@ static void render_month(CwcWindow *self) {
       for(guint d=0;d<7;d++) {g_autoptr(GDateTime) date=g_date_time_add_days(week,d);if(event_on_day(event,date)) {first=MIN(first,d);last=d+1;}}
       if(first<last) {CwcSpan span={first,last,0,0,event};g_array_append_val(spans,span);}
     }
-    cwc_layout_spans(spans);guint hidden[7]={0};
+    cwc_layout_spans(spans);
+    MonthWeek *layout=g_new0(MonthWeek,1);
+    layout->spans=g_array_ref(spans);
+    g_object_set_data_full(G_OBJECT(events),"month-week",layout,month_week_free);
+    g_autoptr(GtkSizeGroup) heights=gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
     for(guint i=0;i<spans->len;i++) {
       CwcSpan *span=&g_array_index(spans,CwcSpan,i);
-      if(span->lane<2) {
-        GtkWidget *button=month_event(self,span->data,week,span->start,span->end-span->start);
-        gtk_style_context_add_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-        gtk_grid_attach(GTK_GRID(events),button,span->start,span->lane,span->end-span->start,1);
-      } else for(gint d=span->start;d<span->end;d++) hidden[d]++;
+      GtkWidget *button=month_event(self,span->data,week,span->start,span->end-span->start);
+      gtk_style_context_add_provider(gtk_widget_get_style_context(button),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+      gtk_grid_attach(GTK_GRID(events),button,span->start,span->lane+1,span->end-span->start,1);
+      gtk_size_group_add_widget(heights,button);
+      gtk_widget_show_all(button);gtk_widget_set_no_show_all(button,TRUE);
+      span->data=button;
+      layout->rows=MAX(layout->rows,span->lane+1);
+      for(gint d=span->start;d<span->end;d++) layout->depth[d]=MAX(layout->depth[d],span->lane+1);
     }
     for(guint d=0;d<7;d++) {
+      gtk_grid_attach(GTK_GRID(events),gtk_box_new(GTK_ORIENTATION_VERTICAL,0),d,0,1,1);
+      if(layout->rows<=3 || layout->depth[d]<3) continue;
       g_autoptr(GDateTime) date=g_date_time_add_days(week,d);
-      GtkWidget *more=hidden[d] ? more_events(self,date,hidden[d],FALSE) : gtk_label_new(NULL);
-      if(hidden[d]) {gtk_style_context_add_class(gtk_widget_get_style_context(more),"calendar-month-more");gtk_style_context_add_provider(gtk_widget_get_style_context(more),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);}
-      gtk_grid_attach(GTK_GRID(events),more,d,2,1,1);
+      GtkWidget *more=layout->more[d]=more_events(self,date,1,FALSE);
+      gtk_style_context_add_class(gtk_widget_get_style_context(more),"calendar-month-more");
+      gtk_style_context_add_provider(gtk_widget_get_style_context(more),GTK_STYLE_PROVIDER(compact),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+      gtk_grid_attach(GTK_GRID(events),more,d,3,1,1);
+      gtk_size_group_add_widget(heights,more);
+      gtk_widget_show_all(more);gtk_widget_set_no_show_all(more,TRUE);
     }
+    month_show_rows(GTK_GRID(events),layout,3);
     g_object_set_data_full(G_OBJECT(surface),"drop-week",g_date_time_ref(week),(GDestroyNotify)g_date_time_unref);
-    gtk_drag_dest_set(surface,GTK_DEST_DEFAULT_MOTION | GTK_DEST_DEFAULT_HIGHLIGHT,drag_targets,G_N_ELEMENTS(drag_targets),GDK_ACTION_MOVE);
-    g_signal_connect(surface,"drag-drop",G_CALLBACK(drop_event),self);
+    drop_target(self,surface,NULL);
     gtk_container_add(GTK_CONTAINER(overlay),days);gtk_overlay_add_overlay(GTK_OVERLAY(overlay),surface);
     g_signal_connect_object(days,"size-allocate",G_CALLBACK(month_week_allocated),surface,G_CONNECT_AFTER);
     g_signal_connect_object(surface,"size-allocate",G_CALLBACK(month_rows_allocated),days,G_CONNECT_AFTER);

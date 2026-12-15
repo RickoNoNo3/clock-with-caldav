@@ -5032,3 +5032,11 @@ msgstr "السنة السابقة"
 
 msgid "Next year"
 msgstr "السنة التالية"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "إنشاء نسخة"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "إنشاء نسخة من الحدث"

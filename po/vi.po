@@ -4977,3 +4977,11 @@ msgstr "Năm trước"
 
 msgid "Next year"
 msgstr "Năm sau"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "Nhân bản"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "Nhân bản sự kiện"

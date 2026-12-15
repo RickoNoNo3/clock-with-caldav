@@ -151,9 +151,13 @@ Each account form includes expandable proxy settings (System, PAC URL, or manual
 | Create a timed or all-day event | `Ctrl+N`, click an empty time slot or Month cell, or click any day header for **All day** |
 | Open the date & time picker in the editor | Click the calendar icon on the right of **Start** / **End** or press `Alt+Down`; choose the date and **Hours** / **Minutes** / **Seconds**, then click **Apply** (or **Cancel** to keep the original value; **All day** hides time fields) |
 | Preview event details | Hover over an event in any calendar view or the panel popup |
+| Duplicate an event | Right-click → **Duplicate** to keep the time, or hold `Ctrl` and drag to a new slot. Review the copy and click **Save**. For recurring events, this copies only the selected occurrence. |
+| Change a recurring series | Choose **Entire series** or **This and future occurrences** under **Apply to** beside **Recurrence rule**, then click **Configure…**. |
 | Reschedule or resize an event | Drag the event or its top/bottom edges (drag to the left/right view edge to turn pages across periods) |
 | Save changes in the event editor | `Ctrl+S` or click **Save** |
 | Configure language, background sync & reminders | **Calendar menu → Preferences** |
+
+Month view shows as many event rows as fit. Click the remaining count to see the full day’s agenda.
 
 Adjusting **Start** automatically shifts **End** by the same offset to preserve the event's duration until you manually edit **End** in that dialog.
 

@@ -5006,3 +5006,11 @@ msgstr "上一年"
 
 msgid "Next year"
 msgstr "下一年"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "复制日程"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "复制日程"

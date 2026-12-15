@@ -167,7 +167,7 @@ static void date_type_changed(GtkToggleButton *button,Editor *e) {
     }
     remember_times(e);e->setting_times=FALSE;
   }
-  if(e->create && !e->setting_times && e->alarms &&
+  if(e->create && e->default_alarm && !e->setting_times && e->alarms &&
      cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms))==e->default_alarm_generation) {
     g_autoptr(ICalComponent) component=cwc_component_clone(e->draft),alarm=cwc_alarm_default(date_only,e->default_timed,e->default_all_day);
     ICalComponent *old;
@@ -629,17 +629,17 @@ static void managed_open(GtkButton *button G_GNUC_UNUSED,Editor *e) {
 }
 static void destroy(GtkWidget *widget G_GNUC_UNUSED, Editor *e) { e->destroyed = TRUE; g_cancellable_cancel(e->cancel); g_clear_pointer(&e->lease, cwc_outbox_lease_unref); }
 static void advanced_alarm(CwcAlarmEditor *alarms G_GNUC_UNUSED, Editor *e) { gtk_notebook_set_current_page(GTK_NOTEBOOK(e->notebook), 1); }
-GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *event, GDateTime *date,
+static GtkWidget *open_editor(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *event, GDateTime *date, ICalComponent *duplicate,
                             GCallback callback, gpointer data) {
-  Editor *e = g_new0(Editor, 1); e->transfer_calendars=cwc_snapshot_copy_calendars(snapshot); e->create = !event; e->cancel = g_cancellable_new();
-  e->revision = event ? g_strdup(event->revision) : NULL;
-  e->saved_calendar = event ? g_strdup(event->calendar_uid) : NULL;
+  Editor *e = g_new0(Editor, 1); e->transfer_calendars=cwc_snapshot_copy_calendars(snapshot); e->create = !event || duplicate; e->cancel = g_cancellable_new();
+  e->revision = !e->create ? g_strdup(event->revision) : NULL;
+  e->saved_calendar = !e->create ? g_strdup(event->calendar_uid) : NULL;
   e->end_zone = event ? cwc_timezone_copy(event->end_zone) : NULL;
   e->repeat_zone = event ? cwc_timezone_copy(event->start_zone) : NULL;
   e->repeat_zone_id = event && event->start_zone ? cwc_component_timezone(event->component) : NULL;
   g_autoptr(GDateTime) now = date ? g_date_time_ref(date) : g_date_time_new_now_local(), end = g_date_time_add_hours(now, 1);
-  e->occurrence = event ? cwc_component_clone(event->component) : cwc_event_build("", now, end, FALSE, NULL);
-  if(e->create) {
+  e->occurrence = duplicate ? g_object_ref(duplicate) : event ? cwc_component_clone(event->component) : cwc_event_build("", now, end, FALSE, NULL);
+  if(!event) {
     g_autofree gchar *program=g_find_program_in_path("clock-with-caldav");
     g_autoptr(CwcPreferences) preferences=cwc_preferences_new(program ?: "/usr/bin/clock-with-caldav");
     e->default_timed=cwc_preferences_timed_reminder(preferences);e->default_all_day=cwc_preferences_all_day_reminder(preferences);
@@ -650,14 +650,14 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->scope_index = e_cal_util_component_is_instance(e->occurrence) ? 0 : 1;
   e->draft = e->scope_index ? cwc_component_clone(e->occurrence) : cwc_component_single_instance(e->occurrence);
   e->base = cwc_component_clone(e->draft); e->uid = g_strdup(i_cal_component_get_uid(e->draft));
-  e->dialog = gtk_dialog_new_with_buttons(event ? _("Edit event") : _("New event"), parent, GTK_DIALOG_DESTROY_WITH_PARENT,
+  e->dialog = gtk_dialog_new_with_buttons(duplicate ? _("Duplicate event") : event ? _("Edit event") : _("New event"), parent, GTK_DIALOG_DESTROY_WITH_PARENT,
     _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"), GTK_RESPONSE_ACCEPT, NULL);
   GtkAccelGroup *keys=gtk_accel_group_new();gtk_window_add_accel_group(GTK_WINDOW(e->dialog),keys);
   GtkWidget *save_button=gtk_dialog_get_widget_for_response(GTK_DIALOG(e->dialog),GTK_RESPONSE_ACCEPT);
   gtk_widget_add_accelerator(save_button,"clicked",keys,GDK_KEY_s,GDK_CONTROL_MASK,GTK_ACCEL_VISIBLE);
   gtk_widget_set_tooltip_text(save_button,_("Save (Ctrl+S)"));g_object_unref(keys);
   e->export_button = gtk_dialog_add_button(GTK_DIALOG(e->dialog), _("Export saved series…"), EXPORT_SAVED); gtk_widget_set_name(e->export_button, "event-export-series");
-  if (event) gtk_dialog_add_button(GTK_DIALOG(e->dialog), _("Delete"), GTK_RESPONSE_REJECT);
+  if (!e->create) gtk_dialog_add_button(GTK_DIALOG(e->dialog), _("Delete"), GTK_RESPONSE_REJECT);
   fit_dialog(e->dialog,parent,680,640);
   g_object_set_data_full(G_OBJECT(e->dialog), "editor", e, editor_free);
   g_object_set_data(G_OBJECT(e->dialog), "saved-callback", callback); g_object_set_data(G_OBJECT(e->dialog), "saved-data", data);
@@ -671,6 +671,10 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->managed_button=gtk_button_new_with_label(_("Manage server attachments…")); gtk_widget_set_name(e->managed_button,"event-managed-attachments"); g_signal_connect(e->managed_button,"clicked",G_CALLBACK(managed_open),e); gtk_box_pack_start(GTK_BOX(transfer_bar),e->managed_button,FALSE,FALSE,0);
   gtk_box_pack_start(GTK_BOX(transfer_bar),e->copy_button,FALSE,FALSE,0); gtk_box_pack_start(GTK_BOX(transfer_bar),e->move_button,FALSE,FALSE,0);
   gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(e->dialog))),transfer_bar,FALSE,FALSE,6);
+  if(e->create) {
+    gtk_widget_set_no_show_all(transfer_bar,TRUE);
+    gtk_widget_set_no_show_all(e->export_button,TRUE);gtk_widget_hide(e->export_button);
+  }
   e->title = field(GTK_GRID(grid), 0, _("Title"), "event-title");
   e->start = field(GTK_GRID(grid), 1, _("Start"), "event-start");
   e->end = field(GTK_GRID(grid), 2, _("End (exclusive for all-day)"), "event-end");
@@ -684,24 +688,6 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   e->url = field(GTK_GRID(grid), 6, _("URL"), "event-url");
   GtkWidget *repeat_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *repeat_label = gtk_label_new(_("Recurrence rule")); gtk_label_set_xalign(GTK_LABEL(repeat_label), 0);
   e->repeat = gtk_entry_new(); atk_object_set_name(gtk_widget_get_accessible(e->repeat), _("Recurrence rule")); gtk_widget_set_name(e->repeat, "event-repeat"); gtk_widget_set_hexpand(e->repeat, TRUE); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat, TRUE, TRUE, 0);
-  e->repeat_button = gtk_button_new_with_label(_("Configure…")); gtk_widget_set_name(e->repeat_button, "event-repeat-configure"); g_signal_connect(e->repeat_button, "clicked", G_CALLBACK(edit_repeat), e); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat_button, FALSE, FALSE, 0);
-  gtk_label_set_mnemonic_widget(GTK_LABEL(repeat_label), e->repeat); gtk_grid_attach(GTK_GRID(grid), repeat_label, 0, 7, 1, 1); gtk_grid_attach(GTK_GRID(grid), repeat_box, 1, 7, 1, 1);
-  gtk_entry_set_placeholder_text(GTK_ENTRY(e->repeat), "FREQ=WEEKLY;BYDAY=MO;COUNT=10");
-  e->description = gtk_text_view_new();atk_object_set_name(gtk_widget_get_accessible(e->description),_("Description")); gtk_widget_set_name(e->description, "event-description");
-  gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(e->description), GTK_WRAP_WORD_CHAR);
-  GtkWidget *body_scroll = gtk_scrolled_window_new(NULL, NULL); gtk_widget_set_size_request(body_scroll, -1, 100); gtk_container_add(GTK_CONTAINER(body_scroll), e->description);
-  gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Description")), 0, 8, 1, 1); gtk_grid_attach(GTK_GRID(grid), body_scroll, 1, 8, 1, 1);
-  e->calendars = gtk_combo_box_text_new();atk_object_set_name(gtk_widget_get_accessible(e->calendars),_("Calendar")); gtk_widget_set_name(e->calendars, "event-calendar"); const gchar *first = NULL, *preferred = NULL;
-  for (guint i = 0; snapshot && i < snapshot->calendars->len; i++) {
-    CwcCalendar *cal = snapshot->calendars->pdata[i];
-    if (!cal->writable && (!event || g_strcmp0(cal->uid, event->calendar_uid))) continue;
-    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(e->calendars), cal->uid, cal->name); if (!first) first = cal->uid;
-    if (cal->writable && cal->default_calendar) preferred = cal->uid;
-    if (event && !g_strcmp0(cal->uid, event->calendar_uid)) e->writable = cal->writable;
-    else if (!event && cal->writable) e->writable = TRUE;
-  }
-  gtk_combo_box_set_active_id(GTK_COMBO_BOX(e->calendars), event ? event->calendar_uid : (preferred ?: first)); gtk_widget_set_sensitive(e->calendars, !event);
-  gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Calendar")), 0, 9, 1, 1); gtk_grid_attach(GTK_GRID(grid), e->calendars, 1, 9, 1, 1);
   e->scope = gtk_combo_box_text_new(); atk_object_set_name(gtk_widget_get_accessible(e->scope), _("Apply to")); gtk_widget_set_name(e->scope, "event-scope");
   gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(e->scope), _("This occurrence"));
   gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(e->scope), _("Entire series"));
@@ -709,7 +695,34 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   gtk_combo_box_set_active(GTK_COMBO_BOX(e->scope), e->scope_index);
   gtk_widget_set_sensitive(e->scope, event && e_cal_util_component_is_instance(e->occurrence));
   gtk_widget_set_sensitive(e->repeat, e->scope_index != 0);
-  gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Apply to")), 0, 10, 1, 1); gtk_grid_attach(GTK_GRID(grid), e->scope, 1, 10, 1, 1);
+  GtkWidget *scope_box=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6),*scope_label=gtk_label_new(_("Apply to"));
+  gtk_label_set_mnemonic_widget(GTK_LABEL(scope_label),e->scope);
+  gtk_box_pack_start(GTK_BOX(scope_box),scope_label,FALSE,FALSE,0);
+  gtk_box_pack_start(GTK_BOX(scope_box),e->scope,FALSE,FALSE,0);
+  gtk_widget_set_halign(scope_box,GTK_ALIGN_END);
+  gtk_grid_attach(GTK_GRID(grid),scope_box,1,7,1,1);
+  if(!e_cal_util_component_is_instance(e->occurrence)) gtk_widget_set_no_show_all(scope_box,TRUE);
+  e->repeat_button = gtk_button_new_with_label(_("Configure…")); gtk_widget_set_name(e->repeat_button, "event-repeat-configure"); g_signal_connect(e->repeat_button, "clicked", G_CALLBACK(edit_repeat), e); gtk_box_pack_start(GTK_BOX(repeat_box), e->repeat_button, FALSE, FALSE, 0);
+  gtk_label_set_mnemonic_widget(GTK_LABEL(repeat_label), e->repeat); gtk_grid_attach(GTK_GRID(grid), repeat_label, 0, 7, 1, 1); gtk_grid_attach(GTK_GRID(grid), repeat_box, 0, 8, 2, 1);
+  gtk_entry_set_placeholder_text(GTK_ENTRY(e->repeat), "FREQ=WEEKLY;BYDAY=MO;COUNT=10");
+  e->description = gtk_text_view_new();atk_object_set_name(gtk_widget_get_accessible(e->description),_("Description")); gtk_widget_set_name(e->description, "event-description");
+  gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(e->description), GTK_WRAP_WORD_CHAR);
+  GtkWidget *body_scroll = gtk_scrolled_window_new(NULL, NULL); gtk_widget_set_size_request(body_scroll, -1, 100); gtk_container_add(GTK_CONTAINER(body_scroll), e->description);
+  gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Description")), 0, 9, 1, 1); gtk_grid_attach(GTK_GRID(grid), body_scroll, 1, 9, 1, 1);
+  e->calendars = gtk_combo_box_text_new();atk_object_set_name(gtk_widget_get_accessible(e->calendars),_("Calendar")); gtk_widget_set_name(e->calendars, "event-calendar"); const gchar *first = NULL, *preferred = NULL;
+  for (guint i = 0; snapshot && i < snapshot->calendars->len; i++) {
+    CwcCalendar *cal = snapshot->calendars->pdata[i];
+    if (!cal->writable && (e->create || g_strcmp0(cal->uid, event->calendar_uid))) continue;
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(e->calendars), cal->uid, cal->name); if (!first) first = cal->uid;
+    if (cal->writable && cal->default_calendar) preferred = cal->uid;
+    if (!e->create && !g_strcmp0(cal->uid, event->calendar_uid)) e->writable = cal->writable;
+    else if (e->create && cal->writable) e->writable = TRUE;
+  }
+  if(!event || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(e->calendars),event->calendar_uid)) {
+    if(e->create && first) gtk_combo_box_set_active_id(GTK_COMBO_BOX(e->calendars),preferred ?: first);
+  }
+  gtk_widget_set_sensitive(e->calendars,e->create);
+  gtk_grid_attach(GTK_GRID(grid), gtk_label_new(_("Calendar")), 0, 10, 1, 1); gtk_grid_attach(GTK_GRID(grid), e->calendars, 1, 10, 1, 1);
   e->alarms = cwc_alarm_editor_new(); gtk_widget_set_name(e->alarms, "event-reminders"); g_signal_connect(e->alarms, "advanced", G_CALLBACK(advanced_alarm), e);
   GtkWidget *reminders = gtk_frame_new(_("Reminders")); gtk_container_add(GTK_CONTAINER(reminders), e->alarms); gtk_grid_attach(GTK_GRID(grid), reminders, 0, 11, 2, 1);
   e->details = cwc_details_editor_new();
@@ -724,11 +737,42 @@ GtkWidget *cwc_editor_open(GtkWindow *parent, CwcSnapshot *snapshot, CwcEvent *e
   GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(e->dialog)); gtk_box_pack_start(GTK_BOX(content), e->notebook, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(content), e->error, FALSE, FALSE, 8);
   fill(e);
   busy(e, FALSE);
-  if(e->create)e->default_alarm_generation=cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms));
+  if(e->default_alarm)e->default_alarm_generation=cwc_alarm_editor_generation(CWC_ALARM_EDITOR(e->alarms));
   g_signal_connect(e->notebook, "switch-page", G_CALLBACK(page_changed), e);
   g_signal_connect(e->scope, "changed", G_CALLBACK(scope_changed), e);
   g_signal_connect(e->dialog, "response", G_CALLBACK(response), e); g_signal_connect(e->dialog, "destroy", G_CALLBACK(destroy), e);
   gtk_widget_show_all(e->dialog); gtk_widget_grab_focus(e->title); return e->dialog;
+}
+GtkWidget *cwc_editor_open(GtkWindow *parent,CwcSnapshot *snapshot,CwcEvent *event,GDateTime *date,GCallback callback,gpointer data) {
+  return open_editor(parent,snapshot,event,date,NULL,callback,data);
+}
+GtkWidget *cwc_editor_duplicate(GtkWindow *parent,CwcSnapshot *snapshot,CwcEvent *event,ICalComponent *placement,GCallback callback,gpointer data) {
+  /* A calendar cell denotes one occurrence. A new personal event owns its
+   * identity, reminders and sync state independently of the source series. */
+  g_autoptr(ICalComponent) copy=cwc_component_clone(placement ?: event->component);
+  const ICalPropertyKind remove[]={I_CAL_RECURRENCEID_PROPERTY,I_CAL_RRULE_PROPERTY,I_CAL_RDATE_PROPERTY,
+    I_CAL_EXRULE_PROPERTY,I_CAL_EXDATE_PROPERTY,I_CAL_CREATED_PROPERTY,I_CAL_LASTMODIFIED_PROPERTY,
+    I_CAL_SEQUENCE_PROPERTY,I_CAL_ATTENDEE_PROPERTY,I_CAL_ORGANIZER_PROPERTY};
+  for(guint i=0;i<G_N_ELEMENTS(remove);i++) cwc_component_remove_properties(copy,remove[i]);
+  const gchar *metadata[]={"X-EVOLUTION-CALDAV-ETAG","X-CWC-OPERATION-ID","X-CWC-PENDING-ID","X-CWC-PENDING-STATE"};
+  for(guint i=0;i<G_N_ELEMENTS(metadata);i++) e_cal_util_component_remove_x_property(copy,metadata[i]);
+  g_autofree gchar *uid=g_uuid_string_random();
+  g_autoptr(ICalTime) now=i_cal_time_new_current_with_zone(i_cal_timezone_get_utc_timezone());
+  i_cal_component_set_uid(copy,uid);i_cal_component_set_dtstamp(copy,now);
+  /* Managed IDs belong to the original server resource. Keep the linked URI. */
+  for(ICalProperty *file=i_cal_component_get_first_property(copy,I_CAL_ATTACH_PROPERTY);file;
+      file=i_cal_component_get_next_property(copy,I_CAL_ATTACH_PROPERTY)) {
+    i_cal_property_remove_parameter_by_kind(file,I_CAL_MANAGEDID_PARAMETER);
+    g_object_unref(file);
+  }
+  for(ICalComponent *alarm=i_cal_component_get_first_component(copy,I_CAL_VALARM_COMPONENT);alarm;
+      alarm=i_cal_component_get_next_component(copy,I_CAL_VALARM_COMPONENT)) {
+    e_cal_util_component_remove_x_property(alarm,"X-EVOLUTION-ALARM-UID");
+    cwc_component_remove_properties(alarm,I_CAL_ACKNOWLEDGED_PROPERTY);
+    cwc_component_remove_properties(alarm,I_CAL_UID_PROPERTY);
+    g_object_unref(alarm);
+  }
+  return open_editor(parent,snapshot,event,NULL,copy,callback,data);
 }
 gboolean cwc_editor_propose_times(GtkWidget *dialog, ICalComponent *proposal, GError **error) {
   Editor *e = g_object_get_data(G_OBJECT(dialog), "editor");

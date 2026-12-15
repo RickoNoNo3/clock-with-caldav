@@ -4972,3 +4972,11 @@ msgstr "ปีก่อนหน้า"
 
 msgid "Next year"
 msgstr "ปีถัดไป"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "ทำสำเนา"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "ทำสำเนากิจกรรม"

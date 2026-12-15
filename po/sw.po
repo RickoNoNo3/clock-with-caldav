@@ -4994,3 +4994,11 @@ msgstr "Mwaka uliopita"
 
 msgid "Next year"
 msgstr "Mwaka unaofuata"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "Nakili"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "Nakili tukio"

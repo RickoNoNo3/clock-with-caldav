@@ -4947,3 +4947,11 @@ msgstr "前の年"
 
 msgid "Next year"
 msgstr "次の年"
+
+#: src/app/window.c
+msgid "Duplicate"
+msgstr "複製"
+
+#: src/app/editor.c
+msgid "Duplicate event"
+msgstr "予定を複製"
