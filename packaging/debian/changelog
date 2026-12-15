@@ -1,3 +1,11 @@
+clock-with-caldav (0.2.0-1) unstable; urgency=medium
+
+  * Fit the month grid to the visible weeks and available window height.
+  * Duplicate a single event by context menu or Ctrl-drag.
+  * Group the recurrence scope with the rule in the event editor.
+
+ -- RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>  Tue, 15 Dec 2026 09:49:56 +0000
+
 clock-with-caldav (0.1.1-1) unstable; urgency=medium
 
   * Configure default timed and all-day reminders and the first weekday.

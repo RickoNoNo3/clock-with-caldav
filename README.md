@@ -40,7 +40,7 @@
 
 ## Direct Installation
 
-Install the native package for your system, then right-click the Xfce panel → **Panel → Add New Items… → Clock with CalDAV**. The calendar is also available from the application menu. The current release is [v0.1.1](https://github.com/RickoNoNo3/clock-with-caldav/releases/tag/v0.1.1).
+Install the native package for your system, then right-click the Xfce panel → **Panel → Add New Items… → Clock with CalDAV**. The calendar is also available from the application menu. The current release is [v0.2.0](https://github.com/RickoNoNo3/clock-with-caldav/releases/tag/v0.2.0).
 
 | System | Architectures | Installation channel |
 | --- | --- | --- |
@@ -115,9 +115,9 @@ Download and install the released x86_64 package:
 
 ```sh
 sudo pacman -Syu --needed curl
-curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.1.1/clock-with-caldav-0.1.1-1-x86_64.pkg.tar.zst
-curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.1.1/SHA256SUMS
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./clock-with-caldav-0.1.1-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 To update, repeat the download, checksum, and installation steps using the filenames from the latest [GitHub Release](https://github.com/RickoNoNo3/clock-with-caldav/releases). AUR publication is tracked in [TODO](#todo).
