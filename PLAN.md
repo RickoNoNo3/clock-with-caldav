@@ -272,9 +272,8 @@ stateDiagram-v2
 - [x] Meson、Debian 和 RPM 使用上游版本 0.2.0，打包修订号为 1。
 - [x] GitHub Actions 在 13 个目标上完成编译、安装、启动、重装、卸载及语言目录检查。
 - [x] GitHub Release 提供 10 个 DEB、2 个二进制 RPM、Arch x86_64 包、源码、源码 RPM、AUR 配方和 SHA256SUMS。
-- [x] Launchpad PPA 完成 Ubuntu 22.04、24.04、26.04 的 amd64 和 arm64 共六个构建。
-- [ ] 用隔离 APT 客户端核对 Ubuntu PPA 六个目标的签名索引、候选版本、包内架构和实际下载的 SHA-256。
-- [x] Debian 签名 APT 源覆盖 12、13 的 amd64 和 arm64，验证签名索引、候选版本及实际下载。
+- [x] Ubuntu PPA 已发布 22.04、24.04、26.04 的 amd64 和 arm64 软件包，Debian 签名 APT 源已发布 12、13 的 amd64 和 arm64 软件包。
+- [x] 隔离 APT 客户端验证五套 InRelease 签名，十个目标均可选中并下载 0.2.0，包名、版本、架构及 SHA-256 与各自索引一致。
 - [x] Fedora Copr 覆盖 Fedora 44 的 x86_64 和 aarch64，核对公开索引和 RPM 校验值。
 - [x] Arch Linux x86_64 原生包通过公开下载、包身份和 SHA-256 检查。AUR 配方固定源码版本及 SHA-256，采用 0BSD。
 - [ ] 发布 AUR 稳定包。
