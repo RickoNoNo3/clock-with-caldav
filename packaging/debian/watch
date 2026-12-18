@@ -1,0 +1,5 @@
+Version: 5
+
+Source: https://api.github.com/repos/RickoNoNo3/clock-with-caldav/releases
+Search-Mode: plain
+Matching-Pattern: https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v[\d.]+/clock-with-caldav-@ANY_VERSION@\.tar\.xz

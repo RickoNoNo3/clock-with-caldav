@@ -156,6 +156,7 @@ def strip_binaries(stage, env):
 
 def validate_install_tree(stage):
     required = [stage / "usr/bin/clock-with-caldav",
+                stage / "usr/share/man/man1/clock-with-caldav.1.gz",
                 stage / "usr/share/applications/org.xfce.ClockWithCalDAV.desktop",
                 stage / "usr/share/applications/org.xfce.ClockWithCalDAV.OAuth2.desktop",
                 stage / "usr/share/dbus-1/services/org.xfce.ClockWithCalDAV.service",
@@ -184,12 +185,16 @@ def validate_install_tree(stage):
         raise ValueError("Installed application is not executable")
 
 
-def install_debian_metadata(tree, stage, epoch):
+def install_debian_metadata(tree, stage):
     documentation = stage / "usr/share/doc/clock-with-caldav"
     documentation.mkdir(parents=True, exist_ok=True)
     shutil.copy2(tree / "packaging/debian/copyright", documentation / "copyright")
     changelog = (tree / "packaging/debian/changelog").read_bytes()
-    (documentation / "changelog.Debian.gz").write_bytes(gzip.compress(changelog, mtime=epoch))
+    (documentation / "changelog.Debian.gz").write_bytes(gzip.compress(changelog, mtime=0))
+    man = stage / "usr/share/man/man1"
+    man.mkdir(parents=True, exist_ok=True)
+    page = (tree / "packaging/debian/clock-with-caldav.1").read_bytes()
+    (man / "clock-with-caldav.1.gz").write_bytes(gzip.compress(page, mtime=0))
 
 
 def write_binary_control(tree, stage, shlibs):
@@ -238,7 +243,7 @@ def direct_deb(tree, work, output, epoch, sdk):
     subprocess.run(["python3", tree / "tools/build-package.py", build], env=env, check=True)
     install_env = dict(env, DESTDIR=str(stage))
     subprocess.run([meson, "install", "-C", build, "--no-rebuild"], env=install_env, check=True)
-    install_debian_metadata(tree, stage, epoch)
+    install_debian_metadata(tree, stage)
     validate_install_tree(stage)
     strip_binaries(stage, env)
     debian = tree / "debian"

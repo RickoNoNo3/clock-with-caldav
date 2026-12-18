@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Source archives contain only distributable inputs and reproducible metadata."""
+import gzip
 import hashlib
 import importlib.util
 import os
@@ -121,6 +122,19 @@ class SourceArchive(unittest.TestCase):
 
 
 class DebianMetadata(unittest.TestCase):
+    def test_manual_and_changelog(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            stage = Path(temporary)
+            package.install_debian_metadata(package.ROOT, stage)
+            for source, target in [
+                ("clock-with-caldav.1", "man/man1/clock-with-caldav.1.gz"),
+                ("changelog", "doc/clock-with-caldav/changelog.Debian.gz"),
+            ]:
+                payload = (stage / "usr/share" / target).read_bytes()
+                self.assertEqual(payload[4:8], bytes(4))
+                self.assertEqual(gzip.decompress(payload),
+                                 (package.ROOT / "packaging/debian" / source).read_bytes())
+
     def test_control_stanzas_and_continuations(self):
         source, binary = package.debian_stanzas(
             "Source: demo\nMaintainer: Example <example.invalid>\n\n"

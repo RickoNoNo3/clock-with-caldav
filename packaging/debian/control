@@ -3,7 +3,7 @@ Section: x11
 Priority: optional
 Maintainer: RickoNoNo3 <42743884+RickoNoNo3@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13),
- meson (>= 0.59), ninja-build, pkg-config, gettext,
+ meson (>= 0.59), ninja-build, pkgconf | pkg-config, gettext, python3:any,
  libgtk-3-dev (>= 3.24), libglib2.0-dev (>= 2.66), libgtk-layer-shell-dev (>= 0.6),
  libxfce4panel-2.0-dev (>= 4.16), libxfce4ui-2-dev (>= 4.16),
  libxfce4util-dev (>= 4.16), libxfconf-0-dev (>= 4.14),
@@ -16,7 +16,7 @@ Build-Depends: debhelper-compat (= 13),
  fonts-dejavu-core <!nocheck>, fonts-noto-cjk <!nocheck>,
  xfwm4 <!nocheck>, x11-utils <!nocheck>, python3-gi <!nocheck>, gir1.2-gtk-3.0 <!nocheck>, gir1.2-atspi-2.0 <!nocheck>, at-spi2-core <!nocheck>, libxtst6 <!nocheck>
 Homepage: https://github.com/RickoNoNo3/clock-with-caldav
-Standards-Version: 4.6.2
+Standards-Version: 4.7.4
 Rules-Requires-Root: no
 
 Package: clock-with-caldav

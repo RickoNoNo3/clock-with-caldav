@@ -281,10 +281,11 @@ stateDiagram-v2
 
 验收以发行版官方仓库中存在对应软件包、在目标系统启用的官方源中按包名完成安装并启动为准。按发行版版本和架构分别记录支持范围。
 
-- [ ] Debian：提交打包意向，完成源码包审查、担保上传与官方入库。
-- [ ] Ubuntu / Xubuntu：跟踪 Debian 包同步或 Ubuntu 官方归档审核，在目标发行版验证安装。
-- [ ] Fedora：完成官方软件包审核和维护者流程，验证稳定仓库中的安装。
-- [ ] Arch Linux：由发行版打包维护者接收，验证官方仓库中的安装。
+- [x] Debian 源码包按 3.0 (quilt) 格式构建和解包，使用公开发布的上游归档。构建依赖、许可证清单、版本追踪和命令手册随打包文件提供。
+- [ ] Debian：登记打包意向（ITP），在首次上传的变更记录中关联编号，完成源码包审查、担保上传与官方入库。
+- [ ] Ubuntu / Xubuntu：关联 Debian ITP 和 Launchpad 的 `needs-packaging` 申请，跟踪 Debian unstable 到 Ubuntu 开发版的同步和迁移，并验证安装。
+- [ ] Fedora：使用公开的 spec 和源码 RPM 提交 Package Review，完成维护者担保、官方构建和稳定仓库安装验证。
+- [ ] Arch Linux：由 Arch 打包维护者接收并维护，在 Extra 仓库验证安装。
 
 ## 开发文档
 

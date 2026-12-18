@@ -1,0 +1,54 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH CLOCK-WITH-CALDAV 1 "December 2026" "Clock with CalDAV"
+.SH NAME
+clock\-with\-caldav \- view and edit calendar events from the Xfce panel
+.SH SYNOPSIS
+.B clock\-with\-caldav
+.RI [ options ]
+.SH DESCRIPTION
+Open the calendar window or send a command to the running instance.
+To add the clock to an Xfce panel, choose Add New Items from the panel
+menu and select Clock with CalDAV.
+Click the clock to see the month and the selected day's agenda.
+.SH OPTIONS
+.TP
+.BI \-\-date= YYYY-MM-DD
+Open the specified date.
+.TP
+.B \-\-new\-event
+Create an event on the selected date.
+.TP
+.BI \-\-timezone= TZID
+Set the time zone for a new event.
+.TP
+.BI \-\-event= UID
+Open the event with this identifier.
+.TP
+.BI \-\-calendar= UID
+Identify the calendar containing the event.
+.TP
+.BI \-\-rid= RID
+Select an occurrence of a recurring event.
+.TP
+.BI \-\-pending= ID
+Open a pending draft.
+.TP
+.B \-\-preferences
+Open preferences.
+.TP
+.B \-\-background
+Run background synchronization and reminders.
+.TP
+.B \-\-quit
+Quit the calendar and its reminder service.
+.TP
+.B \-\-help
+Show command line help.
+.SH EXAMPLES
+Open the event editor for 15 March 2027 in the Europe/Berlin time zone.
+.PP
+.nf
+clock\-with\-caldav \-\-date=2027\-03\-15 \-\-new\-event \-\-timezone=Europe/Berlin
+.fi
+.SH SEE ALSO
+.BR xfce4\-panel (1)
