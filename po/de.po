@@ -5019,3 +5019,11 @@ msgstr "Duplizieren"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "Termin duplizieren"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Zur Xfce-Leiste hinzufügen"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "Die Uhr konnte nicht zur Leiste hinzugefügt werden"

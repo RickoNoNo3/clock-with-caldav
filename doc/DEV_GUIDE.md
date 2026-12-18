@@ -57,7 +57,7 @@ Launch the calendar application:
 
 #### Panel Plugin Discovery
 
-Right-click the Xfce panel → **Panel** → **Panel Preferences…** → **Items** → **Add**, and select **Clock with CalDAV** (`时钟与日历`).
+With Xfce Panel running, open the calendar menu (`F10`) and choose **Add to Xfce Panel**, or run `xfce4-panel --add=clock-with-caldav`. Xfce handles panel selection and placement. The built-in Clock and any existing plugin instances stay in place.
 
 If you installed to `$HOME/.local` rather than `/usr`, note how `xfce4-panel` locates plugins:
 

@@ -31,7 +31,7 @@ struct _CwcWindow {
   /* UTC midnight anchors carry calendar fields, not display instants. */
   GDateTime *date, *range_start, *new_event_date;
   GDateTime *current_day;
-  guint clock_timer;
+  guint clock_timer, panel_watch;
   gboolean new_event_all_day, date_focus_pending;
   CwcSnapshot *snapshot;
   GCancellable *cancel;
@@ -1445,6 +1445,7 @@ static void status_changed(GtkLabel *label,GParamSpec *param G_GNUC_UNUSED,CwcWi
 static void pending_changes(GtkButton *button G_GNUC_UNUSED, CwcWindow *self) { cwc_pending_open(GTK_WINDOW(self), self->snapshot, G_CALLBACK(reload), self); }
 static void destroyed(GtkWidget *widget) {
   CwcWindow *self = CWC_WINDOW(widget); self->destroyed = TRUE;
+  if(self->panel_watch) {g_bus_unwatch_name(self->panel_watch);self->panel_watch=0;}
   if(self->clock_timer) {g_source_remove(self->clock_timer);self->clock_timer=0;}
   stop_drag_scroll(self);stop_period(self);g_clear_object(&self->drag_source);
   if(self->loading_delay) {g_source_remove(self->loading_delay);self->loading_delay=0;}
@@ -1473,6 +1474,37 @@ static void cwc_window_class_init(CwcWindowClass *klass) {
 }
 static void pending_changed(CwcPendingWatch *watch G_GNUC_UNUSED, CwcWindow *self) { refresh(self); }
 static void live_changed(CwcCalendarWatch *watch G_GNUC_UNUSED,CwcWindow *self) { if(interaction_active(self)) defer_updates(self); else if(gtk_widget_get_mapped(GTK_WIDGET(self))) refresh(self); }
+/* Xfce owns panel selection, placement and the plugin instance ID. */
+static void panel_available(GDBusConnection *bus,G_GNUC_UNUSED const gchar *name,
+                            G_GNUC_UNUSED const gchar *owner,gpointer data) {
+  g_object_set_data_full(G_OBJECT(data),"panel-bus",g_object_ref(bus),g_object_unref);
+  gtk_widget_show(GTK_WIDGET(data));
+}
+static void panel_unavailable(G_GNUC_UNUSED GDBusConnection *bus,G_GNUC_UNUSED const gchar *name,gpointer data) {
+  gtk_widget_hide(GTK_WIDGET(data));
+  g_object_set_data(G_OBJECT(data),"panel-bus",NULL);
+}
+static void panel_add_done(GObject *source,GAsyncResult *result,gpointer data) {
+  g_autoptr(CwcWindow) self=data;
+  g_autoptr(GError) error=NULL;
+  g_autoptr(GVariant) reply=g_dbus_connection_call_finish(G_DBUS_CONNECTION(source),result,&error);
+  if(self->destroyed) return;
+  if(!reply) {
+    g_dbus_error_strip_remote_error(error);
+    GtkWidget *dialog=gtk_message_dialog_new(GTK_WINDOW(self),GTK_DIALOG_DESTROY_WITH_PARENT,
+                                             GTK_MESSAGE_ERROR,GTK_BUTTONS_CLOSE,"%s",_("Could not add the clock to the panel"));
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),"%s",error->message);
+    g_signal_connect_swapped(dialog,"response",G_CALLBACK(gtk_widget_destroy),dialog);
+    gtk_widget_show(dialog);
+  }
+}
+static void add_to_panel(GtkMenuItem *item,CwcWindow *self) {
+  GDBusConnection *bus=g_object_get_data(G_OBJECT(item),"panel-bus");
+  if(!bus || self->destroyed) return;
+  g_dbus_connection_call(bus,"org.xfce.Panel","/org/xfce/Panel","org.xfce.Panel","AddNewItem",
+                         g_variant_new("(s@as)","clock-with-caldav",g_variant_new_strv(NULL,0)),
+                         G_VARIANT_TYPE_UNIT,G_DBUS_CALL_FLAGS_NO_AUTO_START,-1,NULL,panel_add_done,g_object_ref(self));
+}
 static void preferences_clicked(GtkButton *button G_GNUC_UNUSED,CwcWindow *self) {
   GtkApplication *app=gtk_window_get_application(GTK_WINDOW(self));
   if(app && g_action_group_has_action(G_ACTION_GROUP(app),"preferences"))
@@ -1565,6 +1597,10 @@ static void cwc_window_init(CwcWindow *self) {
   self->export_button=menu_command(menu,_("Export calendar…"),"calendar-export-open",G_CALLBACK(export_calendar),self);gtk_widget_set_sensitive(self->export_button,FALSE);
   menu_command(menu,_("Search dates…"),"search-range-open",G_CALLBACK(search_dates),self);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
+  GtkWidget *panel_item=menu_command(menu,_("Add to Xfce Panel"),"calendar-add-panel",G_CALLBACK(add_to_panel),self);
+  gtk_widget_set_no_show_all(panel_item,TRUE);
+  self->panel_watch=g_bus_watch_name(G_BUS_TYPE_SESSION,"org.xfce.Panel",G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                    panel_available,panel_unavailable,g_object_ref(panel_item),g_object_unref);
   menu_command(menu,_("Preferences"),"calendar-preferences-open",G_CALLBACK(preferences_clicked),self);
   gtk_widget_show_all(menu);gtk_box_pack_start(GTK_BOX(toolbar),menu_button,FALSE,FALSE,0);gtk_widget_set_name(toolbar,"calendar-toolbar");self->toolbar=toolbar;gtk_box_pack_start(GTK_BOX(root),toolbar,FALSE,FALSE,0);
   self->search_bar=gtk_search_bar_new();gtk_search_bar_set_show_close_button(GTK_SEARCH_BAR(self->search_bar),TRUE);
@@ -1651,8 +1687,8 @@ void cwc_window_language_changed(CwcWindow *self) {
   const gchar *tips[]={_("Previous period"),_("Next period"),_("Search"),_("Calendar menu"),_("Choose a date")};
   for(guint i=0;i<G_N_ELEMENTS(names);i++) {GtkWidget *widget=language_widget(GTK_WIDGET(self),names[i]);if(widget) {gtk_widget_set_tooltip_text(widget,tips[i]);atk_object_set_name(gtk_widget_get_accessible(widget),tips[i]);}}
   GtkWidget *button=language_widget(GTK_WIDGET(self),"calendar-menu");GtkWidget *menu=GTK_WIDGET(gtk_menu_button_get_popup(GTK_MENU_BUTTON(button)));
-  const gchar *items[]={"calendar-accounts-open","pending-changes-button","calendar-import-open","calendar-export-open","search-range-open","calendar-preferences-open"};
-  const gchar *labels[]={_("Accounts"),_("Pending changes"),_("Import ICS…"),_("Export calendar…"),_("Search dates…"),_("Preferences")};
+  const gchar *items[]={"calendar-accounts-open","pending-changes-button","calendar-import-open","calendar-export-open","search-range-open","calendar-add-panel","calendar-preferences-open"};
+  const gchar *labels[]={_("Accounts"),_("Pending changes"),_("Import ICS…"),_("Export calendar…"),_("Search dates…"),_("Add to Xfce Panel"),_("Preferences")};
   for(guint i=0;i<G_N_ELEMENTS(items);i++) language_label(menu,items[i],labels[i]);
   gtk_entry_set_placeholder_text(GTK_ENTRY(self->search),_("Search title, location and description"));
   atk_object_set_name(gtk_widget_get_accessible(self->date_input),_("Date"));language_label(self->date_popup,"date-picker-go",_("Go to date"));

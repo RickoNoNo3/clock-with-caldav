@@ -5002,3 +5002,11 @@ msgstr "Nakili"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "Nakili tukio"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Ongeza kwenye paneli ya Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "Imeshindikana kuongeza saa kwenye paneli"

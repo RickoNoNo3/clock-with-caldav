@@ -4980,3 +4980,11 @@ msgstr "ทำสำเนา"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "ทำสำเนากิจกรรม"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "เพิ่มไปยังพาเนล Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "ไม่สามารถเพิ่มนาฬิกาไปยังพาเนลได้"

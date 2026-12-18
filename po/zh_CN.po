@@ -5014,3 +5014,11 @@ msgstr "复制日程"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "复制日程"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "添加到 Xfce 面板"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "无法将时钟添加到面板"

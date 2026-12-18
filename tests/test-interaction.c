@@ -1706,6 +1706,31 @@ static void midnight_stable_range(Fixture *f,gconstpointer unused G_GNUC_UNUSED)
   }
   g_clear_pointer(&wall_clock,g_date_time_unref);
 }
+static void panel_action(Fixture *f,gconstpointer data G_GNUC_UNUSED) {
+  GtkWidget *menu=GTK_WIDGET(gtk_menu_button_get_popup(GTK_MENU_BUTTON(named(f->window,"calendar-menu"))));
+  GtkWidget *item=named(menu,"calendar-add-panel");
+  g_assert_nonnull(item);
+  /* Only an explicitly provisioned private panel may receive this request. */
+  if(g_strcmp0(g_getenv("CWC_TEST_ISOLATED"),"1") || g_strcmp0(g_getenv("CWC_TEST_PANEL_ACTION"),"1")) {
+    if(g_getenv("CWC_TEST_ISOLATED")) g_assert_false(gtk_widget_get_visible(item));
+    return;
+  }
+  g_assert_true(gtk_widget_get_visible(item));
+  gtk_menu_item_activate(GTK_MENU_ITEM(item));
+  /* The private panel starts with only the stock clock. Check what Xfce saved. */
+  for(guint i=0;i<30;i++) {
+    pump(100);
+    g_autofree gchar *plugins=NULL;
+    gint status=0;
+    g_assert_true(g_spawn_command_line_sync("xfconf-query -c xfce4-panel -lv",&plugins,NULL,&status,NULL));
+    g_assert_cmpint(status,==,0);
+    if(g_regex_match_simple("^/plugins/plugin-[0-9]+[ \t]+clock-with-caldav$",plugins,G_REGEX_MULTILINE,0)) {
+      g_assert_true(g_regex_match_simple("^/plugins/plugin-[0-9]+[ \t]+clock$",plugins,G_REGEX_MULTILINE,0));
+      return;
+    }
+  }
+  g_error("Xfce did not register Clock with CalDAV");
+}
 int main(int argc, char **argv) {
   gtk_test_init(&argc, &argv, NULL);
   cwc_test_prepare_ui_environment();
@@ -1716,6 +1741,7 @@ int main(int argc, char **argv) {
   g_assert_true(g_module_symbol(xtest, "XTestFakeKeyEvent", (gpointer *)&fake_key));
   application = gtk_application_new("org.xfce.ClockWithCalDAV.InteractionTest", G_APPLICATION_NON_UNIQUE);
   g_autoptr(GError) error = NULL; g_assert_true(g_application_register(G_APPLICATION(application), NULL, &error)); g_assert_no_error(error);
+  g_test_add("/interaction/panel-action",Fixture,NULL,setup,panel_action,teardown);
   g_test_add("/interaction/midnight-stable-range",Fixture,NULL,setup,midnight_stable_range,teardown);
   g_test_add("/interaction/event-tooltips",Fixture,NULL,setup,event_tooltips,teardown);
   g_test_add("/interaction/animated-navigation",Fixture,NULL,setup,animated_navigation,teardown);

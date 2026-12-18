@@ -4985,3 +4985,11 @@ msgstr "Nhân bản"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "Nhân bản sự kiện"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Thêm vào bảng điều khiển Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "Không thể thêm đồng hồ vào bảng điều khiển"

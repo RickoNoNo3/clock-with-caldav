@@ -5022,3 +5022,11 @@ msgstr "Dupliquer"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "Dupliquer l’événement"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Ajouter au tableau de bord Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "Impossible d’ajouter l’horloge au tableau de bord"

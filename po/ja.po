@@ -4955,3 +4955,11 @@ msgstr "複製"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "予定を複製"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Xfce パネルに追加"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "時計をパネルに追加できませんでした"

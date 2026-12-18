@@ -4958,3 +4958,11 @@ msgstr "복제"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "일정 복제"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Xfce 패널에 추가"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "패널에 시계를 추가할 수 없습니다"

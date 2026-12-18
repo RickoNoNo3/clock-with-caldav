@@ -4929,3 +4929,11 @@ msgstr ""
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr ""
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr ""
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr ""

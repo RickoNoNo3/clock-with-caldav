@@ -5020,3 +5020,11 @@ msgstr "Дублировать"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "Дублировать событие"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "Добавить на панель Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "Не удалось добавить часы на панель"

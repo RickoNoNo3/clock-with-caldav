@@ -5040,3 +5040,11 @@ msgstr "إنشاء نسخة"
 #: src/app/editor.c
 msgid "Duplicate event"
 msgstr "إنشاء نسخة من الحدث"
+
+#: src/app/window.c
+msgid "Add to Xfce Panel"
+msgstr "أضف إلى لوحة Xfce"
+
+#: src/app/window.c
+msgid "Could not add the clock to the panel"
+msgstr "تعذرت إضافة الساعة إلى اللوحة"
