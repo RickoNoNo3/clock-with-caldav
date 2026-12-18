@@ -40,89 +40,21 @@
 
 ## Direct Installation
 
-Install the native package for your system, then right-click the Xfce panel → **Panel → Add New Items… → Clock with CalDAV**. The calendar is also available from the application menu. The current release is [v0.2.0](https://github.com/RickoNoNo3/clock-with-caldav/releases/tag/v0.2.0).
+**Clock with CalDAV is not yet available in the official Ubuntu, Debian, Fedora or Arch Linux repositories.** Download the [v0.2.0 release](https://github.com/RickoNoNo3/clock-with-caldav/releases/tag/v0.2.0) package for your system and CPU.
 
-| System | Architectures | Installation channel |
+| System | Intel / AMD 64-bit | ARM 64-bit |
 | --- | --- | --- |
-| Ubuntu / Xubuntu 22.04, 24.04, 26.04 | amd64, arm64 | [Launchpad PPA](https://launchpad.net/~rickonono3/+archive/ubuntu/clock-with-caldav) |
-| Debian 12, 13 | amd64, arm64 | [Signed APT repository](https://rickonono3.github.io/clock-with-caldav/) |
-| Fedora 44 | x86_64, aarch64 | [Copr RPM repository](https://copr.fedorainfracloud.org/coprs/rickonono3/clock-with-caldav/) |
-| Arch Linux | x86_64 | GitHub Release package; AUR publication pending |
+| Ubuntu / Xubuntu 22.04 | [amd64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu22.04_amd64.deb) | [arm64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu22.04_arm64.deb) |
+| Ubuntu / Xubuntu 24.04 | [amd64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu24.04_amd64.deb) | [arm64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu24.04_arm64.deb) |
+| Ubuntu / Xubuntu 26.04 | [amd64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu26.04_amd64.deb) | [arm64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bubuntu26.04_arm64.deb) |
+| Debian 12 | [amd64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bdebian12_amd64.deb) | [arm64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bdebian12_arm64.deb) |
+| Debian 13 | [amd64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bdebian13_amd64.deb) | [arm64 .deb](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav_0.2.0-1%2Bdebian13_arm64.deb) |
+| Fedora 44 | [x86_64 .rpm](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav-0.2.0-1.fc44.x86_64.rpm) | [aarch64 .rpm](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav-0.2.0-1.fc44.aarch64.rpm) |
+| Arch Linux | [x86_64 .pkg.tar.zst](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst) | — |
 
-### Ubuntu / Xubuntu
+Open the downloaded file with your system’s package installer. For a terminal install, see the [package instructions](doc/DEV_GUIDE.md#install-a-package-file). Verify downloads with [SHA256SUMS](https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/SHA256SUMS).
 
-Run once to add the PPA and install:
-
-```sh
-sudo apt update
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y ppa:rickonono3/clock-with-caldav
-sudo apt update
-sudo apt install clock-with-caldav
-```
-
-To update later:
-
-```sh
-sudo apt update
-sudo apt install clock-with-caldav
-```
-
-### Debian
-
-The following block detects Debian 12 (`bookworm`) or Debian 13 (`trixie`) from your system, adds the signing key and repository, and installs the package:
-
-```sh
-sudo apt update
-sudo apt install -y ca-certificates curl
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://rickonono3.github.io/clock-with-caldav/apt/key.asc | sudo tee /etc/apt/keyrings/clock-with-caldav.asc > /dev/null
-sudo chmod 0644 /etc/apt/keyrings/clock-with-caldav.asc
-. /etc/os-release
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/clock-with-caldav.asc] https://rickonono3.github.io/clock-with-caldav/apt/ ${VERSION_CODENAME} main" | sudo tee /etc/apt/sources.list.d/clock-with-caldav.list
-sudo apt update
-sudo apt install clock-with-caldav
-```
-
-Signing-key fingerprint: `38A1B98615D2C1807C734179AA6635B68428DCE7`.
-
-To update later:
-
-```sh
-sudo apt update
-sudo apt install clock-with-caldav
-```
-
-### Fedora
-
-On Fedora 44, install the Copr command, enable the repository, and install:
-
-```sh
-sudo dnf install -y dnf5-plugins
-sudo dnf copr enable -y rickonono3/clock-with-caldav
-sudo dnf install clock-with-caldav
-```
-
-To update later:
-
-```sh
-sudo dnf upgrade --refresh clock-with-caldav
-```
-
-### Arch Linux
-
-Download and install the released x86_64 package:
-
-```sh
-sudo pacman -Syu --needed curl
-curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst
-curl -fLO https://github.com/RickoNoNo3/clock-with-caldav/releases/download/v0.2.0/SHA256SUMS
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst
-```
-
-To update, repeat the download, checksum, and installation steps using the filenames from the latest [GitHub Release](https://github.com/RickoNoNo3/clock-with-caldav/releases). AUR publication is tracked in [TODO](#todo).
-
-The Releases page also provides `.deb`, `.rpm`, source archives, and checksums. Manual package installation, source builds, and development instructions are in the [Developer Guide](doc/DEV_GUIDE.md).
+Right-click the Xfce panel and choose **Panel → Add New Items → Clock with CalDAV**. You can also open the calendar from the application menu.
 
 ---
 
@@ -173,13 +105,9 @@ Code derived from the Xfce Panel Clock plugin and panel utilities (`src/panel/`,
 
 ## TODO
 
-**Native repositories: AUR, Ubuntu PPA, Fedora Copr, and Debian APT. Official distribution inclusion follows distribution review.**
+- [ ] Official Debian archive inclusion
+- [ ] Official Ubuntu archive inclusion
+- [ ] Official Fedora repository inclusion
+- [ ] Official Arch Linux repository inclusion
 
-- [x] Publish GitHub release downloads for supported systems and architectures.
-- [ ] Publish the stable Arch Linux AUR package.
-- [x] Publish Ubuntu / Xubuntu packages through the PPA.
-- [x] Publish Fedora packages through Copr.
-- [x] Provide a signed Debian 12 / 13 APT repository for amd64 and arm64.
-- [ ] Pursue official distribution repository inclusion.
-
-Build targets, package generation, and release automation are described in the [Developer Guide](doc/DEV_GUIDE.md#release-automation).
+See the [Developer Guide](doc/DEV_GUIDE.md) for build and packaging instructions.

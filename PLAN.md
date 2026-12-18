@@ -238,7 +238,7 @@ stateDiagram-v2
 ## 本机调试与交付
 
 - [x] README 首图同时展示真实 Xfce 面板中的显示桌面、音量、通知、时钟和打开的日历浮窗；截图使用隔离账户与虚构日程，周视图紧随其后。
-- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区提供已发布 GitHub Release、Ubuntu PPA、Fedora Copr 和 Debian APT 源及 Arch 原生包，并引用 `doc/DEV_GUIDE.md` 中的手动安装说明；文末 TODO 展示 AUR 与 Ubuntu PPA、Fedora Copr、Debian APT 源及官方仓库收录的进度，通用开发、打包及维护说明统一保存在开发指南。源码归档与安装包包含文档及图片。
+- [x] README 面向 GitHub 展示面板时钟、附属浮窗与四视图日历；周视图、月视图、浮窗和日期时间选择器使用真实应用与虚构日程截图。直接安装区按发行版、版本和架构提供 GitHub Release 原生包及校验文件，注明官方仓库收录状态。文末 TODO 分别跟踪四个发行版的官方收录。源码归档与安装包包含文档及图片。
 
 - [x] 使用实际桌面会话、现有 Google 和 Nextcloud 账号复现同步错误。
 - [x] 日历集合地址兼容等价的百分号编码，保留来源和路径分隔符检查。
@@ -271,13 +271,17 @@ stateDiagram-v2
 
 - [x] Meson、Debian 和 RPM 使用上游版本 0.2.0，打包修订号为 1。
 - [x] GitHub Actions 在 13 个目标上完成编译、安装、启动、重装、卸载及语言目录检查。
-- [x] GitHub Release 提供 10 个 DEB、2 个二进制 RPM、Arch x86_64 包、源码、源码 RPM、AUR 配方和 SHA256SUMS。
-- [x] Ubuntu PPA 已发布 22.04、24.04、26.04 的 amd64 和 arm64 软件包，Debian 签名 APT 源已发布 12、13 的 amd64 和 arm64 软件包。
-- [x] 隔离 APT 客户端验证五套 InRelease 签名，十个目标均可选中并下载 0.2.0，包名、版本、架构及 SHA-256 与各自索引一致。
-- [x] Fedora Copr 覆盖 Fedora 44 的 x86_64 和 aarch64，核对公开索引和 RPM 校验值。
-- [x] Arch Linux x86_64 原生包通过公开下载、包身份和 SHA-256 检查。AUR 配方固定源码版本及 SHA-256，采用 0BSD。
-- [ ] 发布 AUR 稳定包。
-- [x] README 提供四个平台的安装和更新命令，开发指南说明原生打包流程。
+- [x] GitHub Release 提供 Ubuntu / Xubuntu 22.04、24.04、26.04 和 Debian 12、13 的 amd64、arm64 DEB，Fedora 44 的 x86_64、aarch64 RPM 和 Arch Linux 的 x86_64 原生包。
+- [x] README 按系统和架构直连 13 个二进制安装包及 SHA256SUMS。各发行版的官方安装命令在对应系统通过验收后列出。
+
+### 发行版官方仓库收录
+
+验收以发行版官方仓库中存在对应软件包、在目标系统启用的官方源中按包名完成安装并启动为准。按发行版版本和架构分别记录支持范围。
+
+- [ ] Debian：提交打包意向，完成源码包审查、担保上传与官方入库。
+- [ ] Ubuntu / Xubuntu：跟踪 Debian 包同步或 Ubuntu 官方归档审核，在目标发行版验证安装。
+- [ ] Fedora：完成官方软件包审核和维护者流程，验证稳定仓库中的安装。
+- [ ] Arch Linux：由发行版打包维护者接收，验证官方仓库中的安装。
 
 ## 开发文档
 

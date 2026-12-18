@@ -8,12 +8,16 @@ This guide covers manual installation, source builds, command-line operation, pr
 
 ### Install a Package File
 
-If you already have a `.deb` built for your distribution release and CPU architecture, install it directly from the directory containing the file. For example, for Ubuntu 24.04 on amd64:
+Download **one** [native package](../README.md#direct-installation) for your distribution version and architecture. In the download directory, run the command matching the file type. These examples use x86_64 (amd64). Substitute the exact filename you downloaded.
 
-```sh
-sudo apt install ./clock-with-caldav_0.2.0-1+ubuntu24.04_amd64.deb
-clock-with-caldav
-```
+| System | Example command |
+| --- | --- |
+| Ubuntu 24.04 | `sudo apt install ./clock-with-caldav_0.2.0-1+ubuntu24.04_amd64.deb` |
+| Debian 13 | `sudo apt install ./clock-with-caldav_0.2.0-1+debian13_amd64.deb` |
+| Fedora 44 | `sudo dnf install ./clock-with-caldav-0.2.0-1.fc44.x86_64.rpm` |
+| Arch Linux | `sudo pacman -U ./clock-with-caldav-0.2.0-1-x86_64.pkg.tar.zst` |
+
+To update, install the matching package from the [latest release](https://github.com/RickoNoNo3/clock-with-caldav/releases/latest).
 
 Add **Clock with CalDAV** through **Panel Preferences → Items → Add**. If the panel needs to rescan newly installed items, restart it with `xfce4-panel -r`.
 
@@ -191,7 +195,7 @@ python3 tools/release.py build arch --target arch --output dist
 
 Run each command in the named target environment with its build dependencies installed. `tools/ci-native-deps.sh` installs the dependencies in a disposable build environment. An Arch build uses `makepkg` as an unprivileged user. RPM builds include a source RPM.
 
-The source archive is generated separately from rendered AUR recipes, so its checksum is independent of the recipe containing that checksum:
+The source archive is generated separately from the Arch build recipe, so its checksum is independent of the recipe containing that checksum:
 
 ```sh
 python3 tools/package.py source --output dist
@@ -201,16 +205,4 @@ python3 tools/release.py checksums dist
 
 The recipe directory contains `PKGBUILD`, `.SRCINFO`, and its 0BSD license; the application retains its own licenses. `makepkg --printsrcinfo` generates `.SRCINFO` when available. The recipe pins the release source archive and SHA-256 checksum. The source and recipe versions must match `meson.build`, the Debian changelog, and the RPM spec.
 
-A `vVERSION` tag must match the project version. After all build jobs pass, the workflow collects source archives, AUR recipes, native binary packages, source RPMs, and `SHA256SUMS` into a GitHub Release draft. Build jobs use read-only repository access; only the draft-release job receives permission to write release assets. Public repository installation links belong in the [README](../README.md) once their channels are available.
-
-## Distribution Metadata
-
-`tools/prepare-ppa.py` prepares source-only Debian uploads from a published upstream archive and the current Debian metadata overlay. Version-specific quilt patches in `packaging/ppa-patches/VERSION/` are included in the overlay. The packaging name and email are command-line inputs; the upstream archive bytes remain fixed. The tool emits an original archive, Debian overlay, `.dsc`, `.buildinfo`, `.changes`, and checksums for each selected Ubuntu suite. Sign upload files with `debsign` and regenerate checksums after signing.
-
-`tools/apt-repository.py` verifies the four published Debian 12/13 packages against their release checksum manifest and internal package identities. It generates per-suite and architecture indexes, By-Hash files, and signed Release metadata. Supply an input directory containing those four DEBs and `SHA256SUMS`, a fresh output directory, and a full local signing-key fingerprint. Explicit unsigned mode creates a marked staging directory. Deployment uses signed output containing `InRelease`, `Release.gpg`, and the exported public key.
-
-The APT repository check accepts the real release packages:
-
-```sh
-python3 tests/test-apt-repository.py --input-dir RELEASE_DIRECTORY
-```
+A `vVERSION` tag must match the project version. After all build jobs pass, the workflow collects source archives, Arch build recipes, native binary packages, source RPMs, and `SHA256SUMS` into a GitHub Release draft. Build jobs use read-only repository access; only the draft-release job receives permission to write release assets. The README links to binary assets from the published release. Document official package-manager installation for each distribution once its archive provides the package and installation has been verified.
